@@ -116,7 +116,7 @@ function getInvoicePdfUrl(company: string, invoice: VegaEfatura): string {
 
 
 
-const COOLDOWN_DURATION_SECONDS = 30 * 60; // 30 dakika (1800 saniye)
+const COOLDOWN_DURATION_SECONDS = 15; // 15 saniye cooldown
 
 function getStoredCooldownRemaining(company: string): number {
   try {
@@ -343,18 +343,11 @@ export function VegaArctosEfaturaPage({ company = 'etik' }: VegaArctosEfaturaPag
 
   // Live fetch from Vega/Mikrokom API & sync to Supabase + Local Cache
   const fetchLiveInvoices = async (showNotification = false) => {
+    if (isSyncing) return;
     const remaining = getStoredCooldownRemaining(company);
-    // Kesin Kural & IP Ban Koruması:
-    // Kullanıcı arayüzden "Güncelle" dese dahi 30 dakika dolmadan harici sunucuya/portala istek atılamaz!
-    if (remaining > 0) {
+    if (showNotification && remaining > 0) {
       setCooldownSeconds(remaining);
-      if (showNotification) {
-        const waitMinutes = Math.ceil(remaining / 60);
-        const waitMsg = remaining > 60
-          ? `${company === 'etik' ? 'Vega' : 'Mikrokom'} IP ban koruması devrede. Yeni sorgu en erken ${waitMinutes} dakika sonra yapılabilir. Verileriniz günceldir.`
-          : `Verileriniz günceldir. Yeni sorgu için lütfen ${remaining} saniye bekleyin.`;
-        notify(waitMsg, 'info');
-      }
+      notify(`Verileriniz günceldir. Yeni sorgu için lütfen ${remaining} saniye bekleyin.`, 'info');
       return;
     }
     setIsSyncing(true);
@@ -376,6 +369,9 @@ export function VegaArctosEfaturaPage({ company = 'etik' }: VegaArctosEfaturaPag
         try {
           const { data: supaCache } = await supabase.from('vega_efatura_cache').select('invoices').eq('company', company).single();
           let supaInvoices = supaCache?.invoices;
+          if (typeof supaInvoices === 'string') {
+            try { supaInvoices = JSON.parse(supaInvoices); } catch {}
+          }
           if (!Array.isArray(supaInvoices) || supaInvoices.length === 0) {
             try {
               const staticRes = await fetch(`/data/${company}_incoming_cache.json`);
@@ -573,12 +569,15 @@ export function VegaArctosEfaturaPage({ company = 'etik' }: VegaArctosEfaturaPag
         console.warn('Supabase cache check failed:', err);
       }
 
-      // 3. Fallback: Cold start on empty database or incomplete cache -> fetch live from Vega
+      // 3. Arka Planda Otomatik Canlı Senkronizasyon (Stale-While-Revalidate):
+      // Yerel önbellek 5 dakikadan eskiyse, eksik yön varsa veya yerel veri yoksa canlı Vega API'den otomatik çek
       if (isMounted) {
+        const localTime = localData?.updatedAt ? new Date(localData.updatedAt).getTime() : 0;
         const localHasGiden = localData?.invoices?.some((i: any) => (i.direction || 'gelen') === 'giden');
         const localHasGelen = localData?.invoices?.some((i: any) => (i.direction || 'gelen') === 'gelen');
-        if (!localData || localData.invoices.length === 0 || !localHasGiden || !localHasGelen) {
-          await fetchLiveInvoices(false);
+        const isStale = !localData || (localData.invoices || []).length === 0 || !localHasGiden || !localHasGelen || (Date.now() - localTime > 5 * 60 * 1000);
+        if (isStale) {
+          void fetchLiveInvoices(false);
         }
       }
     };

@@ -796,9 +796,14 @@ if ($action === 'rest_insert') {
     $stmt = $pdo->prepare("INSERT INTO `{$table}` ({$colNames}) VALUES ({$placeholders}) {$onDuplicate}");
     $stmt->execute($params);
 
-    $fetch = $pdo->prepare("SELECT * FROM `{$table}` WHERE id = ?");
-    $fetch->execute([$row['id']]);
-    $created = $fetch->fetch();
+    $created = null;
+    if (!empty($row['id'])) {
+        try {
+            $fetch = $pdo->prepare("SELECT * FROM `{$table}` WHERE id = ?");
+            $fetch->execute([$row['id']]);
+            $created = $fetch->fetch();
+        } catch (\Exception $e) {}
+    }
 
     echo json_encode(['success' => true, 'data' => $created], JSON_UNESCAPED_UNICODE);
     exit;

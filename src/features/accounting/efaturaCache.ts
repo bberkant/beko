@@ -134,8 +134,15 @@ export async function getSupabaseCache(company: string): Promise<EfaturaCacheEnt
       return null;
     }
 
-    const rawInvoices = Array.isArray(data.invoices) ? data.invoices : [];
-    const cleanInvoices = sanitizeInvoices(rawInvoices);
+    let rawInvoices = data.invoices;
+    if (typeof rawInvoices === 'string') {
+      try {
+        rawInvoices = JSON.parse(rawInvoices);
+      } catch {
+        rawInvoices = [];
+      }
+    }
+    const cleanInvoices = sanitizeInvoices(Array.isArray(rawInvoices) ? rawInvoices : []);
 
     return {
       company: data.company,
@@ -185,13 +192,13 @@ export async function saveSupabaseCache(company: string, invoices: any[], userNa
     const nowIso = new Date().toISOString();
     const { error } = await supabase
       .from('vega_efatura_cache')
-      .upsert({
-        company,
+      .update({
         invoices: activeInvoices,
         record_count: activeInvoices.length,
         updated_at: nowIso,
         updated_by: userName || 'Kullanıcı',
-      });
+      })
+      .eq('company', company);
 
     if (error) {
       console.error('Supabase cache save error:', error.message);
