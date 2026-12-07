@@ -29,6 +29,7 @@ import * as XLSX from 'xlsx';
 import { Modal } from '../../components/ui/Modal';
 import { fixCorruptedTurkishText } from '../../lib/turkishTextFixer';
 import { useStore } from '../credit-cards/data/store';
+import { resolveCardCycleDueDates } from '../credit-cards/lib/billingDateEngine';
 import type { CreditCard, Statement } from '../credit-cards/types';
 import { useSafeBills } from '../bills/data/store';
 import { resolveBillDueDate } from '../bills/data/labels';
@@ -486,21 +487,6 @@ function withQueryTimeout<T>(promise: PromiseLike<T>, ms = 5000, errorMsg = 'Ver
   ]);
 }
 
-const CREDIT_CARD_HOLIDAY_KEYS = new Set(['01-01', '04-23', '05-01', '05-19', '07-15', '08-30', '10-29']);
-const formatCardDateKey = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-
-function isCardBusinessDay(date: Date) {
-  const day = date.getDay();
-  return day !== 0 && day !== 6 && !CREDIT_CARD_HOLIDAY_KEYS.has(formatCardDateKey(date).slice(5));
-}
-
-function moveCardToBusinessDay(value: Date, direction: -1 | 1) {
-  const date = new Date(value);
-  while (!isCardBusinessDay(date)) date.setDate(date.getDate() + direction);
-  return date;
-}
-
 function getCreditCardTaksitLabel(card: CreditCard): string {
   let bankClean = fixCorruptedText(card.bank || '')
     .replace(/\s*BUS[İI]NESS\s*/gi, ' ')
@@ -514,33 +500,7 @@ function getCreditCardTaksitLabel(card: CreditCard): string {
 }
 
 function getCardCycleDueDates(card: CreditCard, statements: Statement[], referenceDateStr: string): string[] {
-  const [ry, rm, rd] = (referenceDateStr || '').slice(0, 10).split('-').map(Number);
-  const ref = new Date(ry || new Date().getFullYear(), (rm || 1) - 1, rd || 1);
-  const dueSet = new Set<string>();
-
-  for (const offset of [-1, 0, 1, 2]) {
-    const targetMonthDate = new Date(ref.getFullYear(), ref.getMonth() + offset, 1);
-    const y = targetMonthDate.getFullYear();
-    const m = targetMonthDate.getMonth();
-    const ymPrefix = `${y}-${String(m + 1).padStart(2, '0')}`;
-
-    const matchingStmt = (statements || [])
-      .filter(s => s.cardId === card.id && s.paymentStatus !== 'odendi' && s.dueDate && s.dueDate.slice(0, 7) === ymPrefix)
-      .sort((a, b) => b.statementDate.localeCompare(a.statementDate))[0];
-
-    if (matchingStmt?.dueDate) {
-      dueSet.add(matchingStmt.dueDate.slice(0, 10));
-      continue;
-    }
-
-    const daysInMonth = new Date(y, m + 1, 0).getDate();
-    const clampedDueDay = Math.min(Math.max(1, Number(card.dueDay) || 1), daysInMonth);
-    const nominalDue = new Date(y, m, clampedDueDay);
-    const adjustedDue = moveCardToBusinessDay(nominalDue, 1);
-    dueSet.add(formatCardDateKey(adjustedDue));
-  }
-
-  return Array.from(dueSet).sort();
+  return resolveCardCycleDueDates(card, statements, referenceDateStr);
 }
 
 const CARD_BANK_KEYWORDS = [

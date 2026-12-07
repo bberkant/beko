@@ -74,15 +74,16 @@ export function NotificationsPage() {
       // --- Credit Cards ---
       for (const card of cards) {
         const debt = resolveCardOutstandingDebt(card, statements);
-        if (card.status !== 'aktif' || card.limit <= 0 || debt <= 0) continue;
+        if (card.status !== 'aktif' || (Number(card.limit) || 0) <= 1 || debt <= 0) continue;
         const dueDateInfo = resolveCardDueDate(card, statements);
-        const dueDate = new Date(dueDateInfo.date);
+        const [dy, dm, dd] = dueDateInfo.date.slice(0, 10).split('-').map(Number);
+        const dueDate = new Date(dy, (dm || 1) - 1, dd || 1);
         dueDate.setHours(0, 0, 0, 0);
 
         const diffTime = dueDate.getTime() - today.getTime();
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
 
-        if (diffDays <= 3) {
+        if (diffDays <= 4) {
           list.push({
             id: `card-${card.id}`,
             rawId: card.id,

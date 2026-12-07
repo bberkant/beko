@@ -160,8 +160,8 @@ export function AiAssistantPage() {
             status: r.status,
             limit: Number(r.card_limit) || 0,
             currentDebt: Number(r.current_debt) || 0,
-            statementDay: r.statement_day,
-            dueDay: r.due_day,
+            statementDay: Number(r.statement_day) || 1,
+            dueDay: Number(r.due_day) || 1,
           }));
           setCards(mappedCards);
         }

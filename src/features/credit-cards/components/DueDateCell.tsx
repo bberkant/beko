@@ -11,7 +11,8 @@ interface DueDateCellProps {
 export function DueDateCell({ dueDate, statementStatus, currentDebt: _currentDebt, cardLimit }: DueDateCellProps) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const due = new Date(dueDate);
+  const [dy, dm, dd] = (dueDate || '').slice(0, 10).split('-').map(Number);
+  const due = dy ? new Date(dy, (dm || 1) - 1, dd || 1) : new Date(dueDate);
   due.setHours(0, 0, 0, 0);
   const diffDays = Math.round((due.getTime() - today.getTime()) / 86400000);
 

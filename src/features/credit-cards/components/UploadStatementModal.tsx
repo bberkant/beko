@@ -40,8 +40,10 @@ export function UploadStatementModalBody({ card, progress, onSubmit }: UploadSta
   });
   
   const [dueDate, setDueDate] = useState(() => {
-    const isNextMonth = (card.dueDay || 5) < (card.statementDay || 15);
-    const dDate = new Date(2026, isNextMonth ? 7 : 6, card.dueDay || 5);
+    const sDay = Number(card.statementDay) || 15;
+    const dDay = Number(card.dueDay) || 5;
+    const isNextMonth = dDay <= sDay;
+    const dDate = new Date(2026, isNextMonth ? 7 : 6, dDay);
     return dDate.toISOString().slice(0, 10);
   });
 

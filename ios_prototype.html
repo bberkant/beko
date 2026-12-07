@@ -63160,11 +63160,24 @@ function toggleSubTab(tabIndex) {
       }
 
       if (!dueDateObj) {
+        const diff31 = 31 - sDay + dDay;
+        const diff30 = 30 - sDay + dDay;
+        const termDays = dDay > sDay ? (dDay - sDay) : ((diff31 === 5 || diff30 === 5) ? 5 : ((diff31 === 10 || diff30 === 10) ? 10 : null));
         const dueMonthOffset = dDay <= sDay ? 1 : 0;
-        const cycles = [-1, 0, 1, 2].map(offset => {
-          const nominalStatement = new Date(today.getFullYear(), today.getMonth() + offset, sDay);
+        const cycles = [-2, -1, 0, 1, 2].map(offset => {
+          const tYear = today.getFullYear();
+          const tMonth = today.getMonth() + offset;
+          const daysInStmtMonth = new Date(tYear, tMonth + 1, 0).getDate();
+          const nominalStatement = new Date(tYear, tMonth, Math.min(sDay, daysInStmtMonth));
           const statementDate = moveMobileCardToBusinessDay(nominalStatement, -1);
-          const nominalDue = new Date(today.getFullYear(), today.getMonth() + offset + dueMonthOffset, dDay);
+          let nominalDue;
+          if (termDays !== null) {
+            nominalDue = new Date(nominalStatement);
+            nominalDue.setDate(nominalDue.getDate() + termDays);
+          } else {
+            const daysInDueMonth = new Date(tYear, tMonth + dueMonthOffset + 1, 0).getDate();
+            nominalDue = new Date(tYear, tMonth + dueMonthOffset, Math.min(dDay, daysInDueMonth));
+          }
           const dueDate = moveMobileCardToBusinessDay(nominalDue, 1);
           statementDate.setHours(0, 0, 0, 0);
           dueDate.setHours(0, 0, 0, 0);

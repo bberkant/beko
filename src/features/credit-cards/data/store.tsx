@@ -51,8 +51,8 @@ const cardFromRow = (r: Row): CreditCard => {
     id: r.id, bank: r.bank, bankShort: r.bank_short, cardName: r.card_name,
     cardType: r.card_type, last4: r.last4, holder: r.holder, department: r.department,
     limit: Number(r.card_limit), currentDebt: Number(r.current_debt || 0), currency: r.currency,
-    statementDay: r.statement_day, dueDay: r.due_day, minPaymentRate: Number(r.min_payment_rate),
-    startDate: r.start_date, expiryMonth: r.expiry_month, expiryYear: r.expiry_year,
+    statementDay: Number(r.statement_day) || 1, dueDay: Number(r.due_day) || 1, minPaymentRate: Number(r.min_payment_rate) || 0,
+    startDate: r.start_date, expiryMonth: Number(r.expiry_month) || 1, expiryYear: Number(r.expiry_year) || 2028,
     status: r.status, statementStatus: r.statement_status, description: r.description ?? undefined,
   };
 };

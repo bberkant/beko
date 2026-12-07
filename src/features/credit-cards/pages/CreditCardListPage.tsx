@@ -337,7 +337,7 @@ export function CreditCardListPage() {
   }, [cards, statements, search, filters, sortField, sortAsc]);
 
   const kpis = useMemo(() => {
-    const activeCards = cards.filter((c) => (Number(c.limit) || 0) > 1);
+    const activeCards = cards.filter((c) => c.status !== 'pasif' && (Number(c.limit) || 0) > 1);
     const totalLimit = activeCards.reduce((s, c) => s + c.limit, 0);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
