@@ -317,10 +317,14 @@ export function CreditCardListPage() {
       const diffB = dateB ? Math.round((new Date(`${dateB}T00:00:00`).getTime() - today.getTime()) / 86400000) : 999;
 
       // 1. ÖNCELİK: Vadesi acil / kritik olanlar (bugün, yarın, son 4 gün veya gecikmişler: diff <= 4) her zaman en tepede yer alır!
+      // Kritik kartların kendi aralarındaki sıralamada (borç 0 görünse dahi) en yakın son ödeme tarihi en üsttedir (Bugün > Yarın > Son 2 gün...)
       const isCriticalA = diffA <= 4;
       const isCriticalB = diffB <= 4;
       if (isCriticalA && !isCriticalB) return -1;
       if (!isCriticalA && isCriticalB) return 1;
+      if (isCriticalA && isCriticalB && diffA !== diffB) {
+        return diffA - diffB;
+      }
 
       // 2. ÖNCELİK: Ödenmemiş borcu olan kartlar (>0) üstte, borcu ödenen / 0 ₺ olan kartlar alt sıralarda yer alır!
       if (hasDebtA && !hasDebtB) return -1;

@@ -57645,6 +57645,7 @@ function toggleSubTab(tabIndex) {
         const critB = dB <= 4;
         if (critA && !critB) return -1;
         if (!critA && critB) return 1;
+        if (critA && critB && dA !== dB) return dA - dB;
         const debtA = (Number(a.used) || 0) > 0;
         const debtB = (Number(b.used) || 0) > 0;
         if (debtA && !debtB) return -1;
