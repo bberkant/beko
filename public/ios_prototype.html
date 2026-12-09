@@ -86,7 +86,7 @@
       overflow: hidden;
       overscroll-behavior: none;
       overscroll-behavior-y: none;
-      touch-action: pan-y;
+      touch-action: pan-x pan-y;
       -webkit-touch-callout: none;
       -webkit-user-select: none;
       user-select: none;
@@ -112,6 +112,12 @@
     .overflow-y-auto {
       overscroll-behavior-y: contain;
       -webkit-overflow-scrolling: touch;
+    }
+
+    .overflow-x-auto {
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
     }
 
     .ios-status-bar { height: 46px; }
@@ -442,7 +448,7 @@
             <!-- ============================================================ -->
       <!-- 2. ANA SAYFA / DASHBOARD                                     -->
       <!-- ============================================================ -->
-      <div id="screen-dashboard" class="hidden flex-1 overflow-y-auto px-5 py-3 space-y-4 no-scrollbar screen-fade bg-[#F8FAFC]">
+      <div id="screen-dashboard" class="hidden flex-1 overflow-y-auto overflow-x-hidden px-5 py-3 space-y-4 no-scrollbar screen-fade bg-[#F8FAFC]">
         <div class="bg-gradient-to-r from-[#134B78] via-[#0B3558] to-[#002B49] rounded-xl px-4 py-2.5 flex justify-between items-center text-white shadow-xs">
           <div class="flex items-center gap-2">
             <span class="text-xs">👋</span>
@@ -498,7 +504,7 @@
         </div>
 
         <!-- 1. Anasayfa Takas Çekleri Tablosu & Hangi Çek Kimin (Hızlı İşlemlerin Altında, Takvimin Üstünde) -->
-        <div class="space-y-2.5">
+        <div class="space-y-2.5 min-w-0 max-w-full">
           <div class="flex justify-between items-center px-1">
             <div class="flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
@@ -510,7 +516,7 @@
             </button>
           </div>
 
-          <div id="dashboard-takas-widget" class="space-y-2.5">
+          <div id="dashboard-takas-widget" class="space-y-2.5 min-w-0 max-w-full">
             <!-- Rendered dynamically by renderDashboardTakasWidget() -->
           </div>
         </div>
@@ -62006,11 +62012,95 @@ function toggleSubTab(tabIndex) {
       };
     }
 
+    const takasHorizontalScrollMemory = {};
+    let isTakasHorizTouchActive = false;
+    let lastTakasHorizInteractionAt = 0;
+
+    function bindTakasScrollTrackers(container) {
+      if (!container || typeof container.querySelectorAll !== 'function') return;
+      const scrollers = container.querySelectorAll('[data-takas-scroll]');
+      scrollers.forEach(el => {
+        const key = el.getAttribute('data-takas-scroll');
+        if (!key) return;
+        if (typeof takasHorizontalScrollMemory[key] === 'number' && takasHorizontalScrollMemory[key] > 0) {
+          el.scrollLeft = takasHorizontalScrollMemory[key];
+          if (typeof requestAnimationFrame === 'function') {
+            const targetScroll = takasHorizontalScrollMemory[key];
+            requestAnimationFrame(() => {
+              if (el.scrollLeft !== targetScroll) el.scrollLeft = targetScroll;
+            });
+          }
+        }
+        if (el._takasScrollBound) return;
+        el._takasScrollBound = true;
+        el.addEventListener('scroll', () => {
+          takasHorizontalScrollMemory[key] = el.scrollLeft;
+          lastTakasHorizInteractionAt = Date.now();
+        }, { passive: true });
+        el.addEventListener('touchstart', () => {
+          isTakasHorizTouchActive = true;
+          lastTakasHorizInteractionAt = Date.now();
+        }, { passive: true });
+        el.addEventListener('touchmove', () => {
+          isTakasHorizTouchActive = true;
+          lastTakasHorizInteractionAt = Date.now();
+          takasHorizontalScrollMemory[key] = el.scrollLeft;
+        }, { passive: true });
+        const onTouchFinish = () => {
+          isTakasHorizTouchActive = false;
+          lastTakasHorizInteractionAt = Date.now();
+          takasHorizontalScrollMemory[key] = el.scrollLeft;
+        };
+        el.addEventListener('touchend', onTouchFinish, { passive: true });
+        el.addEventListener('touchcancel', onTouchFinish, { passive: true });
+      });
+    }
+
+    function applyTakasHtmlPreservingScroll(container, nextHtml, forceImmediate = false) {
+      if (!container) return;
+      // 1) If rendered HTML has not changed at all (99.9% of 8s/20s background auto-syncs), do NOT touch innerHTML!
+      if (container._lastTakasHtml === nextHtml) {
+        return;
+      }
+
+      // 2) If user is actively touching or momentum-scrolling the horizontal table during a background sync, defer DOM swap
+      if (!forceImmediate && (isTakasHorizTouchActive || (Date.now() - lastTakasHorizInteractionAt < 800))) {
+        container._pendingTakasHtml = nextHtml;
+        if (!container._pendingTakasTimer) {
+          container._pendingTakasTimer = setTimeout(() => {
+            container._pendingTakasTimer = null;
+            const pending = container._pendingTakasHtml;
+            container._pendingTakasHtml = null;
+            if (pending) applyTakasHtmlPreservingScroll(container, pending, false);
+          }, 850);
+        }
+        return;
+      }
+
+      if (container._pendingTakasTimer) {
+        clearTimeout(container._pendingTakasTimer);
+        container._pendingTakasTimer = null;
+        container._pendingTakasHtml = null;
+      }
+
+      // 3) Snapshot current scrollLeft of all horizontal scrollers inside container before innerHTML replacement
+      if (typeof container.querySelectorAll === 'function') {
+        container.querySelectorAll('[data-takas-scroll]').forEach(el => {
+          const key = el.getAttribute('data-takas-scroll');
+          if (key) takasHorizontalScrollMemory[key] = el.scrollLeft;
+        });
+      }
+
+      container.innerHTML = nextHtml;
+      container._lastTakasHtml = nextHtml;
+      bindTakasScrollTrackers(container);
+    }
+
     function setTakasDate(dateStr, btn) {
       if (!dateStr) return;
       takasSelectedDate = dateStr;
       takasViewMode = 'date';
-      renderTakasScreen();
+      renderTakasScreen(true);
     }
 
     function shiftTakasDate(deltaDays) {
@@ -62019,19 +62109,19 @@ function toggleSubTab(tabIndex) {
       const d = new Date(parts[0], parts[1] - 1, parts[2] + deltaDays);
       takasSelectedDate = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       takasViewMode = 'date';
-      renderTakasScreen();
+      renderTakasScreen(true);
     }
 
     function toggleTakasUpcomingMode() {
       takasViewMode = takasViewMode === 'upcoming' ? 'date' : 'upcoming';
-      renderTakasScreen();
+      renderTakasScreen(true);
     }
 
     function switchTakasScreenTab(tab, btn) {
       takasActiveTab = tab;
       document.querySelectorAll('#screen-takas_cekleri .kt-segmented-btn').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
-      renderTakasScreen();
+      renderTakasScreen(true);
     }
 
     function normalizeCheckForCard(c) {
@@ -62105,10 +62195,10 @@ function toggleSubTab(tabIndex) {
       };
     }
 
-    function renderTakasScreen() {
+    function renderTakasScreen(forceImmediate = false) {
       const container = document.getElementById('takas-screen-content');
       if (!container) {
-        if (typeof renderDashboardTakasWidget === 'function') renderDashboardTakasWidget();
+        if (typeof renderDashboardTakasWidget === 'function') renderDashboardTakasWidget(null, forceImmediate);
         return;
       }
 
@@ -62149,7 +62239,7 @@ function toggleSubTab(tabIndex) {
 
       // Quick date pills for dates that actually have unpaid takas checks
       const quickDatesHtml = dash.activeDates.length > 0 ? `
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+        <div data-takas-scroll="screen-dates" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
           <span class="text-[9.5px] font-[700] text-slate-400 uppercase shrink-0">Dolu Günler:</span>
           ${dash.activeDates.map(d => {
             const info = dash.dateCountsMap[d];
@@ -62209,9 +62299,9 @@ function toggleSubTab(tabIndex) {
               <span class="text-[9.5px] font-[600] text-slate-400">↔ Sağa Kaydır</span>
             </div>
 
-            ${activeBankPillsHtml ? `<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">${activeBankPillsHtml}</div>` : ''}
+            ${activeBankPillsHtml ? `<div data-takas-scroll="screen-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">${activeBankPillsHtml}</div>` : ''}
 
-            <div class="overflow-x-auto no-scrollbar border-2 border-slate-800 rounded-xl">
+            <div data-takas-scroll="screen-matrix" class="overflow-x-auto no-scrollbar border-2 border-slate-800 rounded-xl">
               <table class="min-w-[680px] w-full text-center text-[11px] border-collapse bg-white">
                 <thead>
                   <tr class="bg-slate-100 border-b-2 border-slate-800 text-red-700 font-[800] text-[10.5px]">
@@ -62337,7 +62427,7 @@ function toggleSubTab(tabIndex) {
           ? 'Takasta Olmayan & Çekten Evrakları'
           : (takasActiveTab === 'ic_takas' ? 'İç Takas Evrakları' : 'Ödenen Evraklar'));
 
-      container.innerHTML = dateNavHtml + matrixHtml + `
+      const nextTakasScreenHtml = dateNavHtml + matrixHtml + `
         <div class="flex justify-between items-center px-1 pt-1">
           <span class="text-[12px] font-[700] text-slate-700">${listHeaderLabel}</span>
           <span class="text-[11px] font-[600] text-slate-400">${displayList.length} Evrak</span>
@@ -62350,11 +62440,12 @@ function toggleSubTab(tabIndex) {
           <button onclick="toggleTakasUpcomingMode()" class="mt-2 px-4 py-2 bg-kt-primary text-white text-xs font-[700] rounded-xl shadow-xs hover:opacity-95 transition-all">📅 Tüm Yaklaşan Takasları Göster</button>
         </div>
       `);
+      applyTakasHtmlPreservingScroll(container, nextTakasScreenHtml, forceImmediate);
 
-      renderDashboardTakasWidget(dash);
+      renderDashboardTakasWidget(dash, forceImmediate);
     }
 
-    function renderDashboardTakasWidget(precomputedDash) {
+    function renderDashboardTakasWidget(precomputedDash, forceImmediate = false) {
       const container = document.getElementById('dashboard-takas-widget');
       if (!container) return;
 
@@ -62370,7 +62461,7 @@ function toggleSubTab(tabIndex) {
         : (formatISOToTR(dash.targetDateStr) + (dash.targetDateStr === todayISO ? ' (Bugün)' : (dash.targetDateStr === tomorrowISO ? ' (Yarın)' : '')));
 
       const quickDatesHtml = dash.activeDates.length > 0 ? `
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+        <div data-takas-scroll="dash-dates" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
           <span class="text-[9.5px] font-[700] text-slate-400 uppercase shrink-0">Dolu Günler:</span>
           ${dash.activeDates.map(d => {
             const info = dash.dateCountsMap[d];
@@ -62411,7 +62502,7 @@ function toggleSubTab(tabIndex) {
       );
 
       const matrixHtml = `
-        <div class="kt-card p-3.5 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+        <div class="kt-card p-3.5 space-y-2.5 bg-white border border-slate-200 shadow-xs min-w-0 max-w-full overflow-hidden">
           <div class="flex justify-between items-center px-1">
             <div class="flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
@@ -62420,9 +62511,9 @@ function toggleSubTab(tabIndex) {
             <span class="text-[9.5px] font-[600] text-slate-400">↔ Sağa Kaydır</span>
           </div>
 
-          ${activeBankPillsHtml ? `<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">${activeBankPillsHtml}</div>` : ''}
+          ${activeBankPillsHtml ? `<div data-takas-scroll="dash-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">${activeBankPillsHtml}</div>` : ''}
 
-          <div class="overflow-x-auto no-scrollbar border-2 border-slate-800 rounded-xl">
+          <div data-takas-scroll="dash-matrix" class="w-full max-w-full overflow-x-auto no-scrollbar border-2 border-slate-800 rounded-xl">
             <table class="min-w-[680px] w-full text-center text-[11px] border-collapse bg-white">
               <thead>
                 <tr class="bg-slate-100 border-b-2 border-slate-800 text-red-700 font-[800] text-[10.5px]">
@@ -62508,7 +62599,7 @@ function toggleSubTab(tabIndex) {
         </div>
       `).join('');
 
-      container.innerHTML = dateNavHtml + matrixHtml + `
+      const nextDashTakasHtml = dateNavHtml + matrixHtml + `
         <div class="flex justify-between items-center px-1 pt-1">
           <span class="text-[12.5px] font-[800] text-slate-800">📌 Hangi Çek Kimin (${dateTitleDisplay})</span>
           <span class="text-[11px] font-[700] px-2 py-0.5 rounded-full bg-blue-50 text-kt-primary">${combinedOwnerChecks.length} Çek / Evrak</span>
@@ -62519,6 +62610,7 @@ function toggleSubTab(tabIndex) {
           <p class="text-[11px] text-slate-400">Üstteki tarih butonlarından veya "Dolu Günler" kısayollarından çek listesini görüntüleyebilirsiniz.</p>
         </div>
       `);
+      applyTakasHtmlPreservingScroll(container, nextDashTakasHtml, forceImmediate);
     }
 
     // ==========================================
@@ -72185,8 +72277,11 @@ function toggleSubTab(tabIndex) {
       return activeRefreshPromise;
     }
 
+    let ptrStartedInHorizontalScroller = false;
+
     function handlePtrTouchStart(e) {
       isPtrPulling = false;
+      ptrStartedInHorizontalScroller = false;
       if (isPullToRefreshRefreshing) return;
       if (currentScreen === 'login') return;
 
@@ -72201,13 +72296,16 @@ function toggleSubTab(tabIndex) {
       const touch = e.touches[0];
       ptrTouchStartX = touch.clientX;
       ptrTouchStartY = touch.clientY;
+      ptrStartedInHorizontalScroller = Boolean(
+        e.target && typeof e.target.closest === 'function' && e.target.closest('.overflow-x-auto, .kt-segmented-tab, [data-takas-scroll]')
+      );
       isPtrPulling = true;
       currentPtrDistance = 0;
     }
 
     function handlePtrTouchMove(e) {
       if (!isPtrPulling || isPullToRefreshRefreshing) {
-        if (isPullToRefreshRefreshing && e && e.cancelable) {
+        if (isPullToRefreshRefreshing && e && e.cancelable && !ptrStartedInHorizontalScroller) {
           const c = getActiveScrollContainer();
           if (!c || c.scrollTop <= 0) e.preventDefault();
         }
@@ -72226,7 +72324,24 @@ function toggleSubTab(tabIndex) {
       const deltaX = Math.abs(touch.clientX - ptrTouchStartX);
       const deltaY = touch.clientY - ptrTouchStartY;
 
+      if (ptrStartedInHorizontalScroller) {
+        if (deltaX >= Math.abs(deltaY) * 0.55 && deltaX > 3) {
+          isPtrPulling = false;
+          currentPtrDistance = 0;
+          resetPullIndicator(false);
+          return;
+        }
+        if (deltaY < 14) {
+          return;
+        }
+      }
+
       if (deltaX > deltaY) {
+        if (deltaX > 6) {
+          isPtrPulling = false;
+          currentPtrDistance = 0;
+          resetPullIndicator(false);
+        }
         return;
       }
 
