@@ -481,6 +481,8 @@ export function GirisCikisPage() {
           .from('cashbox_giris_cikis_reports')
           .select('*')
           .eq('report_date', selectedDate)
+          .order('updated_at', { ascending: false })
+          .limit(1)
           .maybeSingle();
 
         if (!isCancelled) {

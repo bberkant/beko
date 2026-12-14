@@ -238,6 +238,8 @@ export function MainCashboxPage() {
         .from('cashbox_ana_kasa_reports')
         .select('*')
         .eq('report_date', date)
+        .order('updated_at', { ascending: false })
+        .limit(1)
         .maybeSingle();
 
       if (!error && record?.data) {
@@ -330,6 +332,8 @@ export function MainCashboxPage() {
         .from('cashbox_ana_kasa_reports')
         .select('data, raw_file_name')
         .eq('report_date', selectedDate)
+        .order('updated_at', { ascending: false })
+        .limit(1)
         .maybeSingle();
 
       const rows: any[] = [
@@ -403,6 +407,8 @@ export function MainCashboxPage() {
         .from('cashbox_gunluk_hesap_reports')
         .select('*')
         .eq('report_date', date)
+        .order('updated_at', { ascending: false })
+        .limit(1)
         .maybeSingle();
 
       if (!error && record?.data) {
@@ -469,6 +475,8 @@ export function MainCashboxPage() {
         .from('cashbox_gunluk_hesap_reports')
         .select('data, raw_file_name')
         .eq('report_date', selectedDate)
+        .order('updated_at', { ascending: false })
+        .limit(1)
         .maybeSingle();
 
       const updatedData = {
