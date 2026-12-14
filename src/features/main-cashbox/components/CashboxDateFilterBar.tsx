@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Search, 
   Calendar, 
@@ -6,7 +6,10 @@ import {
   ChevronRight, 
   X, 
   RefreshCw, 
-  ArrowRight 
+  ArrowRight,
+  Maximize2,
+  ArrowUpRight,
+  ArrowDownLeft
 } from 'lucide-react';
 
 export interface SearchResultItem {
@@ -132,7 +135,48 @@ export function CashboxDateFilterBar({
     }
   };
 
+  const [isDetailedOpen, setIsDetailedOpen] = useState(false);
+
   const showSearchResults = searchResults !== undefined && searchQuery.trim().length >= 2;
+
+  useEffect(() => {
+    if (!showSearchResults && isDetailedOpen) {
+      setIsDetailedOpen(false);
+    }
+  }, [showSearchResults, isDetailedOpen]);
+
+  useEffect(() => {
+    if (!isDetailedOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsDetailedOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isDetailedOpen]);
+
+  const { cikisResults, girisResults, cikisTotal, girisTotal } = useMemo(() => {
+    const list = searchResults || [];
+    const cikis: SearchResultItem[] = [];
+    const giris: SearchResultItem[] = [];
+    let cSum = 0;
+    let gSum = 0;
+
+    for (const item of list) {
+      const cat = (item.category || '').toUpperCase();
+      const val = parseNum(item.amount);
+      if (cat.includes('GİRİŞ') || cat.includes('GIRIS')) {
+        giris.push(item);
+        gSum += val;
+      } else {
+        cikis.push(item);
+        cSum += val;
+      }
+    }
+
+    return { cikisResults: cikis, girisResults: giris, cikisTotal: cSum, girisTotal: gSum };
+  }, [searchResults]);
 
   return (
     <div className="space-y-3 no-print">
@@ -146,9 +190,25 @@ export function CashboxDateFilterBar({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && searchQuery.trim().length >= 2 && searchResults !== undefined) {
+                  e.preventDefault();
+                  setIsDetailedOpen(true);
+                }
+              }}
               placeholder={placeholder}
-              className="w-full pl-9 pr-8 py-1.5 text-xs bg-gray-50/80 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all font-medium"
+              className="w-full pl-9 pr-20 py-1.5 text-xs bg-gray-50/80 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all font-medium"
             />
+            {searchQuery.trim().length >= 2 && searchResults !== undefined && (
+              <button
+                type="button"
+                onClick={() => setIsDetailedOpen(true)}
+                className="absolute right-8 top-1/2 -translate-y-1/2 text-[10px] font-bold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 px-1.5 py-0.5 rounded transition-colors cursor-pointer"
+                title="Detaylı Sayfada Aç (Enter)"
+              >
+                Enter ↵
+              </button>
+            )}
             {searchQuery && (
               <button
                 type="button"
@@ -291,6 +351,15 @@ export function CashboxDateFilterBar({
               </div>
               <button
                 type="button"
+                onClick={() => setIsDetailedOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-lg shadow-xs transition-colors cursor-pointer"
+                title="Sol Çıkış / Sağ Giriş Detaylı Sayfada Görüntüle (Enter)"
+              >
+                <Maximize2 size={13} />
+                <span>Detaylı Aç (Enter)</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setSearchQuery('')}
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors cursor-pointer"
                 title="Aramayı Kapat"
@@ -373,6 +442,263 @@ export function CashboxDateFilterBar({
               </table>
             </div>
           )}
+        </div>
+      )}
+      {/* Detaylı Tam Ekran Arama Sayfası (Sol Taraf: ÇIKIŞ | Sağ Taraf: GİRİŞ) */}
+      {isDetailedOpen && showSearchResults && (
+        <div className="fixed inset-0 z-50 bg-slate-100 flex flex-col no-print">
+          {/* Üst Sabit Başlık */}
+          <div className="bg-white border-b border-gray-200 shadow-xs px-5 py-3.5 shrink-0">
+            <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-xs">
+                  <Search size={18} />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {moduleTitle && (
+                      <span className="text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-blue-100 text-blue-800 border border-blue-200">
+                        {moduleTitle}
+                      </span>
+                    )}
+                    <h2 className="text-base font-black text-gray-900">
+                      Detaylı Hareket Dökümü
+                    </h2>
+                    {isSearching && (
+                      <span className="inline-flex items-center gap-1 text-xs text-brand-600 font-bold animate-pulse">
+                        <RefreshCw size={12} className="animate-spin" /> Güncelleniyor...
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-gray-500 font-medium mt-0.5">
+                    {isRange ? `${formatDateTr(startDate)} – ${formatDateTr(endDate)} tarihleri arasında` : 'Tüm tarihlerde'}{' '}
+                    toplam <span className="font-bold text-gray-900">{searchResults.length}</span> hareket bulundu
+                    (<span className="text-rose-600 font-bold">{cikisResults.length} Çıkış</span> •{' '}
+                    <span className="text-emerald-600 font-bold">{girisResults.length} Giriş</span>)
+                  </p>
+                </div>
+              </div>
+
+              {/* Detaylı Sayfa İçi Hızlı Arama Kutusu */}
+              <div className="relative flex-1 min-w-[240px] max-w-md">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={15} />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Aramayı değiştir..."
+                  className="w-full pl-9 pr-8 py-2 text-xs bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white font-semibold"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setIsDetailedOpen(false);
+                    }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    title="Temizle ve Kapat"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+
+              {/* Özet Tutarlar + Kapat */}
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5 text-right">
+                  <div className="text-[10px] font-black uppercase text-rose-500 tracking-wider">Toplam Çıkış</div>
+                  <div className="text-sm font-black font-mono text-rose-700">{formatMoney(cikisTotal)} ₺</div>
+                </div>
+                <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 text-right">
+                  <div className="text-[10px] font-black uppercase text-emerald-600 tracking-wider">Toplam Giriş</div>
+                  <div className="text-sm font-black font-mono text-emerald-700">{formatMoney(girisTotal)} ₺</div>
+                </div>
+                <div className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-right">
+                  <div className="text-[10px] font-black uppercase text-slate-500 tracking-wider">Net Fark</div>
+                  <div className={`text-sm font-black font-mono ${girisTotal - cikisTotal >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                    {formatMoney(girisTotal - cikisTotal)} ₺
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsDetailedOpen(false)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-gray-900 hover:bg-gray-800 text-white rounded-lg shadow-xs transition-colors cursor-pointer"
+                  title="Kapat (ESC)"
+                >
+                  <X size={15} />
+                  <span>Kapat (ESC)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Ana İçerik: Sol Taraf ÇIKIŞ | Sağ Taraf GİRİŞ */}
+          <div className="flex-1 overflow-y-auto p-5">
+            <div className="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+              {/* SOL TARAF: ÇIKIŞ */}
+              <div className="bg-white border border-rose-200 rounded-xl shadow-xs overflow-hidden flex flex-col">
+                <div className="bg-rose-50/90 border-b border-rose-200 px-4 py-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="w-7 h-7 rounded-lg bg-rose-600 text-white flex items-center justify-center">
+                      <ArrowUpRight size={16} />
+                    </span>
+                    <div>
+                      <h3 className="text-sm font-black text-rose-900 tracking-wide">ÇIKIŞ HAREKETLERİ</h3>
+                      <p className="text-[11px] font-semibold text-rose-600">{cikisResults.length} kayıt listeleniyor</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-[10px] uppercase font-bold text-rose-500">Çıkış Toplamı</div>
+                    <div className="text-sm font-black font-mono text-rose-700">{formatMoney(cikisTotal)} ₺</div>
+                  </div>
+                </div>
+
+                {cikisResults.length === 0 ? (
+                  <div className="py-12 text-center text-xs font-semibold text-gray-400">
+                    "{searchQuery}" için çıkış hareketi bulunamadı.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-gray-50 text-[11px] font-black uppercase text-gray-600 border-b border-gray-200">
+                        <tr>
+                          <th className="py-2.5 px-3">Tarih</th>
+                          <th className="py-2.5 px-3">Açıklama / Cari</th>
+                          <th className="py-2.5 px-3">Banka / Tür</th>
+                          <th className="py-2.5 px-3 text-right">Tutar</th>
+                          <th className="py-2.5 px-3 text-center w-16">Git</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {cikisResults.map((item, idx) => (
+                          <tr
+                            key={`cikis-${idx}`}
+                            className="hover:bg-rose-50/50 transition-colors cursor-pointer group"
+                            onClick={() => {
+                              setIsDetailedOpen(false);
+                              if (onSelectResult) {
+                                onSelectResult(item.date);
+                              } else {
+                                setSelectedDate(item.date);
+                                setIsRange(false);
+                              }
+                            }}
+                          >
+                            <td className="py-2.5 px-3 font-mono font-bold text-gray-800 whitespace-nowrap">
+                              {formatDateTr(item.date)}
+                            </td>
+                            <td className="py-2.5 px-3 font-bold text-gray-900 uppercase">
+                              {item.description}
+                            </td>
+                            <td className="py-2.5 px-3 font-semibold text-gray-600 uppercase whitespace-nowrap">
+                              {item.bankOrType || '-'}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono font-bold text-rose-700 whitespace-nowrap">
+                              {formatMoney(parseNum(item.amount))} ₺
+                            </td>
+                            <td className="py-2.5 px-3 text-center">
+                              <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-brand-600 bg-brand-50 group-hover:bg-brand-100 px-2 py-0.5 rounded">
+                                Git <ArrowRight size={11} />
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot className="bg-rose-50/70 border-t-2 border-rose-200 font-black text-xs">
+                        <tr>
+                          <td colSpan={3} className="py-2.5 px-3 text-rose-900 uppercase">ÇIKIŞ TOPLAMI ({cikisResults.length} Adet)</td>
+                          <td className="py-2.5 px-3 text-right font-mono text-rose-700">{formatMoney(cikisTotal)} ₺</td>
+                          <td></td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* SAĞ TARAF: GİRİŞ */}
+              <div className="bg-white border border-emerald-200 rounded-xl shadow-xs overflow-hidden flex flex-col">
+                <div className="bg-emerald-50/90 border-b border-emerald-200 px-4 py-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center">
+                      <ArrowDownLeft size={16} />
+                    </span>
+                    <div>
+                      <h3 className="text-sm font-black text-emerald-900 tracking-wide">GİRİŞ HAREKETLERİ</h3>
+                      <p className="text-[11px] font-semibold text-emerald-600">{girisResults.length} kayıt listeleniyor</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-[10px] uppercase font-bold text-emerald-600">Giriş Toplamı</div>
+                    <div className="text-sm font-black font-mono text-emerald-700">{formatMoney(girisTotal)} ₺</div>
+                  </div>
+                </div>
+
+                {girisResults.length === 0 ? (
+                  <div className="py-12 text-center text-xs font-semibold text-gray-400">
+                    "{searchQuery}" için giriş hareketi bulunamadı.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-gray-50 text-[11px] font-black uppercase text-gray-600 border-b border-gray-200">
+                        <tr>
+                          <th className="py-2.5 px-3">Tarih</th>
+                          <th className="py-2.5 px-3">Açıklama / Cari</th>
+                          <th className="py-2.5 px-3">Banka / Tür</th>
+                          <th className="py-2.5 px-3 text-right">Tutar</th>
+                          <th className="py-2.5 px-3 text-center w-16">Git</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {girisResults.map((item, idx) => (
+                          <tr
+                            key={`giris-${idx}`}
+                            className="hover:bg-emerald-50/50 transition-colors cursor-pointer group"
+                            onClick={() => {
+                              setIsDetailedOpen(false);
+                              if (onSelectResult) {
+                                onSelectResult(item.date);
+                              } else {
+                                setSelectedDate(item.date);
+                                setIsRange(false);
+                              }
+                            }}
+                          >
+                            <td className="py-2.5 px-3 font-mono font-bold text-gray-800 whitespace-nowrap">
+                              {formatDateTr(item.date)}
+                            </td>
+                            <td className="py-2.5 px-3 font-bold text-gray-900 uppercase">
+                              {item.description}
+                            </td>
+                            <td className="py-2.5 px-3 font-semibold text-gray-600 uppercase whitespace-nowrap">
+                              {item.bankOrType || '-'}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-700 whitespace-nowrap">
+                              {formatMoney(parseNum(item.amount))} ₺
+                            </td>
+                            <td className="py-2.5 px-3 text-center">
+                              <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-brand-600 bg-brand-50 group-hover:bg-brand-100 px-2 py-0.5 rounded">
+                                Git <ArrowRight size={11} />
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot className="bg-emerald-50/70 border-t-2 border-emerald-200 font-black text-xs">
+                        <tr>
+                          <td colSpan={3} className="py-2.5 px-3 text-emerald-900 uppercase">GİRİŞ TOPLAMI ({girisResults.length} Adet)</td>
+                          <td className="py-2.5 px-3 text-right font-mono text-emerald-700">{formatMoney(girisTotal)} ₺</td>
+                          <td></td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>
