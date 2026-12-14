@@ -81,6 +81,17 @@ const DARS_BACKEND_URL = 'https://amasyaetas.com/dars';
 
 const GUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// Helper for resilient Turkish search (e.g. handles 'evülce' typo, case-insensitivity, and accents)
+function normalizeSearch(str: string): string {
+  if (!str) return '';
+  return str
+    .toLocaleLowerCase('tr-TR')
+    .replace(/evülce/g, 'evlüce')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
 // E-Faturalar modülü kuralı: Yalnızca resmi GİB e-Fatura / e-Arşiv belgeleri dahil edilir.
 // Vega ERP dahili ambar/depo stok çıkış fişleri (A000..., H..., STK..., IRS...) kesinlikle fatura değildir.
 export function isElectronicInvoice(invoice: { invoiceNo?: string }): boolean {
@@ -154,6 +165,7 @@ export function VegaArctosEfaturaPage({ company = 'etik' }: VegaArctosEfaturaPag
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [cariVknMap, setCariVknMap] = useState<Map<string, string>>(new Map());
+  const [cariNameVknMap, setCariNameVknMap] = useState<Map<string, string>>(new Map());
   const [lastSyncTime, setLastSyncTime] = useState<string | null>(null);
   const [cacheSource, setCacheSource] = useState<'Önbellek' | 'Supabase' | 'Canlı' | null>(null);
   const [cooldownSeconds, setCooldownSeconds] = useState<number>(() => getStoredCooldownRemaining(company));
@@ -191,22 +203,31 @@ export function VegaArctosEfaturaPage({ company = 'etik' }: VegaArctosEfaturaPag
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
   const [isPdfGenerating, setIsPdfGenerating] = useState(false);
 
-  // Load VKN mapping from vega_cariler
+  // Load VKN/TCKN mapping from vega_cariler (code -> tax_no & normalized name -> tax_no)
   useEffect(() => {
     const loadCariVkn = async () => {
       try {
         const { data, error } = await supabase
           .from('vega_cariler')
-          .select('code, tax_no')
-          .not('tax_no', 'is', null);
+          .select('code, name, tax_no')
+          .not('tax_no', 'is', null)
+          .limit(100000);
         if (!error && data) {
-          const map = new Map<string, string>();
+          const codeMap = new Map<string, string>();
+          const nameMap = new Map<string, string>();
           data.forEach((c: any) => {
-            if (c.code && c.tax_no) {
-              map.set(String(c.code).trim(), String(c.tax_no).trim());
+            const taxNo = String(c.tax_no || '').trim();
+            if (!taxNo) return;
+            if (c.code) {
+              codeMap.set(String(c.code).trim(), taxNo);
+            }
+            if (c.name) {
+              const normName = normalizeSearch(String(c.name));
+              if (normName) nameMap.set(normName, taxNo);
             }
           });
-          setCariVknMap(map);
+          setCariVknMap(codeMap);
+          setCariNameVknMap(nameMap);
         }
       } catch (err) {
         console.warn('Cari VKN map load error:', err);
@@ -771,16 +792,6 @@ export function VegaArctosEfaturaPage({ company = 'etik' }: VegaArctosEfaturaPag
     return `${formatted} ₺`;
   };
 
-  // Helper for resilient Turkish search (e.g. handles 'evülce' typo, case-insensitivity, and accents)
-  const normalizeSearch = (str: string) => {
-    if (!str) return '';
-    return str
-      .toLocaleLowerCase('tr-TR')
-      .replace(/evülce/g, 'evlüce')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '');
-  };
-
   // Filtered invoices list with Search (Fatura No, Cari Adı, Cari Kod, VKN) & Date Range
   const filteredInvoices = useMemo(() => {
     const rawQ = searchQuery.trim();
@@ -818,7 +829,7 @@ export function VegaArctosEfaturaPage({ company = 'etik' }: VegaArctosEfaturaPag
 
       // Search query filtering (Fatura No, Cari Adı, Cari Kod, VKN / TCKN)
       if (!qNorm) return true;
-      const vkn = inv.vkn || (inv.cariCode ? cariVknMap.get(String(inv.cariCode)) : '');
+      const vkn = inv.vkn || (inv.cariCode ? cariVknMap.get(String(inv.cariCode).trim()) : '') || (inv.cariName ? cariNameVknMap.get(normalizeSearch(inv.cariName)) : '');
       const normInvoiceNo = normalizeSearch(inv.invoiceNo || '');
       const normCariName = normalizeSearch(inv.cariName || '');
       const normCariCode = normalizeSearch(String(inv.cariCode || ''));
@@ -829,7 +840,7 @@ export function VegaArctosEfaturaPage({ company = 'etik' }: VegaArctosEfaturaPag
              normCariCode.includes(qNorm) || 
              normVkn.includes(qNorm);
     }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.invoiceNo || '').localeCompare(a.invoiceNo || ''));
-  }, [invoices, searchQuery, startDate, endDate, activeTab, cariVknMap, gidenBoxFilter, usedFilter, usedInvoiceMap]);
+  }, [invoices, searchQuery, startDate, endDate, activeTab, cariVknMap, cariNameVknMap, gidenBoxFilter, usedFilter, usedInvoiceMap]);
 
   const gidenInvoices = useMemo(() => {
     return invoices.filter(i => isElectronicInvoice(i) && (i.direction || 'gelen') === 'giden');
@@ -1299,7 +1310,7 @@ export function VegaArctosEfaturaPage({ company = 'etik' }: VegaArctosEfaturaPag
                       <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500">
                         <span>Kod: {inv.cariCode}</span>
                         {(() => {
-                          const vkn = inv.vkn || (inv.cariCode ? cariVknMap.get(String(inv.cariCode)) : '');
+                          const vkn = inv.vkn || (inv.cariCode ? cariVknMap.get(String(inv.cariCode).trim()) : '') || (inv.cariName ? cariNameVknMap.get(normalizeSearch(inv.cariName)) : '');
                           if (!vkn) return null;
                           return (
                             <>

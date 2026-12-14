@@ -712,7 +712,7 @@ app.get(['/api/:company/efaturalar', '/api/efaturalar'], async (req, res) => {
           FROM F0102D0007VFATURABASLIKLAR b
           LEFT JOIN F0102D0007VFATURAHAREKETLER h ON b.IND = h.EVRAKNO
           LEFT JOIN F0102TBLCARI c ON b.FIRMANO = c.IND
-          GROUP BY b.IND, b.BELGENO, b.TARIH, b.FIRMANO, c.UNVAN, c.FIRMAKODU, c.ADI, b.BELGETIPI
+          GROUP BY b.IND, b.BELGENO, b.TARIH, b.FIRMANO, c.UNVAN, c.FIRMAKODU, c.ADI, c.VERGINO, b.BELGETIPI
           ORDER BY b.TARIH DESC, b.IND DESC;
         `);
         vegaMarifInvoices = result.recordset || [];
@@ -802,6 +802,7 @@ app.get(['/api/:company/efaturalar', '/api/efaturalar'], async (req, res) => {
           b.TARIH AS [date],
           b.FIRMANO AS [cariCode],
           COALESCE(NULLIF(c.UNVAN, ''), NULLIF(c.FIRMAKODU, ''), c.ADI) AS [cariName],
+          NULLIF(LTRIM(RTRIM(c.VERGINO)), '') AS [vkn],
           ISNULL(SUM(h.GERCEKTOPLAM), 0) AS [matrah],
           ISNULL(SUM(h.KDVTUTAR), 0) AS [kdv],
           ISNULL(SUM(h.GERCEKTOPLAM + h.KDVTUTAR), 0) AS [amount],
@@ -811,7 +812,7 @@ app.get(['/api/:company/efaturalar', '/api/efaturalar'], async (req, res) => {
       LEFT JOIN ${config.db}${config.hareket} h ON b.IND = h.EVRAKNO
       LEFT JOIN ${config.cari} c ON b.FIRMANO = c.IND
       WHERE b.BELGETIPI IN (21, 27, 33, 34, 104, 105, 151)
-      GROUP BY b.IND, b.BELGENO, b.TARIH, b.FIRMANO, c.UNVAN, c.FIRMAKODU, c.ADI, b.BELGETIPI
+      GROUP BY b.IND, b.BELGENO, b.TARIH, b.FIRMANO, c.UNVAN, c.FIRMAKODU, c.ADI, c.VERGINO, b.BELGETIPI
       ORDER BY b.TARIH DESC, b.IND DESC;
     `);
     const gidenInvoices = result.recordset || [];
