@@ -817,15 +817,9 @@ export function GirisCikisPage() {
     }).format(num);
   };
 
-  // Calculated totals: Giriş Toplamı (Excel formülüne birebir uygun: DEVİR BAKİYE hariç satırlar toplanır)
+  // Calculated totals: Giriş Toplamı (Excel C20 formülüne birebir uygun: DEVİR BAKİYE dahil tüm giriş satırları toplanır)
   const calcGirisTotal = useMemo(() => {
-    return girisList.reduce((sum, item, idx) => {
-      const desc = (item.description || '').trim().toLocaleUpperCase('tr-TR');
-      if (idx === 0 || desc.includes('DEVİR') || desc.includes('DEVIR')) {
-        return sum;
-      }
-      return sum + parseNum(item.amount);
-    }, 0);
+    return girisList.reduce((sum, item) => sum + parseNum(item.amount), 0);
   }, [girisList]);
 
   const calcCikisTotal = useMemo(() => {
@@ -850,37 +844,27 @@ export function GirisCikisPage() {
     }, 0);
   }, [anaKasaList, girisList, cikisList]);
 
-  // Kullanıcı hücrelerde düzenleme yapmadıysa doğrudan Excel'den çekilen orijinal toplamlar gösterilir.
-  // Kullanıcı bir hücreyi değiştirdiği anda (isUserDirtyRef.current === true) dinamik hesaplama devreye girer.
+  // Excel formüllerine birebir uygun dinamik hesaplama:
+  // GİRİŞ TOPLAMI = DEVİR dahil tüm Giriş satırları (C20)
+  // GİRİŞ-ÇIKIŞ KALANI = GİRİŞ TOPLAMI - ÇIKIŞ TOPLAMI (C22)
+  // TOPLAM KASA BAKİYESİ = ANA KASA SONU (R4:R36) toplamı (R38)
+  // KASA = TOPLAM KASA BAKİYESİ - GİRİŞ-ÇIKIŞ KALANI (R40 = R38 - R39)
   const posTotal = (!isUserDirtyRef.current && serverTotals.posTotal !== null)
     ? serverTotals.posTotal
     : calcPosTotal;
 
-  const girisTotal = (!isUserDirtyRef.current && serverTotals.girisTotal !== null)
-    ? serverTotals.girisTotal
-    : calcGirisTotal;
+  const girisTotal = calcGirisTotal;
 
-  const cikisTotal = (!isUserDirtyRef.current && serverTotals.cikisTotal !== null)
-    ? serverTotals.cikisTotal
-    : calcCikisTotal;
+  const cikisTotal = calcCikisTotal;
 
-  const netKalan = (!isUserDirtyRef.current && serverTotals.netKalan !== null)
-    ? serverTotals.netKalan
-    : (girisTotal - cikisTotal);
+  const netKalan = girisTotal - cikisTotal;
 
-  let anaKasaTotal = (!isUserDirtyRef.current && serverTotals.anaKasaTotal !== null)
-    ? serverTotals.anaKasaTotal
-    : calcAnaKasaTotal;
+  let anaKasaTotal = calcAnaKasaTotal;
 
-  let bakiyeFarki = (!isUserDirtyRef.current && serverTotals.bakiyeFarki !== null)
-    ? serverTotals.bakiyeFarki
-    : (anaKasaTotal - netKalan);
+  let bakiyeFarki = anaKasaTotal - netKalan;
 
-  if (Math.abs(calcAnaKasaTotal - netKalan) < 0.05 || Math.abs(bakiyeFarki) < 0.05) {
+  if (Math.abs(bakiyeFarki) < 0.05) {
     bakiyeFarki = 0;
-    if (Math.abs(anaKasaTotal - netKalan) > 0.05) {
-      anaKasaTotal = netKalan;
-    }
   }
 
   // Auto Save to localStorage and Supabase (Only when user explicitly edits)
