@@ -1,28 +1,15 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
-  Search, 
   RefreshCw, 
   Download, 
   Printer,
-  X,
-  ArrowRight,
-  Calendar,
   ChevronLeft,
   ChevronRight
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useToast } from '../../lib/toast';
 import { supabase } from '../../lib/supabase';
-import { formatDateTr, getYesterdayStr } from './components/CashboxDateFilterBar';
-
-// Interfaces
-export interface SearchResultItem {
-  date: string;
-  category: string;
-  description: string;
-  bankOrType: string;
-  amount: string | number;
-}
+import { CashboxDateFilterBar, SearchResultItem, getYesterdayStr } from './components/CashboxDateFilterBar';
 
 export interface GirisItem {
   posCari?: string;
@@ -1033,241 +1020,33 @@ export function GirisCikisPage() {
           </div>
         </div>
 
-        {/* Filter bar */}
-        <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center gap-3 flex-1">
-            {/* Arama Input */}
-            <div className="relative flex-1 min-w-[280px] max-w-lg">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={15} />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Giriş Çıkış hareketlerinde ara... (örn: tarım, akbank, celo)"
-                className="w-full pl-9 pr-8 py-1.5 text-xs bg-gray-50/80 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all font-medium"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                >
-                  <X size={13} />
-                </button>
-              )}
-            </div>
-
-            {/* Arama Çubuğu ile Aralık Tarihi Arasındaki Hızlı Tarih Seçici / Navigasyon */}
-            <div className="flex items-center bg-gray-50 border border-gray-300 rounded-lg p-0.5 shadow-xs">
-              <button
-                type="button"
-                onClick={handlePrevDay}
-                title="Önceki Gün"
-                className="p-1.5 text-gray-600 hover:text-black hover:bg-white rounded transition-colors"
-              >
-                <ChevronLeft size={16} />
-              </button>
-
-              <div className="flex items-center gap-1.5 px-2.5 py-1 bg-white border border-gray-200 rounded text-xs font-bold text-gray-800 shadow-2xs">
-                <Calendar size={14} className="text-blue-600 shrink-0" />
-                <input
-                  type="date"
-                  value={selectedDate}
-                  onChange={(e) => {
-                    setSelectedDate(e.target.value);
-                    setIsRange(false);
-                  }}
-                  className="bg-transparent border-0 font-bold text-gray-900 focus:outline-none cursor-pointer text-xs"
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={handleNextDay}
-                title="Sonraki Gün"
-                className="p-1.5 text-gray-600 hover:text-black hover:bg-white rounded transition-colors"
-              >
-                <ChevronRight size={16} />
-              </button>
-
-              <button
-                type="button"
-                onClick={handleToday}
-                className="ml-1 px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 rounded transition-colors"
-              >
-                Bugün
-              </button>
-            </div>
-
-            {/* Tarih Aralığı Filtresi */}
-            <div className="flex items-center gap-1.5 bg-gray-50/80 border border-gray-200 rounded-lg px-2.5 py-1 text-gray-600">
-              <label className="flex items-center gap-1.5 cursor-pointer select-none font-bold uppercase tracking-wider text-[11px]">
-                <input
-                  type="checkbox"
-                  checked={isRange}
-                  onChange={(e) => setIsRange(e.target.checked)}
-                  className="rounded border-gray-300 text-brand-600 focus:ring-brand-500"
-                />
-                ARALIK:
-              </label>
-              <div className={`flex items-center gap-1 transition-opacity duration-200 ${isRange ? 'opacity-100' : 'opacity-40'}`}>
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={e => {
-                    setStartDate(e.target.value);
-                    setIsRange(true);
-                  }}
-                  className="px-2 py-0.5 bg-white border border-gray-300 rounded text-xs font-bold text-gray-800"
-                />
-                <span className="text-gray-400">-</span>
-                <input
-                  type="date"
-                  value={endDate}
-                  onChange={e => {
-                    setEndDate(e.target.value);
-                    setIsRange(true);
-                  }}
-                  className="px-2 py-0.5 bg-white border border-gray-300 rounded text-xs font-bold text-gray-800"
-                />
-              </div>
-            </div>
-          </div>
+        {/* Universal Search & Date Bar (Enter ile Detaylı Çıkış/Giriş Görünümü) */}
+        <div className="mt-3">
+          <CashboxDateFilterBar
+            moduleTitle="Giriş Çıkış Modülü"
+            placeholder="Giriş Çıkış hareketlerinde ara... (örn: tarım, akbank, celo)"
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
+            selectedDate={selectedDate}
+            setSelectedDate={setSelectedDate}
+            isRange={isRange}
+            setIsRange={setIsRange}
+            startDate={startDate}
+            setStartDate={setStartDate}
+            endDate={endDate}
+            setEndDate={setEndDate}
+            onPrevDay={handlePrevDay}
+            onNextDay={handleNextDay}
+            onToday={handleToday}
+            searchResults={searchResults}
+            isSearching={isSearching}
+            onSelectResult={(d) => {
+              setSelectedDate(d);
+              setIsRange(false);
+            }}
+          />
         </div>
       </div>
-
-      {/* Arama Sonuçları Paneli (Arama Yapıldığında Açılır) */}
-      {searchQuery.trim().length >= 2 && (
-        <div className="bg-white border-2 border-brand-500/80 rounded-xl shadow-md p-4 space-y-3 no-print transition-all">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-brand-50 flex items-center justify-center text-brand-600">
-                <Search size={16} />
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-blue-100 text-blue-800 border border-blue-200">
-                    GİRİŞ ÇIKIŞ MODÜLÜ
-                  </span>
-                  <h3 className="text-sm font-black text-gray-900">
-                    Arama Sonuçları:
-                  </h3>
-                  <span className="text-brand-700 bg-brand-50 border border-brand-200 px-2 py-0.5 rounded-full text-xs font-bold">
-                    "{searchQuery}"
-                  </span>
-                  {isSearching && (
-                    <span className="inline-flex items-center gap-1 text-xs text-brand-600 font-bold animate-pulse">
-                      <RefreshCw size={12} className="animate-spin" /> Arıyor...
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-gray-500 font-medium">
-                  <span className="font-semibold text-emerald-700">Yalnızca Giriş-Çıkış modülüne ait kayıtlar taranmaktadır.</span>{' '}
-                  {isRange ? `${formatDateTr(startDate)} ile ${formatDateTr(endDate)} tarihleri arasında` : 'Tüm tarihlerde'}{' '}
-                  toplam <span className="font-bold text-gray-900">{searchResults.length}</span> eşleşen hareket bulundu.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <div className="text-right">
-                <div className="text-[10px] uppercase font-bold text-gray-400">Bulunan Toplam Tutar</div>
-                <div className="text-sm font-black font-mono text-emerald-600">
-                  {formatMoney(
-                    searchResults.reduce((sum, item) => sum + parseNum(item.amount), 0)
-                  )} ₺
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors"
-                title="Aramayı Kapat"
-              >
-                <X size={14} />
-                <span>Kapat</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Sonuç Tablosu */}
-          {searchResults.length === 0 ? (
-            <div className="py-6 text-center text-gray-500 text-xs font-semibold">
-              {isSearching ? 'Kayıtlar aranıyor...' : `"${searchQuery}" ile eşleşen herhangi bir hareket bulunamadı.`}
-            </div>
-          ) : (
-            <div className="max-h-[360px] overflow-y-auto divide-y divide-gray-100 border border-gray-200 rounded-lg">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-gray-50 text-[11px] font-black uppercase text-gray-600 sticky top-0 border-b border-gray-200 z-10">
-                  <tr>
-                    <th className="py-2.5 px-3">Tarih</th>
-                    <th className="py-2.5 px-3">Kategori</th>
-                    <th className="py-2.5 px-3">Açıklama / Cari</th>
-                    <th className="py-2.5 px-3">Banka / Tür</th>
-                    <th className="py-2.5 px-3 text-right">Tutar</th>
-                    <th className="py-2.5 px-3 text-center w-24">Kasa Günü</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 bg-white">
-                  {searchResults.map((item, idx) => {
-                    const badgeColor = 
-                      item.category.includes('GİRİŞ') ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-                      item.category.includes('ÇIKIŞ') ? 'bg-rose-50 text-rose-700 border-rose-200' :
-                      item.category.includes('POS') ? 'bg-amber-50 text-amber-700 border-amber-200' :
-                      item.category.includes('KASA') ? 'bg-indigo-50 text-indigo-700 border-indigo-200' :
-                      'bg-blue-50 text-blue-700 border-blue-200';
-
-                    return (
-                      <tr 
-                        key={idx} 
-                        className="hover:bg-amber-50/60 transition-colors cursor-pointer group"
-                        onClick={() => {
-                          setSelectedDate(item.date);
-                          setIsRange(false);
-                        }}
-                      >
-                        <td className="py-2.5 px-3 font-bold text-gray-900 whitespace-nowrap">
-                          <span className="flex items-center gap-1.5 font-mono">
-                            <Calendar size={13} className="text-gray-400 group-hover:text-brand-600" />
-                            {formatDateTr(item.date)}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black border ${badgeColor}`}>
-                            {item.category}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-3 font-black text-gray-900 uppercase">
-                          {item.description}
-                        </td>
-                        <td className="py-2.5 px-3 text-gray-600 font-bold uppercase">
-                          {item.bankOrType || '-'}
-                        </td>
-                        <td className="py-2.5 px-3 text-right font-black font-mono text-gray-950">
-                          {item.amount !== '' ? `${formatMoney(parseNum(item.amount))} ₺` : '-'}
-                        </td>
-                        <td className="py-2.5 px-3 text-center">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedDate(item.date);
-                              setIsRange(false);
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-gray-100 group-hover:bg-brand-600 group-hover:text-white text-gray-700 text-[11px] font-bold rounded shadow-xs transition-colors"
-                          >
-                            <span>Gör</span>
-                            <ArrowRight size={11} />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Main Printable & Authentic Excel Sheet Area */}
       <div id="printable-report-area" className="w-full space-y-4 px-2 sm:px-4">
