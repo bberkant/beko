@@ -136,17 +136,15 @@ export function CashboxDateFilterBar({
   };
 
   const [isDetailedOpen, setIsDetailedOpen] = useState(false);
+  const [detailFilter, setDetailFilter] = useState('');
 
   const showSearchResults = searchResults !== undefined && searchQuery.trim().length >= 2;
 
   useEffect(() => {
-    if (!showSearchResults && isDetailedOpen) {
-      setIsDetailedOpen(false);
+    if (!isDetailedOpen) {
+      setDetailFilter('');
+      return;
     }
-  }, [showSearchResults, isDetailedOpen]);
-
-  useEffect(() => {
-    if (!isDetailedOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsDetailedOpen(false);
@@ -156,14 +154,21 @@ export function CashboxDateFilterBar({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isDetailedOpen]);
 
-  const { cikisResults, girisResults, cikisTotal, girisTotal } = useMemo(() => {
-    const list = searchResults || [];
+  const { cikisResults, girisResults, cikisTotal, girisTotal, filteredDetailedCount } = useMemo(() => {
+    const list = showSearchResults ? (searchResults || []) : [];
+    const fNorm = detailFilter.trim().toLocaleLowerCase('tr-TR');
     const cikis: SearchResultItem[] = [];
     const giris: SearchResultItem[] = [];
     let cSum = 0;
     let gSum = 0;
+    let count = 0;
 
     for (const item of list) {
+      if (fNorm) {
+        const hay = `${formatDateTr(item.date)} ${item.date} ${item.description} ${item.bankOrType || ''} ${item.amount}`.toLocaleLowerCase('tr-TR');
+        if (!hay.includes(fNorm)) continue;
+      }
+      count++;
       const cat = (item.category || '').toUpperCase();
       const val = parseNum(item.amount);
       if (cat.includes('GİRİŞ') || cat.includes('GIRIS')) {
@@ -175,8 +180,8 @@ export function CashboxDateFilterBar({
       }
     }
 
-    return { cikisResults: cikis, girisResults: giris, cikisTotal: cSum, girisTotal: gSum };
-  }, [searchResults]);
+    return { cikisResults: cikis, girisResults: giris, cikisTotal: cSum, girisTotal: gSum, filteredDetailedCount: count };
+  }, [searchResults, showSearchResults, detailFilter]);
 
   return (
     <div className="space-y-3 no-print">
@@ -445,7 +450,7 @@ export function CashboxDateFilterBar({
         </div>
       )}
       {/* Detaylı Tam Ekran Arama Sayfası (Sol Taraf: ÇIKIŞ | Sağ Taraf: GİRİŞ) */}
-      {isDetailedOpen && showSearchResults && (
+      {isDetailedOpen && searchResults !== undefined && (
         <div className="fixed inset-0 z-50 bg-slate-100 flex flex-col no-print">
           {/* Üst Sabit Başlık */}
           <div className="bg-white border-b border-gray-200 shadow-xs px-5 py-3.5 shrink-0">
@@ -466,42 +471,70 @@ export function CashboxDateFilterBar({
                     </h2>
                     {isSearching && (
                       <span className="inline-flex items-center gap-1 text-xs text-brand-600 font-bold animate-pulse">
-                        <RefreshCw size={12} className="animate-spin" /> Güncelleniyor...
+                        <RefreshCw size={12} className="animate-spin" /> Aranıyor...
                       </span>
                     )}
                   </div>
                   <p className="text-xs text-gray-500 font-medium mt-0.5">
-                    {isRange ? `${formatDateTr(startDate)} – ${formatDateTr(endDate)} tarihleri arasında` : 'Tüm tarihlerde'}{' '}
-                    toplam <span className="font-bold text-gray-900">{searchResults.length}</span> hareket bulundu
-                    (<span className="text-rose-600 font-bold">{cikisResults.length} Çıkış</span> •{' '}
-                    <span className="text-emerald-600 font-bold">{girisResults.length} Giriş</span>)
+                    {showSearchResults ? (
+                      <>
+                        {isRange ? `${formatDateTr(startDate)} – ${formatDateTr(endDate)} tarihleri arasında` : 'Tüm tarihlerde'}{' '}
+                        toplam <span className="font-bold text-gray-900">{filteredDetailedCount}</span> hareket bulundu
+                        (<span className="text-rose-600 font-bold">{cikisResults.length} Çıkış</span> •{' '}
+                        <span className="text-emerald-600 font-bold">{girisResults.length} Giriş</span>)
+                      </>
+                    ) : (
+                      'Arama yapmak için en az 2 karakter yazın...'
+                    )}
                   </p>
                 </div>
               </div>
 
-              {/* Detaylı Sayfa İçi Hızlı Arama Kutusu */}
-              <div className="relative flex-1 min-w-[240px] max-w-md">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={15} />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Aramayı değiştir..."
-                  className="w-full pl-9 pr-8 py-2 text-xs bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white font-semibold"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery('');
-                      setIsDetailedOpen(false);
-                    }}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    title="Temizle ve Kapat"
-                  >
-                    <X size={14} />
-                  </button>
-                )}
+              {/* Detaylı Sayfa İçi Arama & Süzme Kutuları */}
+              <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[300px] max-w-xl">
+                <div className="relative flex-1 min-w-[180px]">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={15} />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Yeni arama yap... (örn: bozbeyoğlu)"
+                    autoFocus
+                    className="w-full pl-9 pr-8 py-2 text-xs bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white font-semibold"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setDetailFilter('');
+                      }}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                      title="Aramayı Temizle"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
+                <div className="relative flex-1 min-w-[160px]">
+                  <input
+                    type="text"
+                    value={detailFilter}
+                    onChange={(e) => setDetailFilter(e.target.value)}
+                    placeholder="Sonuçlarda süz... (tarih, tutar, not)"
+                    className="w-full pl-3 pr-7 py-2 text-xs bg-amber-50/50 border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white font-medium"
+                  />
+                  {detailFilter && (
+                    <button
+                      type="button"
+                      onClick={() => setDetailFilter('')}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                      title="Süzgeci Temizle"
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Özet Tutarlar + Kapat */}
