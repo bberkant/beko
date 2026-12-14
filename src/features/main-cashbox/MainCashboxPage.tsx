@@ -765,8 +765,9 @@ export function MainCashboxPage() {
         if (activeSection === 'rapor_yeni') {
           let anaKasaQuery = supabase
             .from('cashbox_ana_kasa_reports')
-            .select('report_date, data')
-            .order('report_date', { ascending: false });
+            .select('report_date, updated_at, data')
+            .order('report_date', { ascending: false })
+            .order('updated_at', { ascending: false });
 
           if (isRange && startDate && endDate) {
             anaKasaQuery = anaKasaQuery.gte('report_date', startDate).lte('report_date', endDate);
@@ -774,8 +775,19 @@ export function MainCashboxPage() {
 
           const { data: anaKasaData } = await anaKasaQuery;
           if (anaKasaData && !isCancelled) {
+            // Her report_date için yalnızca en güncel (updated_at en büyük) tek raporu al (mükerrer kopyaları önle)
+            const latestByDate = new Map<string, any>();
             for (const row of anaKasaData) {
-              const rDate = row.report_date;
+              const rDate = String(row.report_date || '').slice(0, 10);
+              if (!rDate) continue;
+              const prev = latestByDate.get(rDate);
+              if (!prev || String(row.updated_at || '') > String(prev.updated_at || '')) {
+                latestByDate.set(rDate, row);
+              }
+            }
+
+            for (const row of latestByDate.values()) {
+              const rDate = String(row.report_date || '').slice(0, 10);
               const sheetRows = row.data?.rows || [];
               for (let i = 3; i < sheetRows.length; i++) {
                 const r = sheetRows[i] || [];
@@ -824,8 +836,9 @@ export function MainCashboxPage() {
         if (activeSection === 'gunluk_hesap') {
           let gHesapQuery = supabase
             .from('cashbox_gunluk_hesap_reports')
-            .select('report_date, data')
-            .order('report_date', { ascending: false });
+            .select('report_date, updated_at, data')
+            .order('report_date', { ascending: false })
+            .order('updated_at', { ascending: false });
 
           if (isRange && startDate && endDate) {
             gHesapQuery = gHesapQuery.gte('report_date', startDate).lte('report_date', endDate);
@@ -833,8 +846,19 @@ export function MainCashboxPage() {
 
           const { data: gHesapData } = await gHesapQuery;
           if (gHesapData && !isCancelled) {
+            // Her report_date için yalnızca en güncel tek raporu al (mükerrer kopyaları önle)
+            const latestByDate = new Map<string, any>();
             for (const row of gHesapData) {
-              const rDate = row.report_date;
+              const rDate = String(row.report_date || '').slice(0, 10);
+              if (!rDate) continue;
+              const prev = latestByDate.get(rDate);
+              if (!prev || String(row.updated_at || '') > String(prev.updated_at || '')) {
+                latestByDate.set(rDate, row);
+              }
+            }
+
+            for (const row of latestByDate.values()) {
+              const rDate = String(row.report_date || '').slice(0, 10);
               const banks = row.data?.banks || {};
               for (const [bName, bData] of Object.entries<any>(banks)) {
                 for (const outTx of Object.values<any>(bData.outflows || {})) {

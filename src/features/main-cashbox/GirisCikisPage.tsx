@@ -648,8 +648,9 @@ export function GirisCikisPage() {
       try {
         let queryBuilder = supabase
           .from('cashbox_giris_cikis_reports')
-          .select('report_date, pos_list, giris_list, cikis_list, ana_kasa_list')
-          .order('report_date', { ascending: false });
+          .select('report_date, updated_at, pos_list, giris_list, cikis_list, ana_kasa_list')
+          .order('report_date', { ascending: false })
+          .order('updated_at', { ascending: false });
 
         if (isRange && startDate && endDate) {
           queryBuilder = queryBuilder.gte('report_date', startDate).lte('report_date', endDate);
@@ -661,8 +662,19 @@ export function GirisCikisPage() {
           return;
         }
 
-        const results: SearchResultItem[] = [];
+        // Her report_date için yalnızca en güncel tek raporu al (mükerrer kopyaları önle)
+        const latestByDate = new Map<string, any>();
         for (const row of data) {
+          const rDate = String(row.report_date || '').slice(0, 10);
+          if (!rDate) continue;
+          const prev = latestByDate.get(rDate);
+          if (!prev || String(row.updated_at || '') > String(prev.updated_at || '')) {
+            latestByDate.set(rDate, row);
+          }
+        }
+
+        const results: SearchResultItem[] = [];
+        for (const row of latestByDate.values()) {
           // 1. Check Giriş
           for (const g of row.giris_list || []) {
             const hasPosMatch = g.posCari && g.posCari.toLocaleLowerCase('tr-TR').includes(q);
