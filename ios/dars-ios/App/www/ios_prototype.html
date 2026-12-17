@@ -261,7 +261,7 @@
       <!-- ============================================================ -->
       <!-- 35. FATURALAR EKRANI                                         -->
       <!-- ============================================================ -->
-      <div id="screen-bills" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F8FAFC] screen-fade">
+      <div id="screen-bills" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F8FAFC] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <div class="text-center">
@@ -270,7 +270,7 @@
           </div>
           <button onclick="showToast('Yeni fatura girişi')" class="text-[12.5px] font-[600] text-[#002D59] bg-blue-50 px-3 py-1.5 rounded-full hover:bg-blue-100 transition-all">+ Ekle</button>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="bills-list-container">
+        <div class="p-4 pb-6 space-y-3" id="bills-list-container">
           <div class="kt-card p-4 space-y-2 bg-white border border-slate-200/90 rounded-2xl">
             <div class="flex justify-between items-center">
               <span class="text-xs font-bold text-slate-800">FTR-2026-009182</span>
@@ -299,7 +299,7 @@
       <!-- ============================================================ -->
       <!-- 36. FİNDEKS & RİSK RAPORU EKRANI                             -->
       <!-- ============================================================ -->
-      <div id="screen-findeks" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F8FAFC] screen-fade">
+      <div id="screen-findeks" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F8FAFC] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <div class="text-center">
@@ -308,7 +308,7 @@
           </div>
           <button onclick="showToast('Karekod okuyucu açıldı')" class="text-[12.5px] font-[600] text-[#002D59] bg-blue-50 px-3 py-1.5 rounded-full hover:bg-blue-100 transition-all">📷 Tara</button>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="findeks-list-container">
+        <div class="p-4 pb-6 space-y-3" id="findeks-list-container">
           <div class="kt-card p-4 space-y-3 bg-white border border-slate-200/90 rounded-2xl">
             <div class="flex justify-between items-center">
               <div>
@@ -539,7 +539,7 @@
       <!-- ============================================================ -->
       <!-- 3. MENÜ EKRANI                                               -->
       <!-- ============================================================ -->
-      <div id="screen-menu" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F8FAFC] screen-fade">
+      <div id="screen-menu" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F8FAFC] screen-fade">
         <div class="bg-white px-5 py-3.5 flex justify-between items-center border-b border-gray-100 shrink-0 select-none">
           <button onclick="changeScreen('dashboard')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Ana Sayfa</button>
           <span class="text-[15px] font-bold text-slate-800 tracking-tight">Menü</span>
@@ -559,14 +559,14 @@
           </div>
         </div>
 
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="menu-modules-list">
+        <div class="p-4 pb-6 space-y-3" id="menu-modules-list">
         </div>
       </div>
 
       <!-- ============================================================ -->
       <!-- 4. DURUMUM EKRANI                                            -->
       <!-- ============================================================ -->
-      <div id="screen-durumum" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-durumum" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="bg-white px-5 py-3.5 border-b border-gray-100 flex justify-between items-center shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <span class="text-[15px] font-[600] text-slate-800 tracking-tight">Durumum</span>
@@ -583,7 +583,7 @@
           </div>
         </div>
 
-        <div class="flex-1 overflow-y-auto p-5 space-y-4 no-scrollbar">
+        <div class="p-5 pb-6 space-y-4">
           <div id="durumum-content-varlik" class="space-y-4">
             <div class="kt-card p-5 space-y-4 shadow-xs">
               <div class="flex justify-between items-start">
@@ -678,7 +678,7 @@
             <!-- ============================================================ -->
       <!-- 5A. TAKAS ÇEKLERİ (ÖZEL TAKAS TABLOSU & BUGÜNÜN ÖDEMELERİ)     -->
       <!-- ============================================================ -->
-      <div id="screen-takas_cekleri" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-takas_cekleri" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <!-- Header -->
         <div class="px-5 pt-3.5 pb-2.5 bg-white border-b border-gray-100 shrink-0 space-y-2.5">
           <div class="flex justify-between items-center">
@@ -716,13 +716,13 @@
         </div>
 
         <!-- İçerik Alanı (Banka Matrisi & Seçili Günün Çekleri) -->
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="takas-screen-content"></div>
+        <div class="p-4 pb-6 space-y-3" id="takas-screen-content"></div>
       </div>
 
       <!-- ============================================================ -->
       <!-- 5B. ÇEK & SENET LİSTESİ (EBS ÇEK YÖNETİMİ & CANLI ARAMA)      -->
       <!-- ============================================================ -->
-      <div id="screen-checks" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-checks" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <!-- Header -->
         <div class="px-5 pt-3.5 pb-2.5 bg-white border-b border-gray-100 shrink-0 space-y-2.5">
           <div class="flex justify-between items-center">
@@ -797,14 +797,14 @@
         </div>
 
         <!-- Evrak Listesi -->
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="checks-list-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="checks-list-container"></div>
       </div>
 
 
       <!-- ============================================================ -->
       <!-- 6. ÇEKTEN HESABI (DETAYLI LİMİT, SİMÜLATÖR, TABLO & CARİ)     -->
       <!-- ============================================================ -->
-      <div id="screen-cekten_hesabi" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-cekten_hesabi" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 pt-3.5 pb-2.5 bg-white border-b border-gray-100 shrink-0 space-y-2.5">
           <div class="flex items-center justify-between">
             <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
@@ -848,7 +848,7 @@
           </div>
         </div>
 
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar">
+        <div class="p-4 pb-6 space-y-3">
           <!-- Çekten Hesabı Records List -->
           <div class="space-y-2">
             <div class="flex justify-between items-center px-1">
@@ -865,7 +865,7 @@
       <!-- ============================================================ -->
       <!-- 7. ÇEK VADE HESAPLAMA (CHECK VALUATION DETAYLI SİMÜLATÖRÜ)    -->
       <!-- ============================================================ -->
-      <div id="screen-check_valuation" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-check_valuation" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <!-- Header -->
         <div class="px-5 pt-3.5 pb-2.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
@@ -892,7 +892,7 @@
         </div>
 
         <!-- Scrollable Content -->
-        <div class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar" id="valuation-main-content">
+        <div class="p-4 pb-6 space-y-4" id="valuation-main-content">
           <!-- Rendered via JS -->
         </div>
       </div>
@@ -900,7 +900,7 @@
       <!-- ============================================================ -->
       <!-- 8. KREDİ KARTLARI (DETAYLI KART YÖNETİMİ & EKSTRELER)         -->
       <!-- ============================================================ -->
-      <div id="screen-credit_cards" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-credit_cards" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <span class="text-[15px] font-[600] text-slate-800 tracking-tight">Kredi Kartları</span>
@@ -926,7 +926,7 @@
           </div>
         </div>
 
-        <div class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar" id="credit-cards-container"></div>
+        <div class="p-4 pb-6 space-y-4" id="credit-cards-container"></div>
       </div>
 
       <!-- ============================================================ -->
@@ -934,7 +934,7 @@
       <!-- ============================================================ -->
       <!-- 9.1. POS KOMİSYON FARK HESAPLAMA (WEBSİTE BİREBİR MODÜLÜ)     -->
       <!-- ============================================================ -->
-      <div id="screen-pos_differences" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F8FAFC] screen-fade">
+      <div id="screen-pos_differences" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F8FAFC] screen-fade">
         <!-- Top Sticky Header -->
         <div class="px-4 py-3 bg-white border-b border-slate-100 flex items-center justify-between shrink-0 select-none shadow-2xs">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
@@ -948,14 +948,14 @@
         </div>
 
         <!-- Scrollable Body Content -->
-        <div id="pos-differences-main-content" class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar">
+        <div id="pos-differences-main-content" class="p-4 pb-6 space-y-4">
           <!-- Dynamic Content Rendered by JS -->
         </div>
       </div>
 
       <!-- 9. GÜNLÜK POS TAKİP                                           -->
       <!-- ============================================================ -->
-      <div id="screen-pos_tracking" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-pos_tracking" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <span class="text-[15px] font-[600] text-slate-800 tracking-tight">Günlük POS Takip</span>
@@ -974,13 +974,13 @@
           </div>
         </div>
 
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="pos-content-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="pos-content-container"></div>
       </div>
 
       <!-- ============================================================ -->
             <!-- 10. BANKA HESAPLARI (Arama & Göz İkonlu Bakiye Gizleme) -->
       <!-- ============================================================ -->
-      <div id="screen-bank_accounts" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-bank_accounts" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <!-- Header -->
         <div class="px-5 pt-3.5 pb-2.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
@@ -1030,22 +1030,22 @@
         </div>
 
         <!-- Banka Kartları Listesi -->
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="bank-accounts-list-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="bank-accounts-list-container"></div>
       </div>
 
-      <div id="screen-transactions_history" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-transactions_history" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <span class="text-[15px] font-[600] text-slate-800 tracking-tight">Son İşlemler</span>
           <div class="w-8"></div>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-2.5 no-scrollbar" id="transactions-list-container"></div>
+        <div class="p-4 pb-6 space-y-2.5" id="transactions-list-container"></div>
       </div>
 
       <!-- ============================================================ -->
       <!-- 11. CARİ HESAPLAR & MUTABAKAT                                -->
       <!-- ============================================================ -->
-      <div id="screen-caris" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-caris" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 pt-4 pb-3 bg-white border-b border-gray-100 shrink-0 space-y-2.5 select-none">
           <div class="flex justify-between items-center">
             <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
@@ -1084,13 +1084,13 @@
           <button onclick="filterCariType('ALACAKLI', this)" id="cari-pill-ALACAKLI" class="cari-filter-pill kt-pill">Alacaklı (A)</button>
         </div>
 
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="caris-list-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="caris-list-container"></div>
       </div>
 
       <!-- ============================================================ -->
       <!-- 11-B. CARİ DETAY VE HAREKETLER (LEDGER & EKSTRE EKRANI)       -->
       <!-- ============================================================ -->
-      <div id="screen-cari_detail" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-cari_detail" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('caris')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
@@ -1100,7 +1100,7 @@
           <button onclick="shareCariPdfStatement()" class="text-[13px] font-[600] text-kt-primary bg-blue-50 px-3 py-1.5 rounded-full hover:bg-blue-100 transition-all flex items-center gap-1">PDF Ekstre</button>
         </div>
 
-        <div class="flex-1 overflow-y-auto p-4 space-y-3.5 no-scrollbar" id="cari-detail-content-container">
+        <div class="p-4 pb-6 space-y-3.5" id="cari-detail-content-container">
           <!-- Rendered dynamically by openCariDetail() -->
         </div>
       </div>
@@ -1108,7 +1108,7 @@
       <!-- ============================================================ -->
       <!-- 12. PERSONEL CARİ LİSTESİ                                    -->
       <!-- ============================================================ -->
-      <div id="screen-personnel" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-personnel" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 pt-4 pb-3 bg-white border-b border-gray-100 shrink-0 space-y-2.5 select-none">
           <div class="flex items-center justify-between">
             <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
@@ -1120,25 +1120,25 @@
             <svg class="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
           </div>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="personnel-list-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="personnel-list-container"></div>
       </div>
 
       <!-- ============================================================ -->
       <!-- 13. STOK YÖNETİMİ (KARKAS, BUT, SUCUK, DEPO)                 -->
       <!-- ============================================================ -->
-      <div id="screen-stocks" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-stocks" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <span class="text-[15px] font-[600] text-slate-800 tracking-tight">Stok Yönetimi</span>
           <div class="w-8"></div>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="stocks-list-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="stocks-list-container"></div>
       </div>
 
       <!-- ============================================================ -->
       <!-- 14. E-FATURALAR (ETİK & MARİF)                               -->
       <!-- ============================================================ -->
-      <div id="screen-e_invoices" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-e_invoices" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 pt-4 pb-3 bg-white border-b border-gray-100 shrink-0 space-y-3 select-none">
           <div class="flex justify-between items-center">
             <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
@@ -1150,13 +1150,13 @@
             <button onclick="switchInvoiceCompany('marif')" id="inv-btn-marif" class="kt-segmented-btn">Marif E-Fatura</button>
           </div>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="invoices-list-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="invoices-list-container"></div>
       </div>
 
       <!-- ============================================================ -->
       <!-- 15. ARAÇ YÖNETİMİ (SİGORTA, MUAYENE, HGS, CEZA)             -->
       <!-- ============================================================ -->
-      <div id="screen-vehicles" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-vehicles" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 pt-4 pb-3 bg-white border-b border-gray-100 shrink-0 space-y-3 select-none">
           <div class="flex justify-between items-center">
             <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
@@ -1170,13 +1170,13 @@
             <button onclick="switchVehicleTab('sofor')" id="veh-tab-sofor" class="kt-segmented-btn">Şoförler</button>
           </div>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="vehicles-list-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="vehicles-list-container"></div>
       </div>
 
       <!-- ============================================================ -->
       <!-- 16. KESİM LİSTESİ & AÇIK MAL ÖDEMELERİ                       -->
       <!-- ============================================================ -->
-      <div id="screen-slaughters" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-slaughters" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 pt-4 pb-3 bg-white border-b border-gray-100 shrink-0 space-y-2.5 select-none">
           <div class="flex items-center justify-between">
             <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
@@ -1215,79 +1215,79 @@
           <button onclick="filterSlaughterPeriod('kesim_cari', this)" id="slt-pill-kesim_cari" class="slaughter-filter-btn kt-pill">Kesim Listesi Cari</button>
           <button onclick="filterSlaughterPeriod('acik_mal', this)" id="slt-pill-acik_mal" class="slaughter-filter-btn kt-pill">Açık Mal Ödemeleri</button>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="slaughters-list-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="slaughters-list-container"></div>
       </div>
 
       <!-- ============================================================ -->
       <!-- 17. İHALELER & DOĞRUDAN TEMİN                                -->
       <!-- ============================================================ -->
-      <div id="screen-tenders" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-tenders" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <span class="text-[15px] font-[600] text-slate-800 tracking-tight">İhaleler & Teklifler</span>
           <button onclick="showToast('Yeni ihale kayıt')" class="text-[13px] font-[600] text-kt-primary bg-blue-50 px-3 py-1.5 rounded-full hover:bg-blue-100 transition-all flex items-center gap-1">+ İhale</button>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="tenders-list-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="tenders-list-container"></div>
       </div>
 
       <!-- ============================================================ -->
       <!-- 18. ŞUBELERİMİZ                                              -->
       <!-- ============================================================ -->
-      <div id="screen-branches" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-branches" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <span class="text-[15px] font-[600] text-slate-800 tracking-tight">Şubelerimiz</span>
           <div class="w-8"></div>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="branches-list-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="branches-list-container"></div>
       </div>
 
       <!-- ============================================================ -->
       <!-- 19. GAYRİMENKUL LİSTESİ                                      -->
       <!-- ============================================================ -->
-      <div id="screen-real_estates" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-real_estates" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <span class="text-[15px] font-[600] text-slate-800 tracking-tight">Gayrimenkul Listesi</span>
           <div class="w-8"></div>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="real-estates-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="real-estates-container"></div>
       </div>
 
       <!-- ============================================================ -->
       <!-- 20. DIŞ MUHASEBE & MİZAN                                     -->
       <!-- ============================================================ -->
-      <div id="screen-dis_muhasebe" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-dis_muhasebe" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <span class="text-[15px] font-[600] text-slate-800 tracking-tight">Dış Muhasebe Portalı</span>
           <div class="w-8"></div>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="dis-muhasebe-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="dis-muhasebe-container"></div>
       </div>
 
       <!-- ============================================================ -->
       <!-- 21. HUKUKİ İŞLEMLER (DAVA & İCRA)                            -->
       <!-- ============================================================ -->
-      <div id="screen-legal_cases" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-legal_cases" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <span class="text-[15px] font-[600] text-slate-800 tracking-tight">Hukuki İşlemler & İcra</span>
           <button onclick="showToast('Yeni icra/dava aç')" class="text-[13px] font-[600] text-kt-primary bg-blue-50 px-3 py-1.5 rounded-full hover:bg-blue-100 transition-all flex items-center gap-1">+ Dava Aç</button>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="legal-cases-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="legal-cases-container"></div>
       </div>
 
       <!-- ============================================================ -->
       <!-- 22. ANA KASA (KASA RAPORU & GÜNLÜK HESAP)                    -->
       <!-- ============================================================ -->
-      <div id="screen-cashbox" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-cashbox" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <span class="text-[15px] font-[600] text-slate-800 tracking-tight">Ana Kasa Raporu</span>
           <button onclick="showToast('Nakit tahsilat fişi')" class="text-[13px] font-[600] text-kt-primary bg-blue-50 px-3 py-1.5 rounded-full hover:bg-blue-100 transition-all flex items-center gap-1">+ Nakit Giriş</button>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="cashbox-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="cashbox-container"></div>
       </div>
 
       <!-- ============================================================ -->
@@ -1331,16 +1331,16 @@
       <!-- ============================================================ -->
       <!-- 24. TAKVİM & BİLDİRİMLER & AYARLAR                           -->
       <!-- ============================================================ -->
-      <div id="screen-takvim" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-takvim" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <span class="text-[15px] font-[600] text-slate-800 tracking-tight">DARS Takvim & Notlarım</span>
           <button onclick="changeScreen('ayarlar')" class="text-[12px] font-[600] text-kt-primary bg-blue-50 px-2.5 py-1.5 rounded-full hover:bg-blue-100 transition-all flex items-center gap-1">🔔 09:00 Ayar</button>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="calendar-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="calendar-container"></div>
       </div>
 
-      <div id="screen-bildirimler" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-bildirimler" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <span class="text-[15px] font-[600] text-slate-800 tracking-tight">Bildirimler (09:00)</span>
@@ -1349,16 +1349,16 @@
             <button onclick="clearNotifications()" class="text-[12px] font-[600] text-kt-primary bg-blue-50 px-2.5 py-1.5 rounded-full hover:bg-blue-100 transition-all">Tümünü Oku</button>
           </div>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-2.5 no-scrollbar" id="notifications-list-container"></div>
+        <div class="p-4 pb-6 space-y-2.5" id="notifications-list-container"></div>
       </div>
 
-      <div id="screen-ayarlar" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-ayarlar" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <span class="text-[15px] font-[600] text-slate-800 tracking-tight">Bildirim & Sistem Ayarları</span>
           <button onclick="manualSyncNotificationsNow()" class="text-[12px] font-[600] text-kt-primary bg-blue-50 px-2.5 py-1.5 rounded-full hover:bg-blue-100 transition-all">🔄 Eşitle</button>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar" id="settings-container"></div>
+        <div class="p-4 pb-6 space-y-4" id="settings-container"></div>
       </div>
 
       <!-- ============================================================ -->
@@ -1366,7 +1366,7 @@
       <!-- ============================================================ -->
       <!-- 25. RAPORLAMA & ANALİZ MERKEZİ                               -->
       <!-- ============================================================ -->
-      <div id="screen-reporting" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-reporting" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <div class="text-center">
@@ -1386,13 +1386,13 @@
           <button onclick="switchReportingTab('expenses', this)" class="reporting-tab-pill kt-pill">Gider Analizi</button>
         </div>
 
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="reporting-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="reporting-container"></div>
       </div>
 
       <!-- ============================================================ -->
       <!-- 26. AY SONU KONSOLİDE KAPANIŞI                                -->
       <!-- ============================================================ -->
-      <div id="screen-month_end" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-month_end" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <div class="text-center">
@@ -1401,13 +1401,13 @@
           </div>
           <button onclick="showToast('Excel Raporu İndirildi')" class="text-[12px] font-[700] text-kt-primary bg-blue-50 px-3 py-1.5 rounded-full">Excel</button>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="month-end-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="month-end-container"></div>
       </div>
 
       <!-- ============================================================ -->
       <!-- 27. BELGELER & EVRAK ARŞİVİ                                  -->
       <!-- ============================================================ -->
-      <div id="screen-documents" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-documents" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <div class="text-center">
@@ -1419,13 +1419,13 @@
         <div class="px-5 py-2.5 bg-white border-b border-gray-100 shrink-0">
           <input type="search" placeholder="Dosya adı, modül veya cari ara..." class="w-full bg-slate-50 border border-slate-200 rounded-full py-2 px-4 text-[12.5px] font-medium focus:outline-none focus:border-kt-primary" />
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="documents-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="documents-container"></div>
       </div>
 
       <!-- ============================================================ -->
       <!-- 28. KULLANICILAR & YETKİLER                                  -->
       <!-- ============================================================ -->
-      <div id="screen-users" class="hidden flex-1 flex flex-col overflow-hidden bg-[#F5F7F8] screen-fade">
+      <div id="screen-users" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade">
         <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
           <button onclick="changeScreen('menu')" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
           <div class="text-center">
@@ -1434,7 +1434,7 @@
           </div>
           <button onclick="showToast('Yeni kullanıcı davet bağlantısı oluşturuldu')" class="text-[12.5px] font-[600] text-kt-primary bg-blue-50 px-3 py-1.5 rounded-full hover:bg-blue-100 transition-all flex items-center gap-1">+ Kullanıcı</button>
         </div>
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar" id="users-container"></div>
+        <div class="p-4 pb-6 space-y-3" id="users-container"></div>
       </div>
 
 
@@ -61235,10 +61235,11 @@
         el.classList.add('hidden');
       });
 
-      // Show only target screen
+      // Show only target screen and reset scroll to top on navigation
       const targetEl = document.getElementById('screen-' + screenId);
       if (targetEl) {
         targetEl.classList.remove('hidden');
+        targetEl.scrollTop = 0;
       }
 
       const appHeader = document.getElementById('app-header');
@@ -63112,7 +63113,11 @@ function toggleSubTab(tabIndex) {
         `;
       }
 
-      container.innerHTML = headerSummary + itemsHtml + moreBtn;
+      const nextCheckListHtml = headerSummary + itemsHtml + moreBtn;
+      if (container._lastRenderedHtml !== nextCheckListHtml) {
+        container.innerHTML = nextCheckListHtml;
+        container._lastRenderedHtml = nextCheckListHtml;
+      }
     }
 
     function renderChecks() {
@@ -66437,11 +66442,15 @@ function toggleSubTab(tabIndex) {
       const source = Array.isArray(list) ? list : getFilteredCarisListMobile();
 
       if (source.length === 0) {
-        container.innerHTML = `<div class="kt-card p-6 text-center text-xs text-slate-400 font-medium">Arama kriterlerine uygun cari hesap bulunamadı.</div>`;
+        const emptyCariHtml = `<div class="kt-card p-6 text-center text-xs text-slate-400 font-medium">Arama kriterlerine uygun cari hesap bulunamadı.</div>`;
+        if (container._lastRenderedHtml !== emptyCariHtml) {
+          container.innerHTML = emptyCariHtml;
+          container._lastRenderedHtml = emptyCariHtml;
+        }
         return;
       }
 
-      container.innerHTML = source.slice(0, 150).map(c => {
+      const nextCarisHtml = source.slice(0, 150).map(c => {
         const signedBal = getSignedCariBalanceMobile(c);
         const absBal = Math.abs(signedBal);
         const isBorclu = signedBal > 0;
@@ -66491,6 +66500,10 @@ function toggleSubTab(tabIndex) {
         </div>
       `;
       }).join('');
+      if (container._lastRenderedHtml !== nextCarisHtml) {
+        container.innerHTML = nextCarisHtml;
+        container._lastRenderedHtml = nextCarisHtml;
+      }
     }
 
     function filterCaris(q) {
@@ -67219,7 +67232,7 @@ function toggleSubTab(tabIndex) {
           'Kalan Borç', `${formatNumber(totKalan)} TL`
         );
 
-        container.innerHTML = records.map(r => `
+        const nextAcikHtml = records.map(r => `
           <div class="kt-card p-3.5 space-y-2 border-l-4 ${r.remain > 0 ? 'border-l-rose-500' : 'border-l-emerald-500'} cursor-pointer hover:border-blue-300 transition-all shadow-xs" onclick="openCariDetailByName('${(r.supplier || '').replace(/'/g, "\\'")}')">
             <div class="flex justify-between items-start gap-2">
               <div class="min-w-0">
@@ -67241,6 +67254,10 @@ function toggleSubTab(tabIndex) {
             </div>
           </div>
         `).join('');
+        if (container._lastRenderedHtml !== nextAcikHtml) {
+          container.innerHTML = nextAcikHtml;
+          container._lastRenderedHtml = nextAcikHtml;
+        }
         return;
       }
 
@@ -67289,7 +67306,7 @@ function toggleSubTab(tabIndex) {
           'Toplam Tutar', `${formatNumber(sumAmount)} TL`
         );
 
-        container.innerHTML = groups.map(g => {
+        const nextKesimCariHtml = groups.map(g => {
           const avgPrice = g.totalWeight > 0 ? (g.totalAmount / g.totalWeight) : 0;
           return `
           <div class="kt-card p-3.5 space-y-2 border-l-4 border-l-kt-primary cursor-pointer hover:border-blue-300 transition-all shadow-xs" onclick="openKesimCariSupplierModal('${g.supplier.replace(/'/g, "\\'")}')">
@@ -67310,6 +67327,10 @@ function toggleSubTab(tabIndex) {
           </div>
         `;
         }).join('');
+        if (container._lastRenderedHtml !== nextKesimCariHtml) {
+          container.innerHTML = nextKesimCariHtml;
+          container._lastRenderedHtml = nextKesimCariHtml;
+        }
         return;
       }
 
@@ -67367,7 +67388,7 @@ function toggleSubTab(tabIndex) {
         `${formatNumber(statObj.remaining)} TL`
       );
 
-      container.innerHTML = list.slice(0, 200).map(s => {
+      const nextSlaughtersHtml = list.slice(0, 200).map(s => {
         const uPrice = Number(s.unitPrice) || 0;
         const totAmt = Number(s.amount) || 0;
         const pesinat = Number(s.pesinat) || 0;
@@ -67396,6 +67417,10 @@ function toggleSubTab(tabIndex) {
         </div>
       `;
       }).join('');
+      if (container._lastRenderedHtml !== nextSlaughtersHtml) {
+        container.innerHTML = nextSlaughtersHtml;
+        container._lastRenderedHtml = nextSlaughtersHtml;
+      }
     }
 
     function openEarTagModal(recordId) {
