@@ -192,10 +192,27 @@
       box-shadow: 0 1px 3px rgba(0, 45, 89, 0.2) !important;
     }
 
-            .nav-tab {
+    #app-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      width: 100%;
+    }
+    #app-footer.hidden {
+      display: none !important;
+    }
+    .nav-tab {
       color: #64748B;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif !important;
       transition: all 0.15s ease;
+      flex: 0 0 auto;
+      padding: 0 !important;
+      margin: 0 !important;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
     }
     .nav-tab svg {
       width: 21px !important;
@@ -203,13 +220,18 @@
       color: #64748B;
       stroke: #64748B;
       transition: all 0.15s ease;
+      display: block;
+      margin: 0 auto;
     }
     .nav-tab span {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif !important;
-      font-size: 13.5px !important; /* Büyük, net ve okunaklı */
+      font-size: 12px !important;
+      line-height: 1.2 !important;
       font-weight: 400 !important; /* ASLA BOLD/KALIN DEĞİL */
-      letter-spacing: -0.025em;
+      letter-spacing: -0.02em;
       white-space: nowrap;
+      text-align: center;
+      display: block;
     }
     .nav-tab.active svg {
       color: #002D59 !important;
@@ -1438,32 +1460,42 @@
       </div>
 
 
-                              <!-- KUVEYT TÜRK EXACT BOTTOM TAB BAR (5 Tabs: Ana Sayfa, Çek & Senet, Takas Çekleri, Cariler, Menü) -->
+      <!-- KUVEYT TÜRK EXACT BOTTOM TAB BAR (5 Tabs: Ana Sayfa, Çek & Senet, Takas Çekleri, Cariler, Menü — Tam Eşit Boşluk & Simetri) -->
       <!-- ============================================================ -->
-      <div id="app-footer" class="hidden bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-1 pt-2 flex items-center justify-between text-center shrink-0 z-30 select-none" style="padding-bottom: max(12px, env(safe-area-inset-bottom));">
-        <button onclick="changeScreen('dashboard')" id="tab-dashboard" style="width: 17.5%;" class="nav-tab active flex flex-col items-center gap-0.5 min-w-0 transition-opacity active:opacity-70">
-          <svg class="w-[21px] h-[21px] fill-none stroke-current shrink-0" stroke-width="1.65" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" /></svg>
-          <span class="tracking-tight whitespace-nowrap truncate block">Ana Sayfa</span>
+      <div id="app-footer" class="hidden bg-white/95 backdrop-blur-md border-t border-slate-200/80 flex items-center justify-evenly text-center shrink-0 z-30 select-none" style="padding-top: 9px; padding-bottom: max(10px, env(safe-area-inset-bottom));">
+        <button onclick="changeScreen('dashboard')" id="tab-dashboard" class="nav-tab active flex flex-col items-center justify-center gap-1 min-w-0 transition-opacity active:opacity-70">
+          <div class="w-[22px] h-[22px] flex items-center justify-center mx-auto shrink-0">
+            <svg class="w-[21px] h-[21px] fill-none stroke-current shrink-0" stroke-width="1.65" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" /></svg>
+          </div>
+          <span class="tracking-tight whitespace-nowrap block">Ana Sayfa</span>
         </button>
 
-        <button onclick="changeScreen('checks')" id="tab-cekten" style="width: 23.5%; margin-left: 6px;" class="nav-tab flex flex-col items-center gap-0.5 min-w-0 transition-opacity active:opacity-70">
-          <svg class="w-[21px] h-[21px] fill-none stroke-current shrink-0" stroke-width="1.65" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" /></svg>
-          <span class="tracking-tight whitespace-nowrap truncate block">Çek & Senet</span>
+        <button onclick="changeScreen('checks')" id="tab-cekten" class="nav-tab flex flex-col items-center justify-center gap-1 min-w-0 transition-opacity active:opacity-70">
+          <div class="w-[22px] h-[22px] flex items-center justify-center mx-auto shrink-0">
+            <svg class="w-[21px] h-[21px] fill-none stroke-current shrink-0" stroke-width="1.65" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" /></svg>
+          </div>
+          <span class="tracking-tight whitespace-nowrap block">Çek & Senet</span>
         </button>
 
-        <button onclick="changeScreen('takas_cekleri')" id="tab-takas" style="width: 23.5%;" class="nav-tab flex flex-col items-center gap-0.5 min-w-0 transition-opacity active:opacity-70">
-          <svg class="w-[21px] h-[21px] fill-none stroke-current shrink-0" stroke-width="1.65" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.678 48.678 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3l-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3l-3 3" /></svg>
-          <span class="tracking-tight whitespace-nowrap truncate block">Takas Çekleri</span>
+        <button onclick="changeScreen('takas_cekleri')" id="tab-takas" class="nav-tab flex flex-col items-center justify-center gap-1 min-w-0 transition-opacity active:opacity-70">
+          <div class="w-[22px] h-[22px] flex items-center justify-center mx-auto shrink-0">
+            <svg class="w-[21px] h-[21px] fill-none stroke-current shrink-0" stroke-width="1.65" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.678 48.678 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3l-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3l-3 3" /></svg>
+          </div>
+          <span class="tracking-tight whitespace-nowrap block">Takas Çekleri</span>
         </button>
 
-        <button onclick="changeScreen('caris')" id="tab-transfer" style="width: 18%;" class="nav-tab flex flex-col items-center gap-0.5 min-w-0 transition-opacity active:opacity-70">
-          <svg class="w-[21px] h-[21px] fill-none stroke-current shrink-0" stroke-width="1.65" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" /></svg>
-          <span class="tracking-tight whitespace-nowrap truncate block">Cariler</span>
+        <button onclick="changeScreen('caris')" id="tab-transfer" class="nav-tab flex flex-col items-center justify-center gap-1 min-w-0 transition-opacity active:opacity-70">
+          <div class="w-[22px] h-[22px] flex items-center justify-center mx-auto shrink-0">
+            <svg class="w-[21px] h-[21px] fill-none stroke-current shrink-0" stroke-width="1.65" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" /></svg>
+          </div>
+          <span class="tracking-tight whitespace-nowrap block">Cariler</span>
         </button>
 
-        <button onclick="changeScreen('menu')" id="tab-menu" style="width: 16.5%;" class="nav-tab flex flex-col items-center gap-0.5 min-w-0 transition-opacity active:opacity-70">
-          <svg class="w-[21px] h-[21px] fill-none stroke-current shrink-0" stroke-width="1.65" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>
-          <span class="tracking-tight whitespace-nowrap truncate block">Menü</span>
+        <button onclick="changeScreen('menu')" id="tab-menu" class="nav-tab flex flex-col items-center justify-center gap-1 min-w-0 transition-opacity active:opacity-70">
+          <div class="w-[22px] h-[22px] flex items-center justify-center mx-auto shrink-0">
+            <svg class="w-[21px] h-[21px] fill-none stroke-current shrink-0" stroke-width="1.65" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>
+          </div>
+          <span class="tracking-tight whitespace-nowrap block">Menü</span>
         </button>
       </div>
 
@@ -1480,11 +1512,6 @@
         İşlem başarılı
       </div>
 
-    </div>
-
-    <!-- iOS Home Indicator -->
-    <div class="bg-white py-2 flex justify-center items-center shrink-0 z-50">
-      <div class="w-32 h-1 bg-slate-900 rounded-full"></div>
     </div>
 
   </div>
