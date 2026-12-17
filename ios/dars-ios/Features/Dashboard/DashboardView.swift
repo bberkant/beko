@@ -29,9 +29,6 @@ public struct DashboardView: View {
                 // 1. Top Navigation App Header
                 appHeader
                 
-                // 2. AI Assistant Prompt Banner
-                aiAssistantBanner
-                
                 // 3. Error Banner (if offline/failed)
                 if let errorMsg = viewModel.errorMessage {
                     errorStateBanner(errorMsg)
@@ -74,7 +71,7 @@ public struct DashboardView: View {
         .alert("Kullanıcı Profili", isPresented: $showingProfileAlert) {
             Button("Tamam", role: .cancel) {}
         } message: {
-            Text("Aktif Yönetici: Selim Bey\nAMASYA ET VE ET ÜRÜNLERİ A.Ş.")
+            Text("Aktif Yönetici: Selim Bey\nETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.")
         }
     }
     
@@ -95,7 +92,7 @@ public struct DashboardView: View {
             // Company Title, Subtitle, and Live Pulse Badge
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text("AMASYA ET VE ET ÜRÜNLERİ")
+                    Text("Etaş Et ve Et Ürünleri")
                         .font(.system(size: 13, weight: .bold))
                         .foregroundColor(.ktTextHeading)
                         .lineLimit(1)

@@ -193,20 +193,25 @@
     }
 
     #app-footer {
-      display: flex;
+      display: grid !important;
+      grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
       align-items: center;
-      justify-content: space-evenly;
       width: 100%;
+      background-color: #FFFFFF !important;
+      border-top: 1px solid #D5DBE0 !important;
+      padding-left: 2px;
+      padding-right: 2px;
     }
     #app-footer.hidden {
       display: none !important;
     }
     .nav-tab {
-      color: #64748B;
+      color: #555A60;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif !important;
       transition: all 0.15s ease;
-      flex: 0 0 auto;
-      padding: 0 !important;
+      width: 100%;
+      min-width: 0;
+      padding: 0 2px !important;
       margin: 0 !important;
       display: flex;
       flex-direction: column;
@@ -215,21 +220,24 @@
       text-align: center;
     }
     .nav-tab svg {
-      width: 21px !important;
-      height: 21px !important;
-      color: #64748B;
-      stroke: #64748B;
+      width: 22px !important;
+      height: 22px !important;
+      color: #555A60;
+      stroke: #555A60;
       transition: all 0.15s ease;
       display: block;
       margin: 0 auto;
     }
     .nav-tab span {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif !important;
-      font-size: 12px !important;
+      font-size: 11.5px !important;
       line-height: 1.2 !important;
       font-weight: 400 !important; /* ASLA BOLD/KALIN DEĞİL */
-      letter-spacing: -0.02em;
+      letter-spacing: -0.015em;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
       text-align: center;
       display: block;
     }
@@ -309,7 +317,7 @@
               <span class="text-xs font-bold text-slate-800">FTR-2026-009144</span>
               <span class="text-xs font-mono font-bold text-slate-900">₺92.100,00</span>
             </div>
-            <p class="text-[11.5px] text-slate-500">Marif Et ve Süt Entegre Tesisleri</p>
+            <p class="text-[11.5px] text-slate-500">Etaş Et ve Et Ürünleri</p>
             <div class="pt-2 border-t border-slate-100 flex justify-between items-center text-[11px] text-slate-400">
               <span>Vade: 28.09.2026</span>
               <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[10px]">Ödendi</span>
@@ -443,7 +451,7 @@
           </button>
           <div class="truncate cursor-pointer" onclick="changeScreen('menu')">
             <div class="flex items-center gap-1.5">
-              <h3 class="text-xs font-extrabold text-slate-900 truncate">Marif Et Ve Et Ürünleri</h3>
+              <h3 class="text-xs font-extrabold text-slate-900 truncate">Etaş Et ve Et Ürünleri</h3>
               <span id="live-db-badge" class="px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded text-[9px] font-[600] tracking-tight shrink-0 flex items-center gap-1">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                 <span>Canlı</span>
@@ -471,14 +479,6 @@
       <!-- 2. ANA SAYFA / DASHBOARD                                     -->
       <!-- ============================================================ -->
       <div id="screen-dashboard" class="hidden flex-1 overflow-y-auto overflow-x-hidden px-5 py-3 space-y-4 no-scrollbar screen-fade bg-[#F8FAFC]">
-        <div class="bg-gradient-to-r from-[#134B78] via-[#0B3558] to-[#002B49] rounded-xl px-4 py-2.5 flex justify-between items-center text-white shadow-xs">
-          <div class="flex items-center gap-2">
-            <span class="text-xs">👋</span>
-            <span class="text-[11px] font-bold">Size yardımcı olabilmek için buradayım.</span>
-          </div>
-          <button onclick="changeScreen('asistan')" class="text-xs font-bold text-white bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded-md">Soru Sor</button>
-        </div>
-
         <!-- Hızlı İşlemler Section -->
         <div class="space-y-2">
           <div class="flex justify-between items-center px-1">
@@ -1482,40 +1482,54 @@
       </div>
 
 
-      <!-- KUVEYT TÜRK EXACT BOTTOM TAB BAR (5 Tabs: Ana Sayfa, Çek & Senet, Takas Çekleri, Cariler, Menü — Tam Eşit Boşluk & Simetri) -->
+      <!-- KUVEYT TÜRK EXACT BOTTOM TAB BAR (5 Eşit %20 Kolon: Ana Sayfa, Çek & Senet, Takas Çekleri, Cariler, Menü) -->
       <!-- ============================================================ -->
-      <div id="app-footer" class="hidden bg-white/95 backdrop-blur-md border-t border-slate-200/80 flex items-center justify-evenly text-center shrink-0 z-30 select-none" style="padding-top: 9px; padding-bottom: max(10px, env(safe-area-inset-bottom));">
-        <button onclick="changeScreen('dashboard')" id="tab-dashboard" class="nav-tab active flex flex-col items-center justify-center gap-1 min-w-0 transition-opacity active:opacity-70">
+      <div id="app-footer" class="hidden bg-white border-t border-[#D5DBE0] grid grid-cols-5 items-center text-center shrink-0 z-30 select-none" style="padding-top: 7px; padding-bottom: max(9px, env(safe-area-inset-bottom));">
+        <button onclick="changeScreen('dashboard')" id="tab-dashboard" class="nav-tab active flex flex-col items-center justify-center gap-[3.5px] min-w-0 transition-opacity active:opacity-70">
           <div class="w-[22px] h-[22px] flex items-center justify-center mx-auto shrink-0">
-            <svg class="w-[21px] h-[21px] fill-none stroke-current shrink-0" stroke-width="1.65" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" /></svg>
+            <svg class="w-[22px] h-[22px] fill-none stroke-current shrink-0" stroke-width="1.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 10.25L12 4l7.5 6.25V19.5a.5.5 0 01-.5.5h-14a.5.5 0 01-.5-.5v-9.25z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 20v-5.5h4.5V20" />
+            </svg>
           </div>
           <span class="tracking-tight whitespace-nowrap block">Ana Sayfa</span>
         </button>
 
-        <button onclick="changeScreen('checks')" id="tab-cekten" class="nav-tab flex flex-col items-center justify-center gap-1 min-w-0 transition-opacity active:opacity-70">
+        <button onclick="changeScreen('checks')" id="tab-cekten" class="nav-tab flex flex-col items-center justify-center gap-[3.5px] min-w-0 transition-opacity active:opacity-70">
           <div class="w-[22px] h-[22px] flex items-center justify-center mx-auto shrink-0">
-            <svg class="w-[21px] h-[21px] fill-none stroke-current shrink-0" stroke-width="1.65" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" /></svg>
+            <svg class="w-[22px] h-[22px] fill-none stroke-current shrink-0" stroke-width="1.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 18.5H5.25A1.75 1.75 0 013.5 16.75v-9.5A1.75 1.75 0 015.25 5.5h13.5a1.75 1.75 0 011.75 1.75v4.25" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7.25 9.75h7.5M7.25 13.5h4.5" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.5 19.25l4.25-4.25a1.1 1.1 0 011.55 1.55l-4.25 4.25-2.1.55.55-2.1z" />
+            </svg>
           </div>
           <span class="tracking-tight whitespace-nowrap block">Çek & Senet</span>
         </button>
 
-        <button onclick="changeScreen('takas_cekleri')" id="tab-takas" class="nav-tab flex flex-col items-center justify-center gap-1 min-w-0 transition-opacity active:opacity-70">
+        <button onclick="changeScreen('takas_cekleri')" id="tab-takas" class="nav-tab flex flex-col items-center justify-center gap-[3.5px] min-w-0 transition-opacity active:opacity-70">
           <div class="w-[22px] h-[22px] flex items-center justify-center mx-auto shrink-0">
-            <svg class="w-[21px] h-[21px] fill-none stroke-current shrink-0" stroke-width="1.65" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.678 48.678 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3l-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3l-3 3" /></svg>
+            <svg class="w-[22px] h-[22px] fill-none stroke-current shrink-0" stroke-width="1.6" viewBox="0 0 24 24">
+              <rect x="4" y="4" width="16" height="16" rx="1.75" stroke-linecap="round" stroke-linejoin="round" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 16v-4.5M12 16V8.5M15.75 16v-2.75" />
+            </svg>
           </div>
           <span class="tracking-tight whitespace-nowrap block">Takas Çekleri</span>
         </button>
 
-        <button onclick="changeScreen('caris')" id="tab-transfer" class="nav-tab flex flex-col items-center justify-center gap-1 min-w-0 transition-opacity active:opacity-70">
+        <button onclick="changeScreen('caris')" id="tab-transfer" class="nav-tab flex flex-col items-center justify-center gap-[3.5px] min-w-0 transition-opacity active:opacity-70">
           <div class="w-[22px] h-[22px] flex items-center justify-center mx-auto shrink-0">
-            <svg class="w-[21px] h-[21px] fill-none stroke-current shrink-0" stroke-width="1.65" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" /></svg>
+            <svg class="w-[22px] h-[22px] fill-none stroke-current shrink-0" stroke-width="1.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 14.75h8.25m0 0l-2.75-2.75m2.75 2.75l-2.75 2.75M19.5 9.25h-8.25m0 0l2.75-2.75m-2.75 2.75l2.75 2.75" />
+            </svg>
           </div>
           <span class="tracking-tight whitespace-nowrap block">Cariler</span>
         </button>
 
-        <button onclick="changeScreen('menu')" id="tab-menu" class="nav-tab flex flex-col items-center justify-center gap-1 min-w-0 transition-opacity active:opacity-70">
+        <button onclick="changeScreen('menu')" id="tab-menu" class="nav-tab flex flex-col items-center justify-center gap-[3.5px] min-w-0 transition-opacity active:opacity-70">
           <div class="w-[22px] h-[22px] flex items-center justify-center mx-auto shrink-0">
-            <svg class="w-[21px] h-[21px] fill-none stroke-current shrink-0" stroke-width="1.65" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>
+            <svg class="w-[22px] h-[22px] fill-none stroke-current shrink-0" stroke-width="1.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.25 6.75h15.5M4.25 12h15.5M4.25 17.25h15.5" />
+            </svg>
           </div>
           <span class="tracking-tight whitespace-nowrap block">Menü</span>
         </button>
@@ -1722,9 +1736,9 @@
 
       const users = [
         { name: 'Berkant Bey', email: 'admin@ops360.local', role: 'Süper Admin', roleClass: 'bg-purple-100 text-purple-800' },
-        { name: 'Erol Bolat', email: 'merkez@marifet.com', role: 'Şube Müdürü', roleClass: 'bg-blue-100 text-blue-800' },
-        { name: 'Muhasebe Ekibi', email: 'muhasebe@marifet.com', role: 'Mali İşler', roleClass: 'bg-amber-100 text-amber-800' },
-        { name: 'Finans Yetkilisi', email: 'finans@marifet.com', role: 'Finans', roleClass: 'bg-emerald-100 text-emerald-800' }
+        { name: 'Erol Bolat', email: 'merkez@amasyaetas.com', role: 'Şube Müdürü', roleClass: 'bg-blue-100 text-blue-800' },
+        { name: 'Muhasebe Ekibi', email: 'muhasebe@amasyaetas.com', role: 'Mali İşler', roleClass: 'bg-amber-100 text-amber-800' },
+        { name: 'Finans Yetkilisi', email: 'finans@amasyaetas.com', role: 'Finans', roleClass: 'bg-emerald-100 text-emerald-800' }
       ];
 
       container.innerHTML = users.map(u => `
@@ -60311,7 +60325,7 @@
     "type": "İki Katlı Kargir Ev ve Arsa",
     "area": "1046.69 m²",
     "value": "20.000.000,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "SAMSUN / ATAKUM",
     "district": "TAFLAN Mah.",
     "deed": "Ada 171 / Parsel 4",
@@ -60320,7 +60334,7 @@
     "yevmiye": "4500",
     "cilt": "10",
     "sahife": "100",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "1/1",
     "notes": "Taflan Mahallesinde iki katlı kargir ev ve arsa tapusu. Yevmiye: 34636."
   },
@@ -60331,7 +60345,7 @@
     "type": "Mesken",
     "area": "1396.77 m²",
     "value": "812.000,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / MERKEZ",
     "district": "ŞEYHCUİ Mah.",
     "deed": "Ada 967 / Parsel 23",
@@ -60340,7 +60354,7 @@
     "yevmiye": "4501",
     "cilt": "11",
     "sahife": "101",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "60/2220",
     "notes": "A Kısım Zemin Kat 8 nolu bağımsız bölüm mesken tapusu. Yevmiye: 8133."
   },
@@ -60351,7 +60365,7 @@
     "type": "Mesken",
     "area": "368 m²",
     "value": "80.688,98 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / MERZİFON",
     "district": "BAĞLARBAŞI Mah.",
     "deed": "Ada 711 / Parsel 120",
@@ -60360,7 +60374,7 @@
     "yevmiye": "4502",
     "cilt": "12",
     "sahife": "102",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "1/4",
     "notes": "4 nolu bağımsız bölüm mesken tapusu. Yevmiye: 18822. Eklenti: E4 Depo."
   },
@@ -60371,7 +60385,7 @@
     "type": "Mesken",
     "area": "1396.77 m²",
     "value": "833.000,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / MERKEZ",
     "district": "ŞEYHCUİ Mah.",
     "deed": "Ada 967 / Parsel 23",
@@ -60380,7 +60394,7 @@
     "yevmiye": "4503",
     "cilt": "13",
     "sahife": "103",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "65/2220",
     "notes": "A Kısım 2. Normal Kat 20 nolu bağımsız bölüm mesken tapusu. Yevmiye: 8133."
   },
@@ -60391,7 +60405,7 @@
     "type": "Mesken",
     "area": "286.14 m²",
     "value": "93.500,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "SAMSUN / CANİK",
     "district": "TEKNEPINAR Mah.",
     "deed": "Ada 87 / Parsel 6",
@@ -60400,7 +60414,7 @@
     "yevmiye": "4504",
     "cilt": "14",
     "sahife": "104",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "10/70",
     "notes": "1. Kat 4 nolu bağımsız bölüm mesken tapusu. Yevmiye: 4136. Eklenti: 3 Nolu Odunluk."
   },
@@ -60411,7 +60425,7 @@
     "type": "Mesken",
     "area": "1396.77 m²",
     "value": "850.000,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / MERKEZ",
     "district": "ŞEYHCUİ Mah.",
     "deed": "Ada 967 / Parsel 23",
@@ -60420,7 +60434,7 @@
     "yevmiye": "4505",
     "cilt": "15",
     "sahife": "105",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "85/2220",
     "notes": "A Kısım 4. Normal Kat 29 nolu bağımsız bölüm mesken tapusu. Yevmiye: 8133."
   },
@@ -60431,7 +60445,7 @@
     "type": "Mesken",
     "area": "413.24 m²",
     "value": "2.550.000,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / SULUOVA",
     "district": "BORSA Mah.",
     "deed": "Ada 746 / Parsel 1",
@@ -60440,7 +60454,7 @@
     "yevmiye": "4506",
     "cilt": "16",
     "sahife": "106",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "5/40",
     "notes": "3. Normal Kat 7 nolu bağımsız bölüm mesken tapusu. Yevmiye: 7316."
   },
@@ -60451,7 +60465,7 @@
     "type": "Sebze Yeri",
     "area": "3651.66 m²",
     "value": "11.000,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / MERKEZ",
     "district": "AKBİLEK Mah.",
     "deed": "Ada 618 / Parsel 5",
@@ -60460,7 +60474,7 @@
     "yevmiye": "4507",
     "cilt": "17",
     "sahife": "107",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "1/1",
     "notes": "Akbilek Mahallesinde sebze yeri tapusu. Yevmiye: 32940."
   },
@@ -60471,7 +60485,7 @@
     "type": "Mesken",
     "area": "368 m²",
     "value": "80.688,98 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / MERZİFON",
     "district": "BAĞLARBAŞI Mah.",
     "deed": "Ada 711 / Parsel 120",
@@ -60480,7 +60494,7 @@
     "yevmiye": "4508",
     "cilt": "18",
     "sahife": "108",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "1/4",
     "notes": "1 nolu bağımsız bölüm mesken tapusu. Yevmiye: 18822. Eklenti: E1 Depo."
   },
@@ -60491,7 +60505,7 @@
     "type": "Mesken",
     "area": "286.14 m²",
     "value": "81.000,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "SAMSUN / CANİK",
     "district": "TEKNEPINAR Mah.",
     "deed": "Ada 87 / Parsel 6",
@@ -60500,7 +60514,7 @@
     "yevmiye": "4509",
     "cilt": "19",
     "sahife": "109",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "10/70",
     "notes": "Zemin Kat 2 nolu bağımsız bölüm mesken tapusu. Yevmiye: 3734. Eklenti: 1 Nolu Odunluk."
   },
@@ -60511,7 +60525,7 @@
     "type": "Mesken",
     "area": "822 m²",
     "value": "585.000,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "SAMSUN / ATAKUM",
     "district": "BALAÇ Mah.",
     "deed": "Ada 11884 / Parsel 11",
@@ -60520,7 +60534,7 @@
     "yevmiye": "4510",
     "cilt": "20",
     "sahife": "110",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "90/1644",
     "notes": "2. Bodrum 1 nolu bağımsız bölüm mesken tapusu. Yevmiye: 27363."
   },
@@ -60531,7 +60545,7 @@
     "type": "Mesken",
     "area": "3045 m²",
     "value": "65.000,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "KIRIKKALE / YAHŞİHAN",
     "district": "YEŞİLVADİ Mah.",
     "deed": "Ada 651 / Parsel 62",
@@ -60540,7 +60554,7 @@
     "yevmiye": "4511",
     "cilt": "21",
     "sahife": "111",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "5079/304500",
     "notes": "4. Kat 35 nolu bağımsız bölüm mesken tapusu. Yevmiye: 11917."
   },
@@ -60551,7 +60565,7 @@
     "type": "Mesken",
     "area": "4883.9 m²",
     "value": "118.928,47 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / TAŞOVA",
     "district": "SANAYİ Mah.",
     "deed": "Ada 194 / Parsel 8",
@@ -60560,7 +60574,7 @@
     "yevmiye": "4512",
     "cilt": "22",
     "sahife": "112",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "1/80",
     "notes": "2. Kat 10 nolu bağımsız bölüm mesken tapusu. Yevmiye: 16766."
   },
@@ -60571,7 +60585,7 @@
     "type": "Mesken",
     "area": "82.36 m²",
     "value": "19.170,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / MERKEZ",
     "district": "DERE Mah.",
     "deed": "Ada 203 / Parsel 24",
@@ -60580,7 +60594,7 @@
     "yevmiye": "4513",
     "cilt": "23",
     "sahife": "113",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "9/60",
     "notes": "4. Kat 5 nolu bağımsız bölüm mesken tapusu. Yevmiye: 494. Eklenti: 2."
   },
@@ -60591,7 +60605,7 @@
     "type": "Mesken",
     "area": "675 m²",
     "value": "1.500.000,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / MERKEZ",
     "district": "Merkez Mah.",
     "deed": "Ada 1031 / Parsel 8",
@@ -60600,7 +60614,7 @@
     "yevmiye": "4514",
     "cilt": "24",
     "sahife": "114",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "250/4510",
     "notes": "1. Kat 15 nolu bağımsız bölüm mesken tapusu (Şuayip Kaplan)."
   },
@@ -60611,7 +60625,7 @@
     "type": "Mesken",
     "area": "1396.77 m²",
     "value": "850.000,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / MERKEZ",
     "district": "ŞEYHCUİ Mah.",
     "deed": "Ada 967 / Parsel 23",
@@ -60620,7 +60634,7 @@
     "yevmiye": "4515",
     "cilt": "25",
     "sahife": "115",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "90/2220",
     "notes": "A Kısım 4. Normal Kat 28 nolu bağımsız bölüm mesken tapusu. Yevmiye: 8133."
   },
@@ -60631,7 +60645,7 @@
     "type": "Mesken",
     "area": "1396.77 m²",
     "value": "812.000,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / MERKEZ",
     "district": "ŞEYHCUİ Mah.",
     "deed": "Ada 967 / Parsel 23",
@@ -60640,7 +60654,7 @@
     "yevmiye": "4516",
     "cilt": "26",
     "sahife": "116",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "75/2220",
     "notes": "A Kısım Zemin Kat 6 nolu bağımsız bölüm mesken tapusu. Yevmiye: 8133."
   },
@@ -60651,7 +60665,7 @@
     "type": "Mesken",
     "area": "413.24 m²",
     "value": "2.550.000,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / SULUOVA",
     "district": "BORSA Mah.",
     "deed": "Ada 746 / Parsel 1",
@@ -60660,7 +60674,7 @@
     "yevmiye": "4517",
     "cilt": "27",
     "sahife": "117",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "5/40",
     "notes": "1. Normal Kat 3 nolu bağımsız bölüm mesken tapusu. Yevmiye: 7315."
   },
@@ -60671,7 +60685,7 @@
     "type": "Mesken",
     "area": "413.24 m²",
     "value": "2.050.000,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / SULUOVA",
     "district": "BORSA Mah.",
     "deed": "Ada 746 / Parsel 1",
@@ -60680,7 +60694,7 @@
     "yevmiye": "4518",
     "cilt": "28",
     "sahife": "118",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "6/40",
     "notes": "2. Normal Kat 6 nolu bağımsız bölüm mesken tapusu. Yevmiye: 7746."
   },
@@ -60691,7 +60705,7 @@
     "type": "Tarla",
     "area": "3757.57 m²",
     "value": "27.000,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / GÜMÜŞHACIKÖY",
     "district": "KIRCA Mah.",
     "deed": "Ada 121 / Parsel 44",
@@ -60700,7 +60714,7 @@
     "yevmiye": "4519",
     "cilt": "29",
     "sahife": "119",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "1/1",
     "notes": "Kırca Köyü Kafir Mezarı mevkiinde tarla tapusu. Yevmiye: 2786."
   },
@@ -60711,7 +60725,7 @@
     "type": "Bahçeli Ahşap Ev",
     "area": "279.27 m²",
     "value": "7.000,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / MERKEZ",
     "district": "BEYAZITPAŞA Mah.",
     "deed": "Ada 134 / Parsel 10",
@@ -60720,7 +60734,7 @@
     "yevmiye": "4520",
     "cilt": "30",
     "sahife": "120",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "1/1",
     "notes": "Beyazıtpaşa Mahallesinde bahçeli ahşap ev tapusu. Yevmiye: 11624."
   },
@@ -60731,7 +60745,7 @@
     "type": "Avlulu Kargir ve Ahşap Ahır",
     "area": "2450 m²",
     "value": "332.000,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / MERZİFON",
     "district": "KÜMBETHATUN Mah.",
     "deed": "Ada 465 / Parsel 2",
@@ -60740,7 +60754,7 @@
     "yevmiye": "4521",
     "cilt": "31",
     "sahife": "121",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "1/2",
     "notes": "Kümbethatun Mahallesinde avlulu kargir ve ahşap ahır tapusu. Yevmiye: 1219."
   },
@@ -60751,7 +60765,7 @@
     "type": "Tarla",
     "area": "10900 m²",
     "value": "20.000,00 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / MERZİFON",
     "district": "BAHÇECİK Mah.",
     "deed": "Ada - / Parsel 2",
@@ -60760,7 +60774,7 @@
     "yevmiye": "4522",
     "cilt": "32",
     "sahife": "122",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "1/1",
     "notes": "Bahçecik Köyü Köyüstü mevkiinde tarla tapusu. Yevmiye: 4729."
   },
@@ -60771,7 +60785,7 @@
     "type": "Mesken",
     "area": "368 m²",
     "value": "80.688,98 TL",
-    "tenant": "Öz Mülk (Marif Et)",
+    "tenant": "Öz Mülk (Etaş Et)",
     "city": "AMASYA / MERZİFON",
     "district": "BAĞLARBAŞI Mah.",
     "deed": "Ada 711 / Parsel 120",
@@ -60780,7 +60794,7 @@
     "yevmiye": "4523",
     "cilt": "33",
     "sahife": "123",
-    "owner": "MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
+    "owner": "ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.",
     "share": "1/4",
     "notes": "Arif Üyük'ten satın alınan 1/4 hisseli 2 nolu bağımsız bölüm mesken tapusu. Yevmiye No: 18822. Eklenti: E2 Depo."
   }
@@ -72352,7 +72366,7 @@ function toggleSubTab(tabIndex) {
             type: cleanTurkishText(r.property_type || 'Mesken / Sanayi Tesisi'),
             area: (r.area_sqm || 350) + ' m²',
             value: r.purchase_amount ? (Number(r.purchase_amount).toLocaleString('tr-TR') + ' TL') : '15.000.000 TL',
-            tenant: 'Öz Mülk (Marif Et)',
+            tenant: 'Öz Mülk (Etaş Et)',
             city: cleanTurkishText((r.city || 'AMASYA') + ' / ' + (r.district || 'MERKEZ')),
             district: cleanTurkishText((r.neighborhood || 'Merkez') + ' Mah.'),
             deed: 'Ada ' + (r.ada || '711') + ' / Parsel ' + (r.parsel || '120'),
@@ -72361,7 +72375,7 @@ function toggleSubTab(tabIndex) {
             yevmiye: String(4500 + i),
             cilt: String(10 + i),
             sahife: String(100 + i),
-            owner: 'MARİF ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.',
+            owner: r.owner_name ? cleanTurkishText(r.owner_name) : 'ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.',
             share: r.share || 'Tam Mülkiyet (1/1)',
             notes: cleanTurkishText(r.description || 'Aktif Şirket Gayrimenkul Kaydı')
           }));

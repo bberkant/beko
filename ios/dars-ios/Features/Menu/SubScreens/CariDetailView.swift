@@ -2,7 +2,7 @@ import SwiftUI
 
 struct CariDetailView: View {
     @Environment(\.dismiss) private var dismiss
-    var cariName: String = "Marif Et Ve Et Ürünleri"
+    var cariName: String = "Etaş Et ve Et Ürünleri"
     var cariCode: String = "120.01.001"
     var balance: String = "₺1.250.000,00"
     var isReceivable: Bool = true
