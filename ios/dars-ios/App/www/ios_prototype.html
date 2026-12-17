@@ -61192,7 +61192,7 @@
       const canSeeStrictAdminLogs = typeof isStrictMobileAdminOrBerkant === 'function' && isStrictMobileAdminOrBerkant();
       const list = [];
       darsNavModules.forEach(m => {
-        if (m.id === 'kullanicilar' && !canSeeStrictAdminLogs) return;
+        if ((m.id === 'kullanicilar' || m.id === 'aktivite') && !canSeeStrictAdminLogs) return;
         if (m.id === 'ayarlar') {
           list.push(sonIslemlerModule);
           if (canSeeStrictAdminLogs) {
@@ -61569,7 +61569,7 @@
     }
 
     function changeScreen(screenId) {
-      if (screenId === 'activity_logs' && !(typeof isStrictMobileAdminOrBerkant === 'function' && isStrictMobileAdminOrBerkant())) {
+      if ((screenId === 'activity_logs' || screenId === 'durumum') && !(typeof isStrictMobileAdminOrBerkant === 'function' && isStrictMobileAdminOrBerkant())) {
         if (typeof showToast === 'function') showToast('Bu ekrana yalnızca Admin ve Berkant erişebilir.');
         screenId = 'dashboard';
       }
