@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ShieldCheck, RotateCcw, ArrowUp, ArrowDown, Settings, GripVertical, Palette, Database, User, Users } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { supabase } from '../lib/supabase';
-import { useAuth, cleanDisplayUsername } from '../lib/auth';
+import { useAuth, cleanDisplayUsername, isStrictAdminOrBerkant } from '../lib/auth';
 import { useToast } from '../lib/toast';
 import { navItems } from '../types/navigation';
 
@@ -129,16 +129,9 @@ export function SettingsPage() {
     setPassword(''); notify('Şifreniz başarıyla güncellendi.', 'success');
   };
 
-  const isBerkant = (user?.email || '').toLowerCase().includes('berkant') || 
-                    (user?.name || '').toLowerCase().includes('berkant');
+  const isStrictAdminBerkant = isStrictAdminOrBerkant(user);
 
-  const isAdminOrBerkant = 
-    isBerkant ||
-    ['Admin', 'Süper Admin', 'Developer', 'Yönetici', 'Süper Yönetici'].includes(user?.role || '') ||
-    ['admin', 'super_admin', 'developer'].includes((user?.rawRole || '').toLowerCase()) ||
-    user?.email === 'admin@dars.local' || 
-    user?.email === 'admin@ets360.local' ||
-    user?.email === 'admin';
+  const isAdminOrBerkant = isStrictAdminBerkant;
 
   return <div className="mx-auto max-w-4xl">
     <PageHeader 
@@ -187,6 +180,7 @@ export function SettingsPage() {
           {sidebarConfig.order.map((label, index) => {
             const item = navItems.find(n => n.label === label);
             if (!item) return null;
+            if ((item.to === '/aktivite-gunlugu' || item.to === '/kullanicilar') && !isStrictAdminBerkant) return null;
             const isHidden = sidebarConfig.hidden.includes(label);
             const Icon = item.icon;
             const isDragging = index === draggedIndex;

@@ -1,55 +1,17 @@
 import { supabase } from './supabase';
+import { getAuditClientIp, getAuditDeviceInfo } from './auditLogger';
 
-let cachedIp: string | null = null;
 let lastRecordedTime = 0;
 
 export async function getClientIp(): Promise<string> {
-  if (cachedIp) return cachedIp;
-  try {
-    const res = await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(2500) });
-    const data = await res.json();
-    if (data?.ip) {
-      cachedIp = data.ip;
-      return data.ip;
-    }
-  } catch {}
-
-  try {
-    const res = await fetch('https://www.cloudflare.com/cdn-cgi/trace', { signal: AbortSignal.timeout(2500) });
-    const text = await res.text();
-    const match = text.match(/ip=(.*)/);
-    if (match?.[1]) {
-      cachedIp = match[1].trim();
-      return cachedIp;
-    }
-  } catch {}
-
-  return 'Bilinmiyor';
+  return getAuditClientIp();
 }
 
 export function getDeviceInfo(): string {
-  if (typeof window === 'undefined' || !navigator) return 'Bilinmiyor';
-  const ua = navigator.userAgent;
-  let os = 'Bilinmeyen İşletim Sistemi';
-  let browser = 'Bilinmeyen Tarayıcı';
-
-  if (ua.includes('Windows NT 10.0')) os = 'Windows 10/11';
-  else if (ua.includes('Windows NT 6.3')) os = 'Windows 8.1';
-  else if (ua.includes('Windows NT 6.1')) os = 'Windows 7';
-  else if (ua.includes('Windows')) os = 'Windows';
-  else if (ua.includes('iPhone')) os = 'iPhone (iOS)';
-  else if (ua.includes('iPad')) os = 'iPad (iOS)';
-  else if (ua.includes('Android')) os = 'Android';
-  else if (ua.includes('Macintosh') || ua.includes('Mac OS')) os = 'macOS';
-  else if (ua.includes('Linux')) os = 'Linux';
-
-  if (ua.includes('Edg/')) browser = 'Microsoft Edge';
-  else if (ua.includes('Chrome/') && !ua.includes('Edg/')) browser = 'Google Chrome';
-  else if (ua.includes('Safari/') && !ua.includes('Chrome/')) browser = 'Safari';
-  else if (ua.includes('Firefox/')) browser = 'Mozilla Firefox';
-
-  return `${os} • ${browser}`;
+  return getAuditDeviceInfo();
 }
+
+export type LoginEventType = 'login' | 'session_resume' | 'logout' | 'failed_login';
 
 export async function recordLoginLog(params: {
   organization_id?: string | null;
@@ -57,11 +19,22 @@ export async function recordLoginLog(params: {
   user_email: string;
   user_name?: string | null;
   status?: 'success' | 'failed';
+  event_type?: LoginEventType;
+  platform?: 'web' | 'mobile';
   force?: boolean;
 }): Promise<void> {
   const now = Date.now();
-  // Don't flood login logs within 5 minutes unless forced
-  if (!params.force && params.status === 'success' && now - lastRecordedTime < 300000) {
+  const status = params.status || 'success';
+  const eventType: LoginEventType =
+    params.event_type || (status === 'failed' ? 'failed_login' : 'login');
+
+  // Don't flood identical login logs within 5 minutes unless forced or failed/logout
+  if (
+    !params.force &&
+    status === 'success' &&
+    eventType !== 'logout' &&
+    now - lastRecordedTime < 300000
+  ) {
     return;
   }
 
@@ -69,6 +42,7 @@ export async function recordLoginLog(params: {
     const ip = await getClientIp();
     const device = getDeviceInfo();
     const orgId = params.organization_id || '13b8da90-27d1-440d-a8f4-eb50dadd6391';
+    const platform = params.platform || 'web';
 
     await supabase.from('user_login_logs').insert({
       organization_id: orgId,
@@ -78,13 +52,65 @@ export async function recordLoginLog(params: {
       ip_address: ip,
       device_info: device,
       user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : null,
-      status: params.status || 'success'
+      status,
+      event_type: eventType,
+      platform,
+      created_at: new Date().toISOString(),
     });
 
-    if (params.status === 'success') {
+    if (status === 'success') {
       lastRecordedTime = now;
     }
   } catch (err) {
     console.warn('Giriş logu kaydedilemedi:', err);
   }
+}
+
+/**
+ * Records a 'Beni Hatırla' automatic session resume at most once per browser tab session
+ * (and throttled per 2 hours across tabs in localStorage) so refreshes never spam logs.
+ */
+export function recordSessionResumeOnce(user: {
+  id?: string | null;
+  email: string;
+  name?: string | null;
+  organizationId?: string | null;
+}): void {
+  if (typeof window === 'undefined' || !user?.email) return;
+  try {
+    const userKey = (user.id || user.email).toLowerCase();
+    const sessionFlag = `dars_web_session_logged_${userKey}`;
+    if (sessionStorage.getItem(sessionFlag) === '1') return;
+
+    const lastResumeKey = `dars_web_last_resume_ts_${userKey}`;
+    const lastTs = Number(localStorage.getItem(lastResumeKey) || '0');
+    const now = Date.now();
+    sessionStorage.setItem(sessionFlag, '1');
+
+    // Within 2 hours of an explicit login or another tab opening, skip duplicate resume log
+    if (lastTs > 0 && now - lastTs < 2 * 60 * 60 * 1000) {
+      return;
+    }
+
+    localStorage.setItem(lastResumeKey, String(now));
+    void recordLoginLog({
+      organization_id: user.organizationId,
+      user_id: user.id || null,
+      user_email: user.email,
+      user_name: user.name || user.email,
+      status: 'success',
+      event_type: 'session_resume',
+      platform: 'web',
+      force: true,
+    });
+  } catch {}
+}
+
+export function markExplicitLoginSessionTimestamp(user: { id?: string | null; email: string }): void {
+  if (typeof window === 'undefined' || !user?.email) return;
+  try {
+    const userKey = (user.id || user.email).toLowerCase();
+    sessionStorage.setItem(`dars_web_session_logged_${userKey}`, '1');
+    localStorage.setItem(`dars_web_last_resume_ts_${userKey}`, String(Date.now()));
+  } catch {}
 }

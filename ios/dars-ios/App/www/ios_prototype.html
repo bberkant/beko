@@ -1481,6 +1481,26 @@
         <div class="p-4 pb-6 space-y-3" id="users-container"></div>
       </div>
 
+      <!-- 29. AKTİVİTE GÜNLÜĞÜ (YALNIZCA ADMİN VE BERKANT)             -->
+      <!-- ============================================================ -->
+      <div id="screen-activity_logs" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F5F7F8] screen-fade relative">
+        <div class="px-4 py-3 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none sticky top-0 z-20">
+          <button onclick="changeScreen('menu')" class="text-[12.5px] font-[600] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Menü</button>
+          <div class="text-center">
+            <h2 class="text-[14.5px] font-[700] text-slate-900 tracking-tight leading-tight">Aktivite Günlüğü</h2>
+            <p class="text-[10px] text-emerald-700 font-[600]">Yalnızca Admin & Berkant</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="openMobileLogCleanupModal()" class="text-[11.5px] font-[700] text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-full active:scale-95 transition-all" title="Günlüğü Temizle">Temizle</button>
+            <button onclick="fetchMobileActivityLogs(true)" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 active:scale-95 transition-all" title="Canlı Yenile">
+              <svg id="mobile-audit-refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
+            </button>
+          </div>
+        </div>
+        <div class="p-3.5 pb-10 space-y-3" id="mobile-activity-logs-root"></div>
+        <div id="mobile-activity-modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-3"></div>
+      </div>
+
 
       <!-- KUVEYT TÜRK EXACT BOTTOM TAB BAR (5 Eşit %20 Kolon: Ana Sayfa, Çek & Senet, Takas Çekleri, Cariler, Menü) -->
       <!-- ============================================================ -->
@@ -1656,6 +1676,9 @@
         setTimeout(() => {
           toast.classList.add('opacity-0', 'pointer-events-none');
         }, 2000);
+      }
+      if (typeof maybeAuditMobileUiToast === 'function') {
+        try { maybeAuditMobileUiToast(msg); } catch (_e) {}
       }
     }
 
@@ -61096,8 +61119,8 @@
       },
       {
         id: 'aktivite',
-        label: 'Aktivite & Durumum',
-        desc: 'Kullanıcı işlem geçmişi ve denetim izi',
+        label: 'Finansal Durumum',
+        desc: 'Varlık, gider ve borç özetim',
         category: 'Genel & Analitik',
         iconKey: 'activity',
         colorClass: 'bg-slate-50 text-slate-700',
@@ -61156,9 +61179,26 @@
         badge: ((typeof mockTransactions !== 'undefined' && Array.isArray(mockTransactions)) ? mockTransactions.length : 15) + ' İşlem',
         screenTarget: 'transactions_history'
       };
+      const activityLogsModule = {
+        id: 'activity_logs',
+        label: 'Aktivite Günlüğü',
+        desc: 'Mobil ve Web kullanıcı işlem, oturum ve güvenlik logları',
+        category: 'İletişim, Güvenlik & Sistem',
+        iconKey: 'activity',
+        colorClass: 'bg-indigo-50 text-indigo-700',
+        badge: 'Admin',
+        screenTarget: 'activity_logs'
+      };
+      const canSeeStrictAdminLogs = typeof isStrictMobileAdminOrBerkant === 'function' && isStrictMobileAdminOrBerkant();
       const list = [];
       darsNavModules.forEach(m => {
-        if (m.id === 'ayarlar') list.push(sonIslemlerModule);
+        if (m.id === 'kullanicilar' && !canSeeStrictAdminLogs) return;
+        if (m.id === 'ayarlar') {
+          list.push(sonIslemlerModule);
+          if (canSeeStrictAdminLogs) {
+            list.push(activityLogsModule);
+          }
+        }
         list.push(m);
       });
       try {
@@ -61529,6 +61569,10 @@
     }
 
     function changeScreen(screenId) {
+      if (screenId === 'activity_logs' && !(typeof isStrictMobileAdminOrBerkant === 'function' && isStrictMobileAdminOrBerkant())) {
+        if (typeof showToast === 'function') showToast('Bu ekrana yalnızca Admin ve Berkant erişebilir.');
+        screenId = 'dashboard';
+      }
       if (screenId === 'menu') {
         activeMenuDrillModuleId = null;
         if (isMenuEditMode) {
@@ -61582,7 +61626,7 @@
       else if (screenId === 'checks') document.getElementById('tab-cekten')?.classList.add('active');
       else if (screenId === 'takas_cekleri' || screenId === 'check_valuation' || screenId === 'durumum') document.getElementById('tab-takas')?.classList.add('active');
       else if (screenId === 'caris' || screenId === 'cari_detail') document.getElementById('tab-transfer')?.classList.add('active');
-      else if (screenId === 'menu' || screenId === 'cekten_hesabi' || screenId === 'transactions_history') document.getElementById('tab-menu')?.classList.add('active');
+      else if (screenId === 'menu' || screenId === 'cekten_hesabi' || screenId === 'transactions_history' || screenId === 'activity_logs') document.getElementById('tab-menu')?.classList.add('active');
 
       // Trigger screen renderers
       if (screenId === 'menu') renderMenuModules();
@@ -61661,6 +61705,10 @@
       if (screenId === 'month_end') renderMonthEnd();
       if (screenId === 'documents') renderDocuments();
       if (screenId === 'users') renderUsers();
+      if (screenId === 'activity_logs') {
+        renderMobileActivityLogsScreen();
+        void fetchMobileActivityLogs(false);
+      }
       if (screenId === 'branches') renderBranches();
       if (screenId === 'cashbox') renderCashbox();
       if (screenId === 'dis_muhasebe') renderDisMuhasebe();
@@ -70133,6 +70181,11 @@ function toggleSubTab(tabIndex) {
         return this;
       }
 
+      in(col, vals) {
+        this.filters.push({ col, op: 'in', val: vals });
+        return this;
+      }
+
       order(col, options) {
         this.orderCol = col;
         this.orderDir = (options && options.ascending === false) ? 'DESC' : 'ASC';
@@ -70183,6 +70236,20 @@ function toggleSubTab(tabIndex) {
 
       async execute() {
         try {
+          const isProtectedLogTable = this.table === 'activity_logs' || this.table === 'user_login_logs';
+          if (
+            isProtectedLogTable &&
+            this.mutationType !== 'insert' &&
+            !(typeof isStrictMobileAdminOrBerkant === 'function' && isStrictMobileAdminOrBerkant())
+          ) {
+            if (this.isSingle || this.isMaybeSingle) return { data: null, error: null };
+            return { data: [], error: null, count: 0 };
+          }
+
+          const shouldAudit =
+            typeof MOBILE_AUDIT_IGNORED_TABLES !== 'undefined' &&
+            !MOBILE_AUDIT_IGNORED_TABLES.has(this.table);
+
           if (this.table === 'company_bills' && this.mutationData) {
             const normalizeBill = (item) => {
               if (!item || typeof item !== 'object') return item;
@@ -70217,16 +70284,49 @@ function toggleSubTab(tabIndex) {
             if (rows.length === 1 && !Array.isArray(this.mutationData)) {
               const res = await this.postApi('rest_insert', { table: this.table, data: rows[0] });
               if (!res.success) throw new Error(res.error || 'Ekleme hatası');
+              if (shouldAudit && typeof recordMobileAuditEvent === 'function') {
+                const createdRow = res.data || rows[0];
+                void recordMobileAuditEvent({
+                  action_type: 'INSERT',
+                  table_name: this.table,
+                  record_id: (createdRow && createdRow.id) || (rows[0] && rows[0].id),
+                  new_data: createdRow
+                });
+              }
               return { data: (this.isSingle ? res.data : [res.data]), error: null };
             } else {
               const res = await this.postApi('import_batch', { table: this.table, rows: rows });
               if (!res.success) throw new Error(res.error || 'Toplu ekleme hatası');
+              if (shouldAudit && rows.length > 0 && typeof recordMobileAuditEvent === 'function') {
+                void recordMobileAuditEvent({
+                  action_type: 'INSERT',
+                  table_name: this.table,
+                  record_id: rows.length === 1 ? rows[0].id : ('batch_' + rows.length),
+                  new_data: rows.length === 1 ? rows[0] : { _batch_count: rows.length, sample: rows[0] }
+                });
+              }
               return { data: rows, error: null };
             }
           }
 
           if (this.mutationType === 'update') {
             const idFilter = this.filters.find(f => f.col === 'id' && f.op === 'eq');
+            let oldRow = null;
+            if (shouldAudit && this.filters.length > 0) {
+              try {
+                const preRes = await this.postApi('rest_query', {
+                  table: this.table,
+                  select: '*',
+                  filters: this.filters,
+                  or_groups: this.orFilters,
+                  limit: 1
+                });
+                if (preRes && preRes.success && Array.isArray(preRes.data) && preRes.data.length > 0) {
+                  oldRow = preRes.data[0];
+                }
+              } catch (_e) {}
+            }
+
             const payload = {
               table: this.table,
               data: this.mutationData,
@@ -70236,19 +70336,61 @@ function toggleSubTab(tabIndex) {
 
             const res = await this.postApi('rest_update', payload);
             if (!res.success) throw new Error(res.error || 'Güncelleme hatası');
+
+            if (shouldAudit && typeof recordMobileAuditEvent === 'function') {
+              const mergedNew = res.data || (oldRow ? { ...oldRow, ...this.mutationData } : this.mutationData);
+              void recordMobileAuditEvent({
+                action_type: 'UPDATE',
+                table_name: this.table,
+                record_id: (res.data && res.data.id) || (idFilter && idFilter.val) || (oldRow && oldRow.id) || 'update',
+                old_data: oldRow,
+                new_data: mergedNew
+              });
+            }
+
             return { data: (this.isSingle ? res.data : (res.data ? [res.data] : [])), error: null };
           }
 
           if (this.mutationType === 'delete') {
             const idFilter = this.filters.find(f => f.col === 'id' && f.op === 'eq');
+            const idsFilter = this.filters.find(f => f.col === 'id' && f.op === 'in');
+            let oldRows = [];
+            if (shouldAudit && this.filters.length > 0) {
+              try {
+                const preRes = await this.postApi('rest_query', {
+                  table: this.table,
+                  select: '*',
+                  filters: this.filters,
+                  or_groups: this.orFilters,
+                  limit: 5
+                });
+                if (preRes && preRes.success && Array.isArray(preRes.data)) {
+                  oldRows = preRes.data;
+                }
+              } catch (_e) {}
+            }
+
             const payload = {
               table: this.table,
               filters: this.filters
             };
             if (idFilter) payload.id = idFilter.val;
+            else if (idsFilter && Array.isArray(idsFilter.val)) payload.ids = idsFilter.val;
 
             const res = await this.postApi('rest_delete', payload);
             if (!res.success) throw new Error(res.error || 'Silme hatası');
+
+            if (shouldAudit && typeof recordMobileAuditEvent === 'function') {
+              const firstOld = oldRows[0] || null;
+              void recordMobileAuditEvent({
+                action_type: 'DELETE',
+                table_name: this.table,
+                record_id: (idFilter && idFilter.val) || (firstOld && firstOld.id) || 'delete',
+                old_data: oldRows.length > 1 ? { _batch_count: oldRows.length, ...firstOld } : firstOld,
+                new_data: null
+              });
+            }
+
             return { data: null, error: null };
           }
 
@@ -70595,18 +70737,39 @@ function toggleSubTab(tabIndex) {
 
     async function recordMobileLoginLog(payload) {
       try {
-        if (!liveSupabase) {
-          liveSupabase = createDarsLiveClient();
-        }
-        if (!liveSupabase) return;
-        await liveSupabase.from("user_login_logs").insert([{
-          organization_id: payload.organization_id || "13b8da90-27d1-440d-a8f4-eb50dadd6391",
-          user_id: payload.user_id || null,
-          user_email: payload.user_email || "",
-          user_name: payload.user_name || "",
-          device_info: "DARS Mobil iOS (iPhone)",
-          status: payload.status || "success"
-        }]);
+        const ip = typeof getMobileClientIp === "function" ? await getMobileClientIp() : "Bilinmiyor";
+        const dev = typeof getMobileDeviceInfo === "function" ? getMobileDeviceInfo() : "DARS Mobil Uygulama";
+        const status = payload.status || "success";
+        const eventType = payload.event_type || (status === "failed" ? "failed_login" : "login");
+        const id = (typeof crypto !== "undefined" && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : ("mlog_" + Math.random().toString(36).slice(2) + Date.now().toString(36));
+
+        await fetch(DARS_API_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-DARS-KEY": DARS_API_KEY
+          },
+          body: JSON.stringify({
+            action: "rest_insert",
+            table: "user_login_logs",
+            data: {
+              id: id,
+              organization_id: payload.organization_id || "13b8da90-27d1-440d-a8f4-eb50dadd6391",
+              user_id: payload.user_id || null,
+              user_email: payload.user_email || "",
+              user_name: payload.user_name || payload.user_email || "",
+              ip_address: ip,
+              device_info: dev,
+              user_agent: (typeof navigator !== "undefined" ? navigator.userAgent : null),
+              status: status,
+              event_type: eventType,
+              platform: "mobile",
+              created_at: new Date().toISOString()
+            }
+          })
+        });
       } catch (e) {}
     }
 
@@ -70684,7 +70847,13 @@ function toggleSubTab(tabIndex) {
           const isAdminOrBerkant = matchedUser.username === "berkant" || matchedUser.username === "admin";
           if (isAdminOrBerkant && cleanPass === "365200") {
             showLoginError("Geçersiz kullanıcı adı veya şifre.");
-            void recordMobileLoginLog({ user_email: rawUsername, status: "failed" });
+            void recordMobileLoginLog({
+              user_id: matchedUser.id,
+              user_email: matchedUser.email || rawUsername,
+              user_name: matchedUser.name,
+              status: "failed",
+              event_type: "failed_login"
+            });
             return;
           }
 
@@ -70718,7 +70887,13 @@ function toggleSubTab(tabIndex) {
 
           if (!isCustomMatch && !isStaffDefaultMatch && !isAdminMatch && !isSupabasePasswordMatch) {
             showLoginError("Geçersiz kullanıcı adı veya şifre.");
-            void recordMobileLoginLog({ user_email: rawUsername, status: "failed" });
+            void recordMobileLoginLog({
+              user_id: matchedUser.id,
+              user_email: matchedUser.email || rawUsername,
+              user_name: matchedUser.name,
+              status: "failed",
+              event_type: "failed_login"
+            });
             return;
           }
 
@@ -70769,12 +70944,14 @@ function toggleSubTab(tabIndex) {
         } catch (e) {}
 
         applyAuthenticatedUserToUI(authenticatedUser);
+        if (typeof markMobileExplicitLogin === "function") markMobileExplicitLogin(authenticatedUser);
         void recordMobileLoginLog({
           organization_id: authenticatedUser.organizationId,
           user_id: authenticatedUser.id,
           user_email: authenticatedUser.email,
           user_name: authenticatedUser.name,
-          status: "success"
+          status: "success",
+          event_type: "login"
         });
 
         changeScreen("dashboard");
@@ -70794,6 +70971,16 @@ function toggleSubTab(tabIndex) {
     }
 
     function handleLogout() {
+      if (currentAuthUser && currentAuthUser.email) {
+        void recordMobileLoginLog({
+          organization_id: currentAuthUser.organizationId,
+          user_id: currentAuthUser.id,
+          user_email: currentAuthUser.email,
+          user_name: currentAuthUser.name,
+          status: "success",
+          event_type: "logout"
+        });
+      }
       currentAuthUser = null;
       userCalendarNotes = [];
       lastMorningSyncSignature = '';
@@ -70812,6 +70999,1092 @@ function toggleSubTab(tabIndex) {
       changeScreen("login");
       if (typeof showToast === "function") {
         showToast("Oturumunuz güvenli şekilde kapatıldı.");
+      }
+    }
+
+    // ==================== MOBILE AUDIT ENGINE & AKTIVITE GUNLUGU (ADMIN & BERKANT ONLY) ====================
+    const MOBILE_ADMIN_ID = '291129b0-b5be-447e-97e1-51c613446aa3';
+    const MOBILE_BERKANT_ID = '9c242e61-e15f-41b5-b1e6-60a02baed90a';
+    const MOBILE_AUDIT_IGNORED_TABLES = new Set([
+      'activity_logs',
+      'user_login_logs',
+      'credit_card_reminder_logs',
+      'vehicle_reminder_logs',
+      'uyap_sync_logs',
+      'whatsapp_gateway_sessions'
+    ]);
+
+    const MOBILE_AUDIT_TABLE_LABELS = {
+      ebs_checks: 'Çek & Senet İşlemleri',
+      cekten_hesabi: 'Çekten & Takas Hesabı',
+      credit_cards: 'Kredi Kartları',
+      statements: 'Kredi Kartı Ekstreleri',
+      transactions: 'Kredi Kartı Harcamaları',
+      payments: 'Kredi Kartı Ödemeleri',
+      cashbox_ana_kasa_reports: 'Ana Kasa Günlük Rapor',
+      cashbox_giris_cikis_reports: 'Giriş Çıkış Raporu',
+      cashbox_gunluk_hesap_reports: 'Günlük Hesap Raporu',
+      main_cashbox_transactions: 'Ana Kasa Hareketleri',
+      pos_reports: 'Günlük POS Takip',
+      bank_accounts: 'Banka Hesapları',
+      bank_transactions: 'Banka Hesap Hareketleri',
+      efatura_kullanildi: 'E-Fatura Kullanıldı Takibi',
+      vega_efatura_cache: 'E-Faturalar',
+      vega_cariler: 'Muhasebe Cari Hesaplar',
+      vega_cari_hareketler: 'Cari Hesap Hareketleri',
+      vega_personel: 'Personel Kartları',
+      vega_personel_hareketler: 'Personel Hareketleri',
+      acik_mal_odemeleri: 'Açık Mal Ödemeleri',
+      company_bills: 'Kurum Faturaları (Abone)',
+      company_bill_invoices: 'Kurum Fatura Ödemeleri',
+      vehicles: 'Araç Yönetimi',
+      drivers: 'Şoför Yönetimi',
+      traffic_fines: 'Trafik Cezaları',
+      hgs_passages: 'HGS Geçişleri',
+      vehicle_fuel_entries: 'Yakıt Takibi',
+      vehicle_expenses: 'Araç Giderleri',
+      sanayi_giderleri: 'Sanayi Giderleri',
+      tenders: 'İhaleler',
+      ekap_candidates: 'EKAP İhale Adayları',
+      kesim_listesi: 'Kesim Listesi',
+      branch_details: 'Şubelerimiz',
+      real_estates: 'Gayrimenkul Listesi',
+      reconciliations: 'Dış Muhasebe Mutabakat',
+      tax_declarations: 'Vergi Beyannameleri',
+      legal_cases: 'Hukuk Dava Dosyaları',
+      calendar_notes: 'Takvim & Hatırlatmalar',
+      module_documents: 'Evraklar & Belgeler',
+      findeks_check_inquiries: 'Findeks Çek Sorgulama',
+      staff_users: 'Kullanıcı & Şifre Yönetimi',
+      profiles: 'Kullanıcı Profilleri',
+      organization_members: 'Kullanıcı Yetkileri',
+      whatsapp_tasks: 'WhatsApp Görevleri',
+      export_document: 'Dışa Aktarma / İndirme',
+      print_document: 'Yazdırma İşlemi',
+      mobile_ui_action: 'Mobil Hızlı İşlem'
+    };
+
+    const MOBILE_AUDIT_FIELD_LABELS = {
+      amount: 'Tutar',
+      current_amount: 'Güncel Tutar',
+      paid_amount: 'Ödenen Tutar',
+      current_debt: 'Güncel Borç',
+      statement_debt: 'Ekstre Borcu',
+      limit: 'Kart Limiti',
+      card_limit: 'Kart Limiti',
+      balance: 'Bakiye',
+      total_amount: 'Toplam Tutar',
+      check_no: 'Çek No',
+      voucher_no: 'Evrak No',
+      check_type: 'Çek Türü',
+      bank_name: 'Banka Adı',
+      bank: 'Banka',
+      kesideci: 'Keşideci',
+      creditor: 'Alacaklı / Cari',
+      debtor: 'Borçlu',
+      ciro_edilen: 'Ciro Edilen',
+      ozel_alan: 'Takas / Özel Alan',
+      due_date: 'Vade / Son Ödeme',
+      report_date: 'Rapor Tarihi',
+      date: 'Tarih',
+      status: 'Durum',
+      bill_status: 'Fatura Durumu',
+      last_paid_at: 'Ödenme Zamanı',
+      card_name: 'Kart Adı',
+      invoice_no: 'Fatura No',
+      is_used: 'Kullanıldı Durumu',
+      name: 'Ad / Başlık',
+      title: 'Başlık',
+      description: 'Açıklama',
+      notes: 'Notlar',
+      content: 'Not İçeriği',
+      completed: 'Tamamlandı',
+      plate: 'Plaka',
+      file_name: 'Dosya / Çıktı',
+      module_name: 'Modül'
+    };
+
+    let mobileCachedIp = null;
+    let mobileIpPromise = null;
+    let lastMobileMutationTs = 0;
+
+    function normalizeMobileIdentityKey(v) {
+      if (!v) return '';
+      return String(v)
+        .trim()
+        .toLocaleLowerCase('tr')
+        .replace(/@.*$/, '')
+        .replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u')
+        .replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c')
+        .replace(/\s+/g, '');
+    }
+
+    function getActiveMobileAuthUser() {
+      if (currentAuthUser && currentAuthUser.email) return currentAuthUser;
+      try {
+        const raw = localStorage.getItem('dars_cached_auth_user') || sessionStorage.getItem('dars_cached_auth_user');
+        if (raw) return JSON.parse(raw);
+      } catch (_e) {}
+      return null;
+    }
+
+    function isStrictMobileAdminOrBerkant(userObj) {
+      const u = userObj || getActiveMobileAuthUser();
+      if (!u) return false;
+      if (u.id === MOBILE_BERKANT_ID || u.id === MOBILE_ADMIN_ID) return true;
+      const emailRaw = String(u.email || '').trim().toLowerCase();
+      const kEmail = normalizeMobileIdentityKey(u.email);
+      const kUser = normalizeMobileIdentityKey(u.username);
+      const kName = normalizeMobileIdentityKey(u.name);
+      if (kEmail === 'berkant' || kUser === 'berkant' || kName === 'berkant') return true;
+      if (
+        kEmail === 'admin' ||
+        kUser === 'admin' ||
+        kName === 'admin' ||
+        emailRaw === 'admin@dars.local' ||
+        emailRaw === 'admin@ops360.local' ||
+        emailRaw === 'admin@ets360.local'
+      ) {
+        return true;
+      }
+      return false;
+    }
+
+    async function getMobileClientIp() {
+      if (mobileCachedIp) return mobileCachedIp;
+      if (mobileIpPromise) return mobileIpPromise;
+      mobileIpPromise = (async () => {
+        try {
+          const res = await fetch('https://api.ipify.org?format=json');
+          const data = await res.json();
+          if (data && data.ip) {
+            mobileCachedIp = String(data.ip).trim();
+            return mobileCachedIp;
+          }
+        } catch (_e) {}
+        try {
+          const res2 = await fetch('https://www.cloudflare.com/cdn-cgi/trace');
+          const txt = await res2.text();
+          const m = txt.match(/ip=(.*)/);
+          if (m && m[1]) {
+            mobileCachedIp = m[1].trim();
+            return mobileCachedIp;
+          }
+        } catch (_e) {}
+        return 'Bilinmiyor';
+      })().finally(() => { mobileIpPromise = null; });
+      return mobileIpPromise;
+    }
+
+    function getMobileDeviceInfo() {
+      const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+      let os = 'Mobil Cihaz';
+      let app = 'DARS Mobil';
+      if (ua.includes('iPhone')) os = 'iPhone (iOS)';
+      else if (ua.includes('iPad')) os = 'iPad (iOS)';
+      else if (ua.includes('Android')) os = 'Android';
+      else if (ua.includes('Windows')) os = 'Windows (Mobil Önizleme)';
+      else if (ua.includes('Mac')) os = 'macOS / iOS';
+
+      if (window.webkit && window.webkit.messageHandlers) app = 'DARS iOS Native App';
+      else if (ua.includes('Safari') && !ua.includes('Chrome')) app = 'DARS Mobil • Safari';
+      else if (ua.includes('Chrome')) app = 'DARS Mobil • Chrome';
+      return os + ' • ' + app;
+    }
+
+    function markMobileExplicitLogin(u) {
+      if (!u || !u.email) return;
+      try {
+        const k = String(u.id || u.email).toLowerCase();
+        sessionStorage.setItem('dars_mob_session_logged_' + k, '1');
+        localStorage.setItem('dars_mob_last_resume_ts_' + k, String(Date.now()));
+      } catch (_e) {}
+    }
+
+    function recordMobileSessionResumeOnce(u) {
+      if (!u || !u.email) return;
+      try {
+        const k = String(u.id || u.email).toLowerCase();
+        const sKey = 'dars_mob_session_logged_' + k;
+        if (sessionStorage.getItem(sKey) === '1') return;
+        sessionStorage.setItem(sKey, '1');
+        const lastKey = 'dars_mob_last_resume_ts_' + k;
+        const lastTs = Number(localStorage.getItem(lastKey) || '0');
+        const now = Date.now();
+        if (lastTs > 0 && (now - lastTs) < 2 * 60 * 60 * 1000) return;
+        localStorage.setItem(lastKey, String(now));
+        void recordMobileLoginLog({
+          organization_id: u.organizationId,
+          user_id: u.id,
+          user_email: u.email,
+          user_name: u.name,
+          status: 'success',
+          event_type: 'session_resume'
+        });
+      } catch (_e) {}
+    }
+
+    function formatMobileAuditMoney(v) {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return String(v ?? '—');
+      return n.toLocaleString('tr-TR', { minimumFractionDigits: n % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 }) + ' ₺';
+    }
+
+    function formatMobileAuditDateShort(v) {
+      if (!v) return '';
+      const s = String(v).trim();
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return m ? (m[3] + '.' + m[2] + '.' + m[1]) : s;
+    }
+
+    function formatMobileAuditVal(field, val) {
+      if (val === null || val === undefined || val === '') return '—';
+      if (typeof val === 'boolean') return val ? 'Evet' : 'Hayır';
+      if ((field === 'completed' || field === 'is_used' || field === 'active' || field === 'auto_payment') && (val === 1 || val === '1' || val === 0 || val === '0')) {
+        return (val === 1 || val === '1') ? 'Evet' : 'Hayır';
+      }
+      if (['amount', 'current_amount', 'paid_amount', 'current_debt', 'statement_debt', 'limit', 'card_limit', 'balance', 'total_amount'].includes(field) && !Number.isNaN(Number(val))) {
+        return formatMobileAuditMoney(val);
+      }
+      if ((field.endsWith('_date') || field === 'date') && typeof val === 'string') {
+        return formatMobileAuditDateShort(val);
+      }
+      if (Array.isArray(val)) return val.length + ' satır';
+      if (typeof val === 'object') {
+        const ks = Object.keys(val);
+        return ks.slice(0, 3).map(k => (MOBILE_AUDIT_FIELD_LABELS[k] || k) + ': ' + String(val[k])).join(', ');
+      }
+      return String(val);
+    }
+
+    function computeMobileAuditDiffs(oldData, newData) {
+      const o = (oldData && typeof oldData === 'object') ? oldData : {};
+      const n = (newData && typeof newData === 'object') ? newData : {};
+      const keys = Array.from(new Set([...Object.keys(o), ...Object.keys(n)]));
+      const skip = new Set(['id', 'organization_id', 'created_at', 'updated_at']);
+      const diffs = [];
+      for (const k of keys) {
+        if (skip.has(k)) continue;
+        const nOld = o[k] === '0' ? false : o[k] === '1' ? true : o[k];
+        const nNew = n[k] === '0' ? false : n[k] === '1' ? true : n[k];
+        if (JSON.stringify(nOld ?? null) !== JSON.stringify(nNew ?? null)) {
+          diffs.push({
+            field: k,
+            label: MOBILE_AUDIT_FIELD_LABELS[k] || k,
+            oldVal: formatMobileAuditVal(k, o[k]),
+            newVal: formatMobileAuditVal(k, n[k])
+          });
+        }
+      }
+      return diffs;
+    }
+
+    function buildMobileAuditSummary(tableName, actionType, oldData, newData, existingSummary) {
+      if (existingSummary && String(existingSummary).trim()) return String(existingSummary).trim();
+      const ref = (newData && Object.keys(newData).length > 0 ? newData : oldData) || {};
+      const verb = actionType === 'INSERT' ? 'eklendi' : actionType === 'DELETE' ? 'silindi' : actionType === 'EXPORT' ? 'indirildi / paylaşıldı' : actionType === 'PRINT' ? 'yazdırıldı' : 'güncellendi';
+      const tblLabel = MOBILE_AUDIT_TABLE_LABELS[tableName] || tableName || 'Sistem';
+
+      if (tableName === 'export_document') {
+        return (ref.module_name ? (ref.module_name + ' ekranından ') : '') + '"' + (ref.file_name || 'Belge') + '" indirildi / paylaşıldı';
+      }
+      if (tableName === 'ebs_checks') {
+        const no = (ref.check_no || ref.voucher_no) ? ('#' + (ref.check_no || ref.voucher_no) + ' ') : '';
+        const party = ref.creditor || ref.kesideci || ref.debtor || '';
+        const bank = ref.bank_name ? (' (' + ref.bank_name + ')') : '';
+        const amt = ref.amount ? (' — ' + formatMobileAuditMoney(ref.amount)) : '';
+        if (actionType === 'UPDATE' && oldData && newData) {
+          if (oldData.ozel_alan !== newData.ozel_alan) {
+            return no + party + bank + ' çeki takas durumu güncellendi' + amt + ': ' + (oldData.ozel_alan || 'Normal') + ' → ' + (newData.ozel_alan || 'Normal');
+          }
+          if (oldData.status !== newData.status && newData.status) {
+            return no + party + bank + ' çek durumu: ' + (oldData.status || '—') + ' → ' + newData.status + amt;
+          }
+        }
+        return (no + party + bank + ' çek kaydı ' + verb + amt).trim();
+      }
+      if (tableName === 'cekten_hesabi') {
+        const p = ref.supplier_name || ref.creditor || ref.name || 'Çekten';
+        const amt = ref.amount ? (' (' + formatMobileAuditMoney(ref.amount) + ')') : '';
+        return p + ' çekten hesabı kaydı ' + verb + amt;
+      }
+      if (tableName === 'company_bills' || tableName === 'company_bill_invoices') {
+        const nm = ref.name || ref.institution_name || ref.invoice_no || tblLabel;
+        const st = ref.bill_status || ref.status;
+        const amt = ref.current_amount ?? ref.amount;
+        return nm + ' faturası ' + verb + (st ? (' (' + st + ')') : '') + (amt ? (' — ' + formatMobileAuditMoney(amt)) : '');
+      }
+      if (tableName === 'calendar_notes') {
+        const dt = formatMobileAuditDateShort(ref.date);
+        const txt = String(ref.content || 'Not').slice(0, 50);
+        return (dt && dt !== '01.01.1970' ? (dt + ' tarihli ') : '') + 'takvim notu ' + verb + ': "' + txt + '"';
+      }
+      if (tableName === 'efatura_kullanildi') {
+        const inv = ref.invoice_no || 'Fatura';
+        const used = ref.is_used === true || ref.is_used === 1 || ref.is_used === '1' || actionType === 'INSERT';
+        return inv + ' nolu E-Fatura ' + (actionType === 'DELETE' || !used ? '"Kullanılmadı"' : '"Kullanıldı"') + ' yapıldı';
+      }
+      const diffs = actionType === 'UPDATE' ? computeMobileAuditDiffs(oldData, newData) : [];
+      const diffTxt = diffs.length > 0 ? (' (' + diffs.slice(0, 2).map(d => d.label + ': ' + d.oldVal + ' → ' + d.newVal).join(', ') + ')') : '';
+      const title = ref.title || ref.name || ref.card_name || ref.invoice_no || ref.plate || '';
+      return tblLabel + (title ? (' — "' + String(title).slice(0, 40) + '"') : '') + ' kaydı ' + verb + diffTxt;
+    }
+
+    async function recordMobileAuditEvent(params) {
+      try {
+        if (!params || MOBILE_AUDIT_IGNORED_TABLES.has(params.table_name)) return;
+        const activeUser = getActiveMobileAuthUser();
+        if (!activeUser || !activeUser.email) return;
+
+        if (params.action_type === 'UPDATE' && params.old_data && params.new_data && !params.summary) {
+          const diffs = computeMobileAuditDiffs(params.old_data, params.new_data);
+          if (diffs.length === 0) return;
+        }
+
+        lastMobileMutationTs = Date.now();
+        const ip = await getMobileClientIp();
+        const dev = getMobileDeviceInfo();
+        const id = (typeof crypto !== 'undefined' && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : ('maud_' + Math.random().toString(36).slice(2) + Date.now().toString(36));
+        const summary = buildMobileAuditSummary(
+          params.table_name,
+          params.action_type,
+          params.old_data,
+          params.new_data,
+          params.summary
+        );
+
+        await fetch(DARS_API_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-DARS-KEY': DARS_API_KEY
+          },
+          body: JSON.stringify({
+            action: 'rest_insert',
+            table: 'activity_logs',
+            data: {
+              id: id,
+              organization_id: activeUser.organizationId || '13b8da90-27d1-440d-a8f4-eb50dadd6391',
+              user_id: activeUser.id || null,
+              user_email: activeUser.email,
+              user_name: activeUser.name || activeUser.email,
+              action_type: params.action_type,
+              table_name: params.table_name,
+              record_id: String(params.record_id || (params.new_data && params.new_data.id) || (params.old_data && params.old_data.id) || id),
+              old_data: params.old_data || null,
+              new_data: params.new_data || null,
+              platform: 'mobile',
+              ip_address: ip,
+              device_info: dev,
+              summary: summary,
+              created_at: new Date().toISOString()
+            }
+          })
+        });
+      } catch (_e) {}
+    }
+
+    function maybeAuditMobileUiToast(msg) {
+      const text = String(msg || '').trim();
+      if (!text) return;
+      const lower = text.toLocaleLowerCase('tr');
+      // Skip if a real DB mutation just fired in the last 1.2s (already audited with full row data)
+      if (Date.now() - lastMobileMutationTs < 1200) return;
+
+      if (
+        lower.includes('indirildi') ||
+        lower.includes('indiriliyor') ||
+        lower.includes('pdf olarak hazırlandı') ||
+        lower.includes('dekontu paylaşıldı') ||
+        lower.includes('excel raporu')
+      ) {
+        void recordMobileAuditEvent({
+          action_type: 'EXPORT',
+          table_name: 'export_document',
+          record_id: currentScreen || 'mobil',
+          new_data: { file_name: text, module_name: currentScreen || 'Mobil' },
+          summary: 'Mobil uygulamada dışa aktarma / paylaşım: ' + text
+        });
+      } else if (
+        lower === 'kredi kartı borcu ödendi' ||
+        lower.startsWith('yeni kredi kartı eklendi') ||
+        lower === 'cari hareketi başarıyla eklendi' ||
+        lower === 'kesim kaydı oluşturuldu' ||
+        lower.startsWith('görev oluşturuldu:')
+      ) {
+        const tbl = lower.includes('kredi kartı')
+          ? 'credit_cards'
+          : lower.includes('cari')
+          ? 'vega_cari_hareketler'
+          : lower.includes('kesim')
+          ? 'kesim_listesi'
+          : 'whatsapp_tasks';
+        void recordMobileAuditEvent({
+          action_type: lower.includes('ödendi') ? 'UPDATE' : 'INSERT',
+          table_name: tbl,
+          record_id: currentScreen || 'mobil_islem',
+          new_data: { description: text, module_name: currentScreen || 'Mobil' },
+          summary: 'Mobil işlem: ' + text
+        });
+      }
+    }
+
+    function isMobileSystemSyncLog(log) {
+      if (!log) return false;
+      if (log.platform === 'system') return true;
+      const u = ((log.user_email || '') + ' ' + (log.user_name || '')).toLowerCase();
+      return u.includes('sync') || u.includes('sistem /') || u.includes('otomatik');
+    }
+
+    function inferMobileLogPlatform(log) {
+      if (isMobileSystemSyncLog(log)) return 'system';
+      const p = String((log && log.platform) || '').toLowerCase().trim();
+      if (p === 'mobile' || p === 'mobil' || p === 'ios') return 'mobile';
+      const d = String((log && log.device_info) || '').toLowerCase();
+      if (d.includes('dars mobil') || d.includes('native app') || d.includes('mobil uygulama')) return 'mobile';
+      return 'web';
+    }
+
+    // Mobile Activity Logs Screen State (Default platform on Mobile: 'mobile'!)
+    const mobileAuditState = {
+      platformScope: 'mobile', // 'mobile' | 'web' | 'all'
+      activeTab: 'unified', // 'unified' | 'audit' | 'login' | 'users'
+      searchQuery: '',
+      userFilter: 'all',
+      datePreset: 'all', // 'today' | 'yesterday' | '7d' | 'all'
+      showSystemSyncs: false,
+      loading: false,
+      auditLogs: [],
+      loginLogs: []
+    };
+
+    function getMobileIsoDateOffset(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + (offsetDays || 0));
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function formatMobileDateTimeTr(iso) {
+      if (!iso) return '—';
+      try {
+        return new Date(iso).toLocaleString('tr-TR', {
+          day: '2-digit', month: '2-digit', year: 'numeric',
+          hour: '2-digit', minute: '2-digit'
+        });
+      } catch (_e) {
+        return String(iso);
+      }
+    }
+
+    function cleanMobileLogUser(name, email) {
+      if (name && String(name).trim()) return String(name).trim();
+      if (!email) return 'Bilinmiyor';
+      return String(email).replace(/@(dars|ops360|ets360)\.local$/i, '').trim();
+    }
+
+    async function fetchMobileActivityLogs(showToastOnDone) {
+      if (!isStrictMobileAdminOrBerkant()) return;
+      mobileAuditState.loading = true;
+      const icon = document.getElementById('mobile-audit-refresh-icon');
+      if (icon) icon.classList.add('animate-spin');
+      if (mobileAuditState.auditLogs.length === 0 && mobileAuditState.loginLogs.length === 0) {
+        renderMobileActivityLogsScreen();
+      }
+      try {
+        if (!liveSupabase) liveSupabase = createDarsLiveClient();
+        const [aRes, lRes] = await Promise.all([
+          liveSupabase.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(1200),
+          liveSupabase.from('user_login_logs').select('*').order('created_at', { ascending: false }).limit(1000)
+        ]);
+        if (aRes && Array.isArray(aRes.data)) mobileAuditState.auditLogs = aRes.data;
+        if (lRes && Array.isArray(lRes.data)) mobileAuditState.loginLogs = lRes.data;
+        if (showToastOnDone && typeof showToast === 'function') {
+          showToast('Aktivite günlüğü güncellendi');
+        }
+      } catch (e) {
+        console.warn('Mobil log çekme hatası:', e);
+      } finally {
+        mobileAuditState.loading = false;
+        if (icon) icon.classList.remove('animate-spin');
+        if (currentScreen === 'activity_logs') renderMobileActivityLogsScreen();
+      }
+    }
+
+    function getMobileFilteredLogs() {
+      const q = (mobileAuditState.searchQuery || '').toLocaleLowerCase('tr').trim();
+      let minDate = '';
+      let maxDate = '';
+      if (mobileAuditState.datePreset === 'today') {
+        minDate = maxDate = getMobileIsoDateOffset(0);
+      } else if (mobileAuditState.datePreset === 'yesterday') {
+        minDate = maxDate = getMobileIsoDateOffset(-1);
+      } else if (mobileAuditState.datePreset === '7d') {
+        minDate = getMobileIsoDateOffset(-7);
+        maxDate = getMobileIsoDateOffset(0);
+      }
+
+      const fAudits = mobileAuditState.auditLogs.filter(a => {
+        const isSys = isMobileSystemSyncLog(a);
+        if (isSys && !mobileAuditState.showSystemSyncs) return false;
+        const plat = inferMobileLogPlatform(a);
+        if (!isSys) {
+          if (mobileAuditState.platformScope === 'mobile' && plat !== 'mobile') return false;
+          if (mobileAuditState.platformScope === 'web' && plat !== 'web') return false;
+        } else if (mobileAuditState.platformScope === 'mobile') {
+          return false;
+        }
+        if (mobileAuditState.userFilter !== 'all') {
+          const uk = normalizeMobileIdentityKey(a.user_email || a.user_name);
+          if (uk !== mobileAuditState.userFilter) return false;
+        }
+        const dt = String(a.created_at || '').slice(0, 10);
+        if (minDate && dt < minDate) return false;
+        if (maxDate && dt > maxDate) return false;
+        if (q) {
+          const sum = buildMobileAuditSummary(a.table_name, a.action_type, a.old_data, a.new_data, a.summary);
+          const hay = ((a.user_name || '') + ' ' + (a.user_email || '') + ' ' + (MOBILE_AUDIT_TABLE_LABELS[a.table_name] || a.table_name) + ' ' + sum + ' ' + (a.ip_address || '')).toLocaleLowerCase('tr');
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const fLogins = mobileAuditState.loginLogs.filter(l => {
+        const plat = inferMobileLogPlatform(l);
+        if (mobileAuditState.platformScope === 'mobile' && plat !== 'mobile') return false;
+        if (mobileAuditState.platformScope === 'web' && plat !== 'web') return false;
+        if (mobileAuditState.userFilter !== 'all') {
+          const uk = normalizeMobileIdentityKey(l.user_email || l.user_name);
+          if (uk !== mobileAuditState.userFilter) return false;
+        }
+        const dt = String(l.created_at || '').slice(0, 10);
+        if (minDate && dt < minDate) return false;
+        if (maxDate && dt > maxDate) return false;
+        if (q) {
+          const hay = ((l.user_name || '') + ' ' + (l.user_email || '') + ' ' + (l.ip_address || '') + ' ' + (l.device_info || '')).toLocaleLowerCase('tr');
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      return { fAudits, fLogins };
+    }
+
+    function setMobileAuditPlatform(scope) {
+      mobileAuditState.platformScope = scope;
+      renderMobileActivityLogsScreen();
+    }
+
+    function setMobileAuditTab(tab) {
+      mobileAuditState.activeTab = tab;
+      renderMobileActivityLogsScreen();
+    }
+
+    function setMobileAuditDatePreset(preset) {
+      mobileAuditState.datePreset = preset;
+      renderMobileActivityLogsScreen();
+    }
+
+    function setMobileAuditUserFilter(val) {
+      mobileAuditState.userFilter = val;
+      renderMobileActivityLogsScreen();
+    }
+
+    function onMobileAuditSearchInput(val) {
+      mobileAuditState.searchQuery = val || '';
+      renderMobileActivityLogsScreen(true);
+    }
+
+    function escapeMobileHtml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getMobileLoginBadgeMeta(l) {
+      if (l.status === 'failed' || l.event_type === 'failed_login') {
+        return { label: 'Hatalı Şifre', cls: 'bg-rose-50 text-rose-700 border-rose-200' };
+      }
+      if (l.event_type === 'logout') {
+        return { label: 'Çıkış Yapıldı', cls: 'bg-slate-100 text-slate-700 border-slate-300' };
+      }
+      if (l.event_type === 'session_resume') {
+        return { label: 'Oturum Açılışı', cls: 'bg-sky-50 text-sky-700 border-sky-200' };
+      }
+      return { label: 'Şifre ile Giriş', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+    }
+
+    function getMobileActionBadgeMeta(actionType) {
+      if (actionType === 'INSERT') return { label: 'Yeni Kayıt', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+      if (actionType === 'UPDATE') return { label: 'Güncelleme', cls: 'bg-blue-50 text-blue-700 border-blue-200' };
+      if (actionType === 'DELETE') return { label: 'Silme', cls: 'bg-rose-50 text-rose-700 border-rose-200' };
+      if (actionType === 'EXPORT') return { label: 'İndirme / Paylaşım', cls: 'bg-violet-50 text-violet-700 border-violet-200' };
+      if (actionType === 'PRINT') return { label: 'Yazdırma', cls: 'bg-amber-50 text-amber-700 border-amber-200' };
+      return { label: actionType || 'İşlem', cls: 'bg-slate-100 text-slate-700 border-slate-200' };
+    }
+
+    function closeMobileAuditModal() {
+      const ov = document.getElementById('mobile-activity-modal-overlay');
+      if (ov) {
+        ov.classList.add('hidden');
+        ov.innerHTML = '';
+      }
+    }
+
+    async function deleteMobileLogEntry(kind, id) {
+      if (!isStrictMobileAdminOrBerkant()) return;
+      if (!window.confirm('Bu log kaydını kalıcı olarak silmek istiyor musunuz?')) return;
+      try {
+        const tbl = kind === 'login' ? 'user_login_logs' : 'activity_logs';
+        await liveSupabase.from(tbl).delete().eq('id', id);
+        if (kind === 'login') {
+          mobileAuditState.loginLogs = mobileAuditState.loginLogs.filter(x => x.id !== id);
+        } else {
+          mobileAuditState.auditLogs = mobileAuditState.auditLogs.filter(x => x.id !== id);
+        }
+        closeMobileAuditModal();
+        renderMobileActivityLogsScreen();
+        showToast('Log kaydı silindi');
+      } catch (_e) {
+        showToast('Kayıt silinirken hata oluştu');
+      }
+    }
+
+    function openMobileAuditDetailModal(kind, id) {
+      const ov = document.getElementById('mobile-activity-modal-overlay');
+      if (!ov) return;
+      if (kind === 'audit') {
+        const a = mobileAuditState.auditLogs.find(x => x.id === id);
+        if (!a) return;
+        const summary = buildMobileAuditSummary(a.table_name, a.action_type, a.old_data, a.new_data, a.summary);
+        const plat = inferMobileLogPlatform(a);
+        const diffs = a.action_type === 'UPDATE' ? computeMobileAuditDiffs(a.old_data, a.new_data) : [];
+        let fieldsHtml = '';
+        if (a.action_type === 'UPDATE') {
+          fieldsHtml = diffs.length === 0
+            ? '<div class="p-3 text-center text-xs text-slate-400">Alan düzeyinde fark detayı bulunmuyor.</div>'
+            : diffs.map(d => `
+                <div class="p-2.5 border-b border-slate-100 last:border-0 space-y-1">
+                  <div class="text-[11px] font-bold text-slate-600">${escapeMobileHtml(d.label)}</div>
+                  <div class="grid grid-cols-2 gap-1.5 text-[11.5px]">
+                    <div class="bg-rose-50 text-rose-700 px-2 py-1 rounded line-through break-words">${escapeMobileHtml(d.oldVal)}</div>
+                    <div class="bg-emerald-50 text-emerald-800 px-2 py-1 rounded font-bold break-words">→ ${escapeMobileHtml(d.newVal)}</div>
+                  </div>
+                </div>
+              `).join('');
+        } else {
+          const obj = (a.action_type === 'DELETE' ? a.old_data : a.new_data) || {};
+          const entries = Object.entries(obj).filter(([k]) => !['id', 'organization_id', 'created_at', 'updated_at'].includes(k));
+          fieldsHtml = entries.length === 0
+            ? '<div class="p-3 text-center text-xs text-slate-400">Ek veri alanı yok.</div>'
+            : entries.map(([k, v]) => `
+                <div class="flex justify-between gap-2 p-2 border-b border-slate-100 last:border-0 text-[11.5px]">
+                  <span class="font-semibold text-slate-500">${escapeMobileHtml(MOBILE_AUDIT_FIELD_LABELS[k] || k)}</span>
+                  <span class="font-bold text-slate-900 text-right break-words max-w-[62%]">${escapeMobileHtml(formatMobileAuditVal(k, v))}</span>
+                </div>
+              `).join('');
+        }
+
+        ov.innerHTML = `
+          <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[84vh] flex flex-col">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <span class="text-[13.5px] font-bold text-slate-900">İşlem Detayı</span>
+              <button onclick="closeMobileAuditModal()" class="w-7 h-7 rounded-full bg-slate-200/70 text-slate-700 text-xs font-bold">✕</button>
+            </div>
+            <div class="p-4 space-y-3 overflow-y-auto text-xs">
+              <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-100 font-bold text-slate-900 leading-snug">
+                ${escapeMobileHtml(summary)}
+              </div>
+              <div class="grid grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <div><span class="text-[10px] text-slate-400 font-bold uppercase block">Kullanıcı</span><span class="font-bold text-slate-900">${escapeMobileHtml(cleanMobileLogUser(a.user_name, a.user_email))}</span></div>
+                <div><span class="text-[10px] text-slate-400 font-bold uppercase block">Tarih & Saat</span><span class="font-bold text-slate-900">${escapeMobileHtml(formatMobileDateTimeTr(a.created_at))}</span></div>
+                <div><span class="text-[10px] text-slate-400 font-bold uppercase block">Platform</span><span class="font-bold text-slate-900">${plat === 'mobile' ? 'Mobil Uygulama' : plat === 'system' ? 'Sistem' : 'Web Sitesi'}</span></div>
+                <div><span class="text-[10px] text-slate-400 font-bold uppercase block">Modül</span><span class="font-bold text-slate-900">${escapeMobileHtml(MOBILE_AUDIT_TABLE_LABELS[a.table_name] || a.table_name)}</span></div>
+                <div><span class="text-[10px] text-slate-400 font-bold uppercase block">IP Adresi</span><span class="font-mono font-bold text-slate-900">${escapeMobileHtml(a.ip_address || '—')}</span></div>
+                <div><span class="text-[10px] text-slate-400 font-bold uppercase block">Cihaz</span><span class="font-bold text-slate-900">${escapeMobileHtml(a.device_info || '—')}</span></div>
+              </div>
+              <div class="rounded-xl border border-slate-200 overflow-hidden bg-white">
+                <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600">Alan Bazlı Veri Değişikliği</div>
+                ${fieldsHtml}
+              </div>
+            </div>
+            <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+              <button onclick="deleteMobileLogEntry('audit', '${escapeMobileHtml(a.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">Kaydı Sil</button>
+              <button onclick="closeMobileAuditModal()" class="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Kapat</button>
+            </div>
+          </div>
+        `;
+        ov.classList.remove('hidden');
+      } else {
+        const l = mobileAuditState.loginLogs.find(x => x.id === id);
+        if (!l) return;
+        const meta = getMobileLoginBadgeMeta(l);
+        const plat = inferMobileLogPlatform(l);
+        ov.innerHTML = `
+          <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <span class="text-[13.5px] font-bold text-slate-900">Oturum & IP Detayı</span>
+              <button onclick="closeMobileAuditModal()" class="w-7 h-7 rounded-full bg-slate-200/70 text-slate-700 text-xs font-bold">✕</button>
+            </div>
+            <div class="p-4 space-y-3 text-xs">
+              <div class="grid grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <div><span class="text-[10px] text-slate-400 font-bold uppercase block">Kullanıcı</span><span class="font-bold text-slate-900">${escapeMobileHtml(cleanMobileLogUser(l.user_name, l.user_email))}</span></div>
+                <div><span class="text-[10px] text-slate-400 font-bold uppercase block">Tarih & Saat</span><span class="font-bold text-slate-900">${escapeMobileHtml(formatMobileDateTimeTr(l.created_at))}</span></div>
+                <div><span class="text-[10px] text-slate-400 font-bold uppercase block">Platform</span><span class="font-bold text-slate-900">${plat === 'mobile' ? 'Mobil Uygulama' : 'Web Sitesi'}</span></div>
+                <div><span class="text-[10px] text-slate-400 font-bold uppercase block">Olay</span><span class="font-bold text-slate-900">${escapeMobileHtml(meta.label)}</span></div>
+                <div><span class="text-[10px] text-slate-400 font-bold uppercase block">IP Adresi</span><span class="font-mono font-bold text-slate-900">${escapeMobileHtml(l.ip_address || '—')}</span></div>
+                <div><span class="text-[10px] text-slate-400 font-bold uppercase block">Cihaz</span><span class="font-bold text-slate-900">${escapeMobileHtml(l.device_info || '—')}</span></div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-[10.5px] text-slate-600 break-all">
+                ${escapeMobileHtml(l.user_agent || 'User-Agent bilgisi yok')}
+              </div>
+            </div>
+            <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+              <button onclick="deleteMobileLogEntry('login', '${escapeMobileHtml(l.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">Kaydı Sil</button>
+              <button onclick="closeMobileAuditModal()" class="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Kapat</button>
+            </div>
+          </div>
+        `;
+        ov.classList.remove('hidden');
+      }
+    }
+
+    async function executeMobileBulkCleanup(mode) {
+      if (!isStrictMobileAdminOrBerkant()) return;
+      try {
+        let aIds = [];
+        let lIds = [];
+        if (mode === 'older_90' || mode === 'older_30') {
+          const days = mode === 'older_30' ? 30 : 90;
+          const cutoff = getMobileIsoDateOffset(-days);
+          aIds = mobileAuditState.auditLogs.filter(a => String(a.created_at || '').slice(0, 10) < cutoff).map(a => a.id);
+          lIds = mobileAuditState.loginLogs.filter(l => String(l.created_at || '').slice(0, 10) < cutoff).map(l => l.id);
+          if (aIds.length + lIds.length === 0) {
+            showToast(days + ' günden eski kayıt bulunamadı');
+            return;
+          }
+          if (!window.confirm(days + ' günden eski toplam ' + (aIds.length + lIds.length) + ' kaydı silmek istiyor musunuz?')) return;
+        } else if (mode === 'filtered') {
+          const { fAudits, fLogins } = getMobileFilteredLogs();
+          aIds = fAudits.map(a => a.id);
+          lIds = fLogins.map(l => l.id);
+          if (aIds.length + lIds.length === 0) {
+            showToast('Silinecek filtrelenmiş kayıt yok');
+            return;
+          }
+          if (!window.confirm('Ekranda filtrelenen toplam ' + (aIds.length + lIds.length) + ' kaydı silmek istiyor musunuz?')) return;
+        }
+        for (let i = 0; i < aIds.length; i += 200) {
+          await liveSupabase.from('activity_logs').delete().in('id', aIds.slice(i, i + 200));
+        }
+        for (let i = 0; i < lIds.length; i += 200) {
+          await liveSupabase.from('user_login_logs').delete().in('id', lIds.slice(i, i + 200));
+        }
+        closeMobileAuditModal();
+        await fetchMobileActivityLogs(false);
+        showToast((aIds.length + lIds.length) + ' adet log kaydı temizlendi');
+      } catch (_e) {
+        showToast('Temizleme sırasında hata oluştu');
+      }
+    }
+
+    function openMobileLogCleanupModal() {
+      if (!isStrictMobileAdminOrBerkant()) return;
+      const ov = document.getElementById('mobile-activity-modal-overlay');
+      if (!ov) return;
+      const { fAudits, fLogins } = getMobileFilteredLogs();
+      ov.innerHTML = `
+        <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <span class="text-[13.5px] font-bold text-slate-900">Günlüğü Temizle</span>
+            <button onclick="closeMobileAuditModal()" class="w-7 h-7 rounded-full bg-slate-200/70 text-slate-700 text-xs font-bold">✕</button>
+          </div>
+          <div class="p-4 space-y-2.5 text-xs">
+            <button onclick="executeMobileBulkCleanup('older_90')" class="w-full p-3 rounded-xl border border-slate-200 bg-white text-left hover:bg-slate-50">
+              <div class="font-bold text-slate-900">90 Günden Eski Kayıtları Sil</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Son 3 ayın loglarını korur, daha eskileri siler.</div>
+            </button>
+            <button onclick="executeMobileBulkCleanup('older_30')" class="w-full p-3 rounded-xl border border-slate-200 bg-white text-left hover:bg-slate-50">
+              <div class="font-bold text-slate-900">30 Günden Eski Kayıtları Sil</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Son 1 ayın loglarını korur, daha eskileri siler.</div>
+            </button>
+            <button onclick="executeMobileBulkCleanup('filtered')" class="w-full p-3 rounded-xl border border-rose-200 bg-rose-50/60 text-left">
+              <div class="font-bold text-rose-800">Filtrelenen Kayıtları Sil (${fAudits.length + fLogins.length} Kayıt)</div>
+              <div class="text-[11px] text-rose-600 mt-0.5">Şu an seçili platform ve filtredeki kayıtları temizler.</div>
+            </button>
+          </div>
+          <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 text-right">
+            <button onclick="closeMobileAuditModal()" class="px-4 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold">Vazgeç</button>
+          </div>
+        </div>
+      `;
+      ov.classList.remove('hidden');
+    }
+
+    function renderMobileActivityLogsScreen(preserveSearchFocus) {
+      const root = document.getElementById('mobile-activity-logs-root');
+      if (!root) return;
+      if (!isStrictMobileAdminOrBerkant()) {
+        root.innerHTML = '<div class="p-8 text-center text-xs font-bold text-rose-600 bg-white rounded-2xl border border-rose-100">Bu ekran yalnızca Admin ve Berkant yetkisine açıktır.</div>';
+        return;
+      }
+
+      let mobCount = 0;
+      let webCount = 0;
+      mobileAuditState.auditLogs.forEach(a => {
+        const p = inferMobileLogPlatform(a);
+        if (p === 'mobile') mobCount++;
+        else if (p === 'web') webCount++;
+      });
+      mobileAuditState.loginLogs.forEach(l => {
+        const p = inferMobileLogPlatform(l);
+        if (p === 'mobile') mobCount++;
+        else webCount++;
+      });
+
+      const userMap = new Map();
+      const registerUser = (email, name, isSys) => {
+        if (isSys) return;
+        const k = normalizeMobileIdentityKey(email || name);
+        if (k && !userMap.has(k)) userMap.set(k, cleanMobileLogUser(name, email));
+      };
+      mobileAuditState.auditLogs.forEach(a => registerUser(a.user_email, a.user_name, isMobileSystemSyncLog(a)));
+      mobileAuditState.loginLogs.forEach(l => registerUser(l.user_email, l.user_name, false));
+      const userOptions = Array.from(userMap.entries()).sort((a, b) => a[1].localeCompare(b[1], 'tr'));
+
+      const { fAudits, fLogins } = getMobileFilteredLogs();
+      const todayStr = getMobileIsoDateOffset(0);
+      const todayCount =
+        fAudits.filter(a => String(a.created_at || '').startsWith(todayStr)).length +
+        fLogins.filter(l => String(l.created_at || '').startsWith(todayStr)).length;
+      const failedCount = fLogins.filter(l => l.status === 'failed').length;
+      const exportCount = fAudits.filter(a => a.action_type === 'EXPORT' || a.action_type === 'PRINT').length;
+
+      // Unified stream
+      const unified = [
+        ...fAudits.map(a => ({ kind: 'audit', ts: a.created_at || '', item: a })),
+        ...fLogins.map(l => ({ kind: 'login', ts: l.created_at || '', item: l }))
+      ].sort((x, y) => y.ts.localeCompare(x.ts));
+
+      // Per-user summary
+      const perUserMap = new Map();
+      const getU = (email, name) => {
+        const k = normalizeMobileIdentityKey(email || name || 'kullanici');
+        if (!perUserMap.has(k)) {
+          perUserMap.set(k, {
+            key: k,
+            name: cleanMobileLogUser(name, email),
+            lastSeen: '',
+            lastIp: '—',
+            lastDevice: '—',
+            logins: 0,
+            actions: 0,
+            failed: 0
+          });
+        }
+        return perUserMap.get(k);
+      };
+      fAudits.forEach(a => {
+        if (isMobileSystemSyncLog(a)) return;
+        const u = getU(a.user_email, a.user_name);
+        u.actions++;
+        if (!u.lastSeen || (a.created_at || '') > u.lastSeen) {
+          u.lastSeen = a.created_at || '';
+          if (a.ip_address) u.lastIp = a.ip_address;
+          if (a.device_info) u.lastDevice = a.device_info;
+        }
+      });
+      fLogins.forEach(l => {
+        const u = getU(l.user_email, l.user_name);
+        if (l.status === 'failed') u.failed++;
+        else u.logins++;
+        if (!u.lastSeen || (l.created_at || '') > u.lastSeen) {
+          u.lastSeen = l.created_at || '';
+          if (l.ip_address) u.lastIp = l.ip_address;
+          if (l.device_info) u.lastDevice = l.device_info;
+        }
+      });
+      const perUserRows = Array.from(perUserMap.values()).sort((a, b) => b.lastSeen.localeCompare(a.lastSeen));
+
+      let listHtml = '';
+      if (mobileAuditState.loading && unified.length === 0) {
+        listHtml = '<div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400 border border-slate-200/70">Canlı loglar yükleniyor...</div>';
+      } else if (mobileAuditState.activeTab === 'users') {
+        listHtml = perUserRows.length === 0
+          ? '<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200/70">Personel kaydı bulunamadı.</div>'
+          : perUserRows.map(u => `
+              <div onclick="setMobileAuditUserFilter('${escapeMobileHtml(u.key)}'); setMobileAuditTab('unified');" class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-2xs space-y-2 active:scale-[0.99] transition-transform cursor-pointer">
+                <div class="flex items-center justify-between">
+                  <div class="font-bold text-[13.5px] text-slate-900">${escapeMobileHtml(u.name)}</div>
+                  <span class="text-[10.5px] font-semibold text-slate-400">${escapeMobileHtml(formatMobileDateTimeTr(u.lastSeen))}</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-xl p-2 text-[11px]">
+                  <div><span class="block text-slate-400 text-[10px]">Oturum</span><span class="font-extrabold text-emerald-700">${u.logins}</span></div>
+                  <div><span class="block text-slate-400 text-[10px]">İşlem</span><span class="font-extrabold text-blue-700">${u.actions}</span></div>
+                  <div><span class="block text-slate-400 text-[10px]">Hatalı Giriş</span><span class="font-extrabold ${u.failed > 0 ? 'text-rose-600' : 'text-slate-500'}">${u.failed}</span></div>
+                </div>
+                <div class="flex items-center justify-between text-[10.5px] text-slate-500">
+                  <span class="font-mono">${escapeMobileHtml(u.lastIp)}</span>
+                  <span class="truncate max-w-[180px]">${escapeMobileHtml(u.lastDevice)}</span>
+                </div>
+              </div>
+            `).join('');
+      } else {
+        const rowsToShow =
+          mobileAuditState.activeTab === 'audit'
+            ? fAudits.map(a => ({ kind: 'audit', item: a }))
+            : mobileAuditState.activeTab === 'login'
+            ? fLogins.map(l => ({ kind: 'login', item: l }))
+            : unified;
+
+        listHtml = rowsToShow.length === 0
+          ? '<div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400 border border-slate-200/70">Seçili platform ve filtreye uygun kayıt bulunamadı.</div>'
+          : rowsToShow.slice(0, 250).map(entry => {
+              if (entry.kind === 'audit') {
+                const a = entry.item;
+                const badge = getMobileActionBadgeMeta(a.action_type);
+                const plat = inferMobileLogPlatform(a);
+                const summary = buildMobileAuditSummary(a.table_name, a.action_type, a.old_data, a.new_data, a.summary);
+                return `
+                  <div onclick="openMobileAuditDetailModal('audit', '${escapeMobileHtml(a.id)}')" class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-2xs space-y-1.5 active:bg-slate-50 transition-colors cursor-pointer">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="px-1.5 py-0.5 rounded text-[9.5px] font-extrabold border ${plat === 'mobile' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-sky-50 text-sky-800 border-sky-200'}">${plat === 'mobile' ? 'MOBİL' : 'WEB'}</span>
+                        <span class="font-bold text-[12.5px] text-slate-900 truncate">${escapeMobileHtml(cleanMobileLogUser(a.user_name, a.user_email))}</span>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${badge.cls}">${escapeMobileHtml(badge.label)}</span>
+                    </div>
+                    <div class="text-[11px] font-semibold text-kt-primary">${escapeMobileHtml(MOBILE_AUDIT_TABLE_LABELS[a.table_name] || a.table_name)}</div>
+                    <div class="text-[12px] text-slate-800 font-medium leading-snug">${escapeMobileHtml(summary)}</div>
+                    <div class="flex items-center justify-between pt-1 text-[10.5px] text-slate-400 border-t border-slate-100">
+                      <span>${escapeMobileHtml(formatMobileDateTimeTr(a.created_at))}</span>
+                      <span class="font-mono">${escapeMobileHtml(a.ip_address || 'Detay →')}</span>
+                    </div>
+                  </div>
+                `;
+              } else {
+                const l = entry.item;
+                const badge = getMobileLoginBadgeMeta(l);
+                const plat = inferMobileLogPlatform(l);
+                return `
+                  <div onclick="openMobileAuditDetailModal('login', '${escapeMobileHtml(l.id)}')" class="bg-white rounded-2xl p-3.5 border ${l.status === 'failed' ? 'border-rose-200 bg-rose-50/20' : 'border-slate-200/80'} shadow-2xs space-y-1.5 active:bg-slate-50 transition-colors cursor-pointer">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="px-1.5 py-0.5 rounded text-[9.5px] font-extrabold border ${plat === 'mobile' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-sky-50 text-sky-800 border-sky-200'}">${plat === 'mobile' ? 'MOBİL' : 'WEB'}</span>
+                        <span class="font-bold text-[12.5px] text-slate-900 truncate">${escapeMobileHtml(cleanMobileLogUser(l.user_name, l.user_email))}</span>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${badge.cls}">${escapeMobileHtml(badge.label)}</span>
+                    </div>
+                    <div class="text-[11.5px] text-slate-600 truncate">${escapeMobileHtml(l.device_info || 'Cihaz bilgisi yok')}</div>
+                    <div class="flex items-center justify-between pt-1 text-[10.5px] text-slate-400 border-t border-slate-100">
+                      <span>${escapeMobileHtml(formatMobileDateTimeTr(l.created_at))}</span>
+                      <span class="font-mono text-slate-600">${escapeMobileHtml(l.ip_address || '—')}</span>
+                    </div>
+                  </div>
+                `;
+              }
+            }).join('');
+      }
+
+      root.innerHTML = `
+        <!-- Platform Switcher (Default: Mobil Günlüğü on Mobile!) -->
+        <div class="bg-white p-1.5 rounded-2xl border border-slate-200/80 grid grid-cols-3 gap-1 shadow-2xs">
+          <button onclick="setMobileAuditPlatform('mobile')" class="py-2 px-2 rounded-xl text-[11.5px] font-bold transition-all ${mobileAuditState.platformScope === 'mobile' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600'}">
+            Mobil (${mobCount})
+          </button>
+          <button onclick="setMobileAuditPlatform('web')" class="py-2 px-2 rounded-xl text-[11.5px] font-bold transition-all ${mobileAuditState.platformScope === 'web' ? 'bg-[#002D59] text-white shadow-xs' : 'text-slate-600'}">
+            Web (${webCount})
+          </button>
+          <button onclick="setMobileAuditPlatform('all')" class="py-2 px-2 rounded-xl text-[11.5px] font-bold transition-all ${mobileAuditState.platformScope === 'all' ? 'bg-slate-800 text-white shadow-xs' : 'text-slate-600'}">
+            Tümü (${mobCount + webCount})
+          </button>
+        </div>
+
+        <!-- KPI Strip -->
+        <div class="grid grid-cols-4 gap-2">
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200/70 text-center">
+            <span class="block text-[9.5px] font-bold text-slate-400 uppercase">Toplam</span>
+            <span class="text-[15px] font-black text-slate-900">${unified.length}</span>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200/70 text-center">
+            <span class="block text-[9.5px] font-bold text-slate-400 uppercase">Bugün</span>
+            <span class="text-[15px] font-black text-sky-700">${todayCount}</span>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200/70 text-center">
+            <span class="block text-[9.5px] font-bold text-slate-400 uppercase">Çıktı/PDF</span>
+            <span class="text-[15px] font-black text-violet-700">${exportCount}</span>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200/70 text-center">
+            <span class="block text-[9.5px] font-bold text-slate-400 uppercase">Hatalı</span>
+            <span class="text-[15px] font-black text-rose-600">${failedCount}</span>
+          </div>
+        </div>
+
+        <!-- Sub Tabs -->
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          ${[
+            { id: 'unified', label: 'Birleşik (' + unified.length + ')' },
+            { id: 'audit', label: 'İşlemler (' + fAudits.length + ')' },
+            { id: 'login', label: 'Oturum & IP (' + fLogins.length + ')' },
+            { id: 'users', label: 'Personel (' + perUserRows.length + ')' }
+          ].map(t => `
+            <button onclick="setMobileAuditTab('${t.id}')" class="px-3 py-1.5 rounded-full text-[11.5px] font-bold whitespace-nowrap border transition-all ${mobileAuditState.activeTab === t.id ? 'bg-kt-primary text-white border-kt-primary' : 'bg-white text-slate-600 border-slate-200'}">
+              ${t.label}
+            </button>
+          `).join('')}
+        </div>
+
+        <!-- Search & Filters -->
+        <div class="bg-white rounded-2xl p-3 border border-slate-200/80 space-y-2.5">
+          <div class="grid grid-cols-12 gap-2">
+            <input
+              id="mobile-audit-search-input"
+              type="text"
+              value="${escapeMobileHtml(mobileAuditState.searchQuery)}"
+              oninput="onMobileAuditSearchInput(this.value)"
+              placeholder="Kullanıcı, çek, fatura, IP ara..."
+              class="col-span-7 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:bg-white"
+            />
+            <select onchange="setMobileAuditUserFilter(this.value)" class="col-span-5 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none">
+              <option value="all">Tüm Personel</option>
+              ${userOptions.map(([k, lbl]) => `<option value="${escapeMobileHtml(k)}" ${mobileAuditState.userFilter === k ? 'selected' : ''}>${escapeMobileHtml(lbl)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex gap-1">
+              ${[
+                { id: 'all', label: 'Tümü' },
+                { id: 'today', label: 'Bugün' },
+                { id: 'yesterday', label: 'Dün' },
+                { id: '7d', label: 'Son 7 Gün' }
+              ].map(d => `
+                <button onclick="setMobileAuditDatePreset('${d.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${mobileAuditState.datePreset === d.id ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600'}">
+                  ${d.label}
+                </button>
+              `).join('')}
+            </div>
+            ${(mobileAuditState.searchQuery || mobileAuditState.userFilter !== 'all' || mobileAuditState.datePreset !== 'all') ? `
+              <button onclick="mobileAuditState.searchQuery=''; mobileAuditState.userFilter='all'; mobileAuditState.datePreset='all'; renderMobileActivityLogsScreen();" class="text-[11px] font-bold text-rose-600 px-2 py-1">Sıfırla</button>
+            ` : ''}
+          </div>
+        </div>
+
+        <!-- Log Cards Stream -->
+        <div class="space-y-2.5">
+          ${listHtml}
+        </div>
+      `;
+
+      if (preserveSearchFocus) {
+        const inp = document.getElementById('mobile-audit-search-input');
+        if (inp) {
+          inp.focus();
+          const len = inp.value.length;
+          try { inp.setSelectionRange(len, len); } catch (_e) {}
+        }
       }
     }
 
@@ -72550,6 +73823,8 @@ function toggleSubTab(tabIndex) {
         if (typeof renderKesimCariScreen === 'function') renderKesimCariScreen();
       } else if (currentScreen === 'main_cashbox_io') {
         if (typeof renderMainCashboxIoScreen === 'function') renderMainCashboxIoScreen();
+      } else if (currentScreen === 'activity_logs') {
+        if (typeof fetchMobileActivityLogs === 'function') void fetchMobileActivityLogs(true);
       }
 
       if (typeof updateLiveDashboardStats === 'function') {
@@ -72754,6 +74029,9 @@ function toggleSubTab(tabIndex) {
       } catch (e) {}
       if (restoredUser && restoredUser.email && restoredUser.email !== "test") {
         applyAuthenticatedUserToUI(restoredUser);
+        if (typeof recordMobileSessionResumeOnce === "function") {
+          recordMobileSessionResumeOnce(restoredUser);
+        }
         changeScreen("dashboard");
       } else {
         changeScreen("login");

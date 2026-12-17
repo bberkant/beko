@@ -4,6 +4,12 @@
  * Drop-in compatible replacement for Supabase PostgREST queries
  */
 
+import {
+  AUDIT_IGNORED_TABLES,
+  isCachedUserStrictAdminOrBerkant,
+  recordAuditEvent,
+} from './auditLogger';
+
 const DARS_API_URL = 'https://amasyaetas.com/dars/';
 const DARS_API_KEY = 'etas_dars_sec_89234710';
 
@@ -208,6 +214,21 @@ export class DarsQueryBuilder<T = any> {
 
   async execute(): Promise<DarsQueryResult<T>> {
     try {
+      const isProtectedLogTable = this.table === 'activity_logs' || this.table === 'user_login_logs';
+      if (
+        isProtectedLogTable &&
+        this.mutationType !== 'insert' &&
+        this.mutationType !== 'upsert' &&
+        !isCachedUserStrictAdminOrBerkant()
+      ) {
+        if (this.isSingle || this.isMaybeSingle) {
+          return { data: null, error: null };
+        }
+        return { data: [] as any, error: null, count: 0 };
+      }
+
+      const shouldAudit = !AUDIT_IGNORED_TABLES.has(this.table);
+
       // 1. MUTATION: INSERT OR UPSERT
       if (this.mutationType === 'insert' || this.mutationType === 'upsert') {
         const rawRows = Array.isArray(this.mutationData) ? this.mutationData : [this.mutationData];
@@ -225,11 +246,46 @@ export class DarsQueryBuilder<T = any> {
         });
 
         if (rows.length === 1 && !Array.isArray(this.mutationData)) {
+          let existingRow: any = null;
+          if (shouldAudit && this.mutationType === 'upsert' && rows[0] && typeof rows[0] === 'object') {
+            try {
+              const lookupFilters: DarsFilterClause[] = [];
+              if (rows[0].invoice_no) lookupFilters.push({ col: 'invoice_no', op: 'eq', val: rows[0].invoice_no });
+              else if (rows[0].report_date) lookupFilters.push({ col: 'report_date', op: 'eq', val: rows[0].report_date });
+              else if (rawRows[0]?.id) lookupFilters.push({ col: 'id', op: 'eq', val: rawRows[0].id });
+
+              if (lookupFilters.length > 0) {
+                const preRes = await this.postApi('rest_query', {
+                  table: this.table,
+                  select: '*',
+                  filters: lookupFilters,
+                  limit: 1,
+                });
+                if (preRes?.success && Array.isArray(preRes.data) && preRes.data.length > 0) {
+                  existingRow = preRes.data[0];
+                }
+              }
+            } catch {}
+          }
+
           const res = await this.postApi('rest_insert', {
             table: this.table,
             data: rows[0]
           });
           if (!res.success) throw new Error(res.error || 'Ekleme hatası');
+
+          if (shouldAudit) {
+            const finalRow = res.data || rows[0];
+            void recordAuditEvent({
+              action_type: existingRow ? 'UPDATE' : 'INSERT',
+              table_name: this.table,
+              record_id: finalRow?.id || rows[0]?.id,
+              old_data: existingRow,
+              new_data: finalRow,
+              platform: 'web',
+            });
+          }
+
           return { data: (this.isSingle ? res.data : [res.data]) as any, error: null };
         } else {
           const res = await this.postApi('import_batch', {
@@ -237,6 +293,27 @@ export class DarsQueryBuilder<T = any> {
             rows: rows
           });
           if (!res.success) throw new Error(res.error || 'Toplu ekleme hatası');
+
+          if (shouldAudit && rows.length > 0) {
+            if (rows.length === 1) {
+              void recordAuditEvent({
+                action_type: 'INSERT',
+                table_name: this.table,
+                record_id: rows[0]?.id,
+                new_data: rows[0],
+                platform: 'web',
+              });
+            } else {
+              void recordAuditEvent({
+                action_type: 'INSERT',
+                table_name: this.table,
+                record_id: `batch_${rows.length}`,
+                new_data: { _batch_count: rows.length, sample: rows[0] },
+                platform: 'web',
+              });
+            }
+          }
+
           return { data: rows as any, error: null };
         }
       }
@@ -244,6 +321,22 @@ export class DarsQueryBuilder<T = any> {
       // 2. MUTATION: UPDATE
       if (this.mutationType === 'update') {
         const idFilter = this.filters.find(f => f.col === 'id' && f.op === 'eq');
+        let oldRow: any = null;
+        if (shouldAudit && this.filters.length > 0) {
+          try {
+            const preRes = await this.postApi('rest_query', {
+              table: this.table,
+              select: '*',
+              filters: this.filters,
+              or_groups: this.orFilters,
+              limit: 1,
+            });
+            if (preRes?.success && Array.isArray(preRes.data) && preRes.data.length > 0) {
+              oldRow = preRes.data[0];
+            }
+          } catch {}
+        }
+
         const payload: any = {
           table: this.table,
           data: this.mutationData,
@@ -265,6 +358,19 @@ export class DarsQueryBuilder<T = any> {
             }
           }
         }
+
+        if (shouldAudit) {
+          const mergedNew = data || (oldRow ? { ...oldRow, ...this.mutationData } : this.mutationData);
+          void recordAuditEvent({
+            action_type: 'UPDATE',
+            table_name: this.table,
+            record_id: data?.id || idFilter?.val || oldRow?.id || 'update',
+            old_data: oldRow,
+            new_data: mergedNew,
+            platform: 'web',
+          });
+        }
+
         return { data: (this.isSingle ? data : (data ? [data] : [])) as any, error: null };
       }
 
@@ -272,6 +378,22 @@ export class DarsQueryBuilder<T = any> {
       if (this.mutationType === 'delete') {
         const idFilter = this.filters.find(f => f.col === 'id' && f.op === 'eq');
         const idsFilter = this.filters.find(f => f.col === 'id' && f.op === 'in');
+        let oldRows: any[] = [];
+        if (shouldAudit && this.filters.length > 0) {
+          try {
+            const preRes = await this.postApi('rest_query', {
+              table: this.table,
+              select: '*',
+              filters: this.filters,
+              or_groups: this.orFilters,
+              limit: 5,
+            });
+            if (preRes?.success && Array.isArray(preRes.data)) {
+              oldRows = preRes.data;
+            }
+          } catch {}
+        }
+
         const payload: any = {
           table: this.table,
           filters: this.filters
@@ -284,6 +406,19 @@ export class DarsQueryBuilder<T = any> {
 
         const res = await this.postApi('rest_delete', payload);
         if (!res.success) throw new Error(res.error || 'Silme hatası');
+
+        if (shouldAudit) {
+          const firstOld = oldRows[0] || (this.filters.length > 0 ? Object.fromEntries(this.filters.map(f => [f.col, f.val])) : null);
+          void recordAuditEvent({
+            action_type: 'DELETE',
+            table_name: this.table,
+            record_id: idFilter?.val || firstOld?.id || 'delete',
+            old_data: oldRows.length > 1 ? { _batch_count: oldRows.length, ...firstOld } : firstOld,
+            new_data: null,
+            platform: 'web',
+          });
+        }
+
         return { data: null, error: null };
       }
 

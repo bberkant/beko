@@ -35,7 +35,7 @@ import {
   type StaffRegistryUser
 } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
-import { recordLoginLog } from '../../lib/loginLogger';
+import { recordSessionResumeOnce } from '../../lib/loginLogger';
 
 interface Member {
   user_id: string;
@@ -145,15 +145,13 @@ export function UsersPage() {
     }
     setLoading(true);
     try {
-      // 0. Ensure current logged-in user is logged in user_login_logs
+      // 0. Ensure current session is logged once without spamming refreshes
       if (user?.email) {
-        void recordLoginLog({
-          organization_id: user.organizationId,
-          user_id: user.id,
-          user_email: user.email,
-          user_name: user.name,
-          status: 'success',
-          force: true
+        recordSessionResumeOnce({
+          organizationId: user.organizationId,
+          id: user.id,
+          email: user.email,
+          name: user.name,
         });
       }
 

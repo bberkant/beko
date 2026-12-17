@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { AuthProvider, useAuth, isSuleymanOrMustafaDemir, isStrictAdminOrBerkant, isStrictAdminOnly } from './lib/auth';
+import { installGlobalWebAuditHooks } from './lib/auditLogger';
 import { ToastProvider } from './lib/toast';
 import { StoreProvider } from './features/credit-cards/data/store';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
@@ -107,6 +109,10 @@ function AdminOrBerkantRoute() {
 }
 
 export default function App() {
+  useEffect(() => {
+    installGlobalWebAuditHooks();
+  }, []);
+
   return (
     <BrowserRouter>
       <AuthProvider>

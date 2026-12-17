@@ -4,7 +4,12 @@ import {
 } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
-import { recordLoginLog } from './loginLogger';
+import {
+  recordLoginLog,
+  recordSessionResumeOnce,
+  markExplicitLoginSessionTimestamp,
+} from './loginLogger';
+import { isStrictIdentityAdminOrBerkant, recordAuditEvent } from './auditLogger';
 
 export type OrganizationRole = 'super_admin' | 'admin' | 'developer' | 'muhasebe' | 'finans' | 'goruntuleyici';
 
@@ -107,55 +112,7 @@ export function isStrictAdminOnly(user?: { email?: string; name?: string; role?:
 }
 
 export function isStrictAdminOrBerkant(user?: { email?: string; name?: string; role?: string; rawRole?: string | null; id?: string } | null): boolean {
-  if (!user) return false;
-  const rawKey = (user.email || '').toLowerCase().trim().replace(/@.*$/, '');
-  const rawName = (user.name || '').toLowerCase().trim();
-  const rawRole = (user.rawRole || '').toLowerCase().trim();
-  const role = (user.role || '').toLowerCase().trim();
-
-  // Known IDs for Berkant and Admin
-  if (user.id === '9c242e61-e15f-41b5-b1e6-60a02baed90a' || user.id === '291129b0-b5be-447e-97e1-51c613446aa3') {
-    return true;
-  }
-
-  // Explicit check for Berkant
-  if (
-    rawKey === 'berkant' ||
-    rawName === 'berkant' ||
-    rawName.includes('berkant') ||
-    rawRole === 'developer' ||
-    role === 'developer'
-  ) {
-    return true;
-  }
-
-  // Explicit check for Admin
-  if (
-    rawKey === 'admin' ||
-    rawName === 'admin' ||
-    (user.email || '').toLowerCase().trim() === 'admin@dars.local' ||
-    (user.email || '').toLowerCase().trim() === 'admin@ops360.local' ||
-    (user.email || '').toLowerCase().trim() === 'admin@ets360.local'
-  ) {
-    return true;
-  }
-
-  // Role check: If role is Admin / Süper Admin, ensure it's not one of the other staff users
-  if (
-    rawRole === 'admin' ||
-    rawRole === 'super_admin' ||
-    role === 'admin' ||
-    role === 'süper admin' ||
-    role === 'süper yönetici'
-  ) {
-    if (isSuleymanOrMustafaDemir(user)) return false;
-    if (['hasan', 'serdar', 'drama', 'burak', 'cem', 'mert', 'onder', 'önder', 'deneme'].includes(rawKey)) {
-      return false;
-    }
-    return true;
-  }
-
-  return false;
+  return isStrictIdentityAdminOrBerkant(user);
 }
 
 export const KNOWN_STAFF_USERS: StaffRegistryUser[] = [
@@ -305,6 +262,14 @@ export function saveCustomStaffPassword(userIdOrEmail: string, password: string)
     if (key) passwords[key] = password;
     passwords[userIdOrEmail.trim().toLowerCase()] = password;
     localStorage.setItem('dars_user_passwords', JSON.stringify(passwords));
+    void recordAuditEvent({
+      action_type: 'UPDATE',
+      table_name: 'staff_users',
+      record_id: userIdOrEmail,
+      new_data: { username: userIdOrEmail, password: '••••••••' },
+      summary: `"${userIdOrEmail}" kullanıcısının giriş şifresi güncellendi`,
+      platform: 'web',
+    });
   } catch (err) {
     console.warn('Custom password kaydedilemedi:', err);
   }
@@ -343,6 +308,14 @@ export function saveCustomStaffUser(user: StaffRegistryUser) {
     );
     filtered.push(user);
     localStorage.setItem(CUSTOM_STAFF_STORAGE_KEY, JSON.stringify(filtered));
+    void recordAuditEvent({
+      action_type: 'INSERT',
+      table_name: 'staff_users',
+      record_id: user.id,
+      new_data: { id: user.id, name: user.name, username: user.username, role: user.role },
+      summary: `Yeni personel kullanıcısı oluşturuldu: ${user.name} (${user.role})`,
+      platform: 'web',
+    });
   } catch (err) {
     console.warn('Custom staff user kaydedilemedi:', err);
   }
@@ -352,10 +325,20 @@ export function updateCustomStaffUser(user: Partial<StaffRegistryUser> & { id: s
   try {
     const existing = getCustomStaffUsers();
     const index = existing.findIndex((u) => u.id === user.id);
+    const prev = index !== -1 ? existing[index] : null;
     if (index !== -1) {
       existing[index] = { ...existing[index], ...user };
       localStorage.setItem(CUSTOM_STAFF_STORAGE_KEY, JSON.stringify(existing));
     }
+    void recordAuditEvent({
+      action_type: 'UPDATE',
+      table_name: 'staff_users',
+      record_id: user.id,
+      old_data: prev ? { name: prev.name, username: prev.username, role: prev.role } : null,
+      new_data: { name: user.name || prev?.name, username: user.username || prev?.username, role: user.role || prev?.role },
+      summary: `Personel kullanıcı bilgileri güncellendi: ${user.name || prev?.name || user.id}`,
+      platform: 'web',
+    });
   } catch (err) {
     console.warn('Custom staff user güncellenemedi:', err);
   }
@@ -365,10 +348,21 @@ export function deleteCustomStaffUser(userIdOrEmail: string) {
   try {
     const existing = getCustomStaffUsers();
     const targetKey = normalizeUserKey(userIdOrEmail);
+    const removed = existing.find(
+      (u) => u.id === userIdOrEmail || normalizeUserKey(u.username) === targetKey || normalizeUserKey(u.email) === targetKey
+    );
     const filtered = existing.filter(
       (u) => u.id !== userIdOrEmail && normalizeUserKey(u.username) !== targetKey && normalizeUserKey(u.email) !== targetKey
     );
     localStorage.setItem(CUSTOM_STAFF_STORAGE_KEY, JSON.stringify(filtered));
+    void recordAuditEvent({
+      action_type: 'DELETE',
+      table_name: 'staff_users',
+      record_id: userIdOrEmail,
+      old_data: removed ? { name: removed.name, username: removed.username, role: removed.role } : { username: userIdOrEmail },
+      summary: `Personel kullanıcısı silindi: ${removed?.name || userIdOrEmail}`,
+      platform: 'web',
+    });
   } catch (err) {
     console.warn('Custom staff user silinemedi:', err);
   }
@@ -549,6 +543,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (active) {
             setUser(cachedUser);
           }
+          recordSessionResumeOnce({
+            id: cachedUser.id,
+            email: cachedUser.email,
+            name: cachedUser.name,
+            organizationId: cachedUser.organizationId,
+          });
           // Ensure background Supabase session is alive for DB calls
           if (!session) {
             session = await ensureSupabaseBackendSession();
@@ -656,6 +656,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       // Specifically disallow 365200 for berkant and admin
       if (isAdminOrBerkant && cleanPass === '365200') {
+        void recordLoginLog({
+          user_id: matchedUser.id,
+          user_email: matchedUser.email,
+          user_name: matchedUser.name,
+          status: 'failed',
+          event_type: 'failed_login',
+          platform: 'web',
+          force: true,
+        });
         throw new Error('Geçersiz kullanıcı adı veya şifre.');
       }
 
@@ -668,6 +677,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const isAdminMatch = isAdminOrBerkant && cleanPass === '123berkant_';
 
       if (!isCustomMatch && !isStaffDefaultMatch && !isAdminMatch) {
+        void recordLoginLog({
+          user_id: matchedUser.id,
+          user_email: matchedUser.email,
+          user_name: matchedUser.name,
+          status: 'failed',
+          event_type: 'failed_login',
+          platform: 'web',
+          force: true,
+        });
         throw new Error('Geçersiz kullanıcı adı veya şifre.');
       }
 
@@ -684,12 +702,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
 
       setUser(authUser);
+      markExplicitLoginSessionTimestamp(authUser);
       void recordLoginLog({
         organization_id: authUser.organizationId,
         user_id: authUser.id,
         user_email: authUser.email,
         user_name: authUser.name,
         status: 'success',
+        event_type: 'login',
+        platform: 'web',
         force: true
       });
       try {
@@ -724,12 +745,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       next = await resolveUser(data.session);
     }
     setUser(next);
+    markExplicitLoginSessionTimestamp(next);
     void recordLoginLog({
       organization_id: next.organizationId,
       user_id: next.id,
       user_email: next.email,
       user_name: next.name,
       status: 'success',
+      event_type: 'login',
+      platform: 'web',
       force: true
     });
     try {
@@ -764,6 +788,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    try {
+      const cachedRaw = localStorage.getItem('dars_cached_auth_user');
+      if (cachedRaw) {
+        const prev = JSON.parse(cachedRaw);
+        if (prev?.email) {
+          void recordLoginLog({
+            organization_id: prev.organizationId,
+            user_id: prev.id,
+            user_email: prev.email,
+            user_name: prev.name,
+            status: 'success',
+            event_type: 'logout',
+            platform: 'web',
+            force: true,
+          });
+        }
+      }
+    } catch {}
     sessionStorage.setItem('dars_explicit_signout', '1');
     localStorage.removeItem('dars_cached_auth_user');
     try {

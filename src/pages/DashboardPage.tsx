@@ -35,6 +35,12 @@ import {
 } from 'lucide-react';
 import { CalendarPage } from '../features/calendar/CalendarPage';
 import { fixCorruptedTurkishText } from '../lib/turkishTextFixer';
+import {
+  buildAuditSummary,
+  getAuditTableLabel,
+  inferLogPlatform,
+  isSystemSyncLog,
+} from '../lib/auditLogger';
 
 const TUNNEL_URL = 'https://vega-api.amasyaetas.com';
 
@@ -69,10 +75,14 @@ interface UpcomingCheck {
 interface ActivityLogItem {
   id: string;
   user_email: string | null;
+  user_name?: string | null;
   action_type: string;
   table_name: string;
   record_id: string;
   created_at: string;
+  platform?: string | null;
+  device_info?: string | null;
+  summary?: string | null;
   new_data: any;
   old_data: any;
 }
@@ -184,8 +194,10 @@ export function DashboardPage() {
   // 4. Tenders data
   const [activeTendersCount, setActiveTendersCount] = useState<number>(() => initialCache?.activeTendersCount || 0);
 
-  // 5. Activity logs
-  const [activities, setActivities] = useState<ActivityLogItem[]>(() => initialCache?.activities || []);
+  // 5. Activity logs (Sadece Admin ve Berkant)
+  const [activities, setActivities] = useState<ActivityLogItem[]>(() =>
+    isStrictAdminBerkant ? initialCache?.activities || [] : []
+  );
 
   // Helper to get yesterday's date string (YYYY-MM-DD)
   const getYesterdayStr = (): string => {
@@ -481,18 +493,25 @@ export function DashboardPage() {
 
   // Sub-routine: Fetch Activity Logs (Sadece Admin ve Berkant)
   const fetchLogs = useCallback(async (orgId: string) => {
-    if (!isStrictAdminBerkant) return;
+    if (!isStrictAdminBerkant) {
+      setActivities([]);
+      return;
+    }
     try {
       const { data: logsData } = await supabase
         .from('activity_logs')
         .select('*')
         .eq('organization_id', orgId)
         .order('created_at', { ascending: false })
-        .limit(6);
+        .limit(40);
 
       if (Array.isArray(logsData)) {
-        setActivities(logsData);
-        saveDashboardCache({ activities: logsData });
+        const humanLogs = logsData
+          .filter((l) => !isSystemSyncLog(l) && inferLogPlatform(l) === 'web')
+          .slice(0, 7);
+        const finalLogs = humanLogs.length > 0 ? humanLogs : logsData.filter((l) => !isSystemSyncLog(l)).slice(0, 7);
+        setActivities(finalLogs);
+        saveDashboardCache({ activities: finalLogs });
       }
     } catch (e) {
       console.warn('Activity logs fetch error:', e);
@@ -596,44 +615,34 @@ export function DashboardPage() {
   };
 
   const formatActivityText = (log: ActivityLogItem) => {
-    const tableNames: Record<string, string> = {
-      ebs_checks: 'Çek & Senet',
-      vehicles: 'Araç Yönetimi',
-      tenders: 'İhale Takip',
-      ekap_candidates: 'EKAP İhale Adayı',
-      kesim_listesi: 'Kesim Listesi',
-      real_estates: 'Gayrimenkul',
-      main_cashbox_transactions: 'Ana Kasa',
-      cashbox_ana_kasa_reports: 'Ana Kasa Raporu',
-      cashbox_giris_cikis_reports: 'Kasa Gün Sonu',
-      credit_cards: 'Kredi Kartı'
-    };
-
     const actionTypes: Record<string, { label: string; color: string }> = {
-      INSERT: { label: 'Yeni Kayıt', color: 'text-emerald-600 bg-emerald-50 border-emerald-200' },
-      UPDATE: { label: 'Güncellendi', color: 'text-blue-600 bg-blue-50 border-blue-200' },
-      DELETE: { label: 'Silindi', color: 'text-red-600 bg-red-50 border-red-200' }
+      INSERT: { label: 'Yeni Kayıt', color: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
+      UPDATE: { label: 'Güncellendi', color: 'text-blue-700 bg-blue-50 border-blue-200' },
+      DELETE: { label: 'Silindi', color: 'text-red-700 bg-red-50 border-red-200' },
+      EXPORT: { label: 'İndirme', color: 'text-violet-700 bg-violet-50 border-violet-200' },
+      PRINT: { label: 'Yazdırma', color: 'text-amber-700 bg-amber-50 border-amber-200' },
     };
 
-    const tableLabel = tableNames[log.table_name] || log.table_name || 'İşlem';
-    const actionInfo = actionTypes[log.action_type] || { label: log.action_type || 'İşlem', color: 'text-gray-600 bg-gray-50 border-gray-200' };
-
-    let detail = '';
-    if (log.new_data) {
-      if (log.new_data.debtor || log.new_data.kesideci || log.new_data.creditor || log.new_data.bank_name || log.new_data.bank) {
-        detail = `${log.new_data.kesideci || log.new_data.debtor || log.new_data.creditor || log.new_data.bank_name || log.new_data.bank}`;
-      } else if (log.new_data.title) {
-        detail = `${log.new_data.title.slice(0, 28)}...`;
-      } else if (log.new_data.plate) {
-        detail = `Plaka: ${log.new_data.plate}`;
-      }
-    }
+    const tableLabel = getAuditTableLabel(log.table_name);
+    const actionInfo = actionTypes[log.action_type] || {
+      label: log.action_type || 'İşlem',
+      color: 'text-gray-600 bg-gray-50 border-gray-200',
+    };
+    const detail = buildAuditSummary(
+      log.table_name,
+      log.action_type,
+      log.old_data,
+      log.new_data,
+      log.summary
+    );
+    const platform = inferLogPlatform(log);
 
     return {
       tableLabel,
       actionInfo,
       detail,
-      user: log.user_email ? log.user_email.split('@')[0] : 'Sistem'
+      platformLabel: platform === 'mobile' ? 'Mobil' : 'Web',
+      user: log.user_name || (log.user_email ? log.user_email.split('@')[0] : 'Kullanıcı'),
     };
   };
 
