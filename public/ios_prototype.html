@@ -286,6 +286,15 @@
       </div>
     </div>
 
+    <!-- iOS Interactive Left-Edge Swipe-Back Indicator -->
+    <div id="ios-edge-back-indicator" class="pointer-events-none absolute left-0 top-1/2 z-50 flex items-center justify-center" style="transform: translate3d(-44px, -50%, 0) scale(0.82); opacity: 0; will-change: transform, opacity;">
+      <div id="ios-edge-back-pill" class="w-9 h-9 rounded-full bg-white/95 backdrop-blur-md shadow-lg border border-slate-200/90 flex items-center justify-center text-[#002D59] transition-colors duration-150">
+        <svg class="w-5 h-5 -ml-0.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+        </svg>
+      </div>
+    </div>
+
     <!-- ==================== SCREEN CONTAINER ==================== -->
 
       <!-- ============================================================ -->
@@ -74566,6 +74575,7 @@ function toggleSubTab(tabIndex) {
     }
 
     function handlePtrTouchMove(e) {
+      if (isEdgeSwiping) return;
       if (!isPtrPulling || isPullToRefreshRefreshing) {
         if (isPullToRefreshRefreshing && e && e.cancelable && !ptrStartedInHorizontalScroller) {
           const c = getActiveScrollContainer();
@@ -74644,6 +74654,250 @@ function toggleSubTab(tabIndex) {
       currentPtrDistance = 0;
     }
 
+    // ==================== iOS NATIVE LEFT-EDGE SWIPE-BACK GESTURE ====================
+    let edgeSwipeInitialized = false;
+    let edgeSwipeCandidate = false;
+    let isEdgeSwiping = false;
+    let isEdgeSwipeAnimating = false;
+    let edgeStartX = 0;
+    let edgeStartY = 0;
+    let edgeLastX = 0;
+    let edgeLastTs = 0;
+    let edgePrevX = 0;
+    let edgePrevTs = 0;
+    let edgeDragX = 0;
+    let edgeThresholdReached = false;
+    let edgeTargetEl = null;
+
+    function canCurrentScreenSwipeBack() {
+      if (!currentScreen || currentScreen === 'login' || currentScreen === 'dashboard') return false;
+      const bottomSheet = document.getElementById('action-bottom-sheet');
+      if (bottomSheet && !bottomSheet.classList.contains('hidden') && bottomSheet.style.display !== 'none') return false;
+      const auditModal = document.getElementById('mobile-activity-modal-overlay');
+      if (auditModal && !auditModal.classList.contains('hidden')) return false;
+      return true;
+    }
+
+    function clearEdgeSwipeStyles(el) {
+      if (el) {
+        el.style.transition = '';
+        el.style.transform = '';
+        el.style.boxShadow = '';
+        el.style.willChange = '';
+      }
+      const ind = document.getElementById('ios-edge-back-indicator');
+      const pill = document.getElementById('ios-edge-back-pill');
+      if (ind) {
+        ind.style.transition = 'transform 0.18s ease, opacity 0.18s ease';
+        ind.style.transform = 'translate3d(-44px, -50%, 0) scale(0.82)';
+        ind.style.opacity = '0';
+      }
+      if (pill) {
+        pill.className = 'w-9 h-9 rounded-full bg-white/95 backdrop-blur-md shadow-lg border border-slate-200/90 flex items-center justify-center text-[#002D59] transition-colors duration-150';
+      }
+    }
+
+    function executeSwipeBackNavigation() {
+      if (currentScreen === 'menu' && activeMenuDrillModuleId) {
+        closeMenuSubDrill();
+      } else if (currentScreen === 'cari_detail') {
+        goBackScreen('caris');
+      } else {
+        goBackScreen('dashboard');
+      }
+
+      // Subtle iOS parallax settle-in on the incoming screen
+      const incomingEl = document.getElementById('screen-' + currentScreen);
+      if (incomingEl) {
+        incomingEl.style.transition = 'none';
+        incomingEl.style.transform = 'translate3d(-22px, 0, 0)';
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            incomingEl.style.transition = 'transform 0.16s cubic-bezier(0.22, 1, 0.36, 1)';
+            incomingEl.style.transform = 'translate3d(0px, 0, 0)';
+            setTimeout(() => {
+              incomingEl.style.transition = '';
+              incomingEl.style.transform = '';
+            }, 175);
+          });
+        });
+      }
+    }
+
+    function handleEdgeSwipeTouchStart(e) {
+      edgeSwipeCandidate = false;
+      isEdgeSwiping = false;
+      edgeDragX = 0;
+      edgeThresholdReached = false;
+      edgeTargetEl = null;
+
+      if (isEdgeSwipeAnimating || isPullToRefreshRefreshing) return;
+      if (!canCurrentScreenSwipeBack()) return;
+      if (!e.touches || e.touches.length !== 1) return;
+
+      const viewport = document.querySelector('.iphone-viewport');
+      if (!viewport) return;
+      const rect = viewport.getBoundingClientRect();
+      const touch = e.touches[0];
+      const relX = touch.clientX - rect.left;
+
+      const inHorizontalScroller = Boolean(
+        e.target &&
+        typeof e.target.closest === 'function' &&
+        e.target.closest('.overflow-x-auto, .kt-segmented-tab, [data-takas-scroll], input, textarea, select, [contenteditable]')
+      );
+
+      // Physical left bezel (0..32px) always eligible; up to 54px eligible outside horizontal scrollers/inputs
+      const maxEdgeZone = inHorizontalScroller ? 32 : 54;
+      if (relX < 0 || relX > maxEdgeZone) return;
+
+      const activeEl = document.getElementById('screen-' + currentScreen);
+      if (!activeEl) return;
+
+      edgeSwipeCandidate = true;
+      edgeTargetEl = activeEl;
+      edgeStartX = touch.clientX;
+      edgeStartY = touch.clientY;
+      edgeLastX = touch.clientX;
+      edgePrevX = touch.clientX;
+      edgeLastTs = Date.now();
+      edgePrevTs = edgeLastTs;
+    }
+
+    function handleEdgeSwipeTouchMove(e) {
+      if ((!edgeSwipeCandidate && !isEdgeSwiping) || isEdgeSwipeAnimating) return;
+      if (!e.touches || !e.touches[0] || !edgeTargetEl) return;
+
+      const touch = e.touches[0];
+      const dx = touch.clientX - edgeStartX;
+      const dy = touch.clientY - edgeStartY;
+
+      if (!isEdgeSwiping) {
+        // Cancel if user swipes left or predominantly vertically
+        if (dx < -6 || (Math.abs(dy) > 10 && Math.abs(dy) > dx * 0.85)) {
+          edgeSwipeCandidate = false;
+          edgeTargetEl = null;
+          return;
+        }
+        if (dx < 10) return;
+
+        // Lock into iOS interactive swipe-back!
+        isEdgeSwiping = true;
+        if (isPtrPulling) {
+          isPtrPulling = false;
+          currentPtrDistance = 0;
+          resetPullIndicator(false);
+        }
+        edgeTargetEl.style.transition = 'none';
+        edgeTargetEl.style.willChange = 'transform';
+        edgeTargetEl.style.boxShadow = '-14px 0 32px rgba(15, 23, 42, 0.15)';
+      }
+
+      if (e.cancelable) {
+        e.preventDefault();
+      }
+
+      const now = Date.now();
+      if (now - edgeLastTs >= 16) {
+        edgePrevX = edgeLastX;
+        edgePrevTs = edgeLastTs;
+        edgeLastX = touch.clientX;
+        edgeLastTs = now;
+      }
+
+      const viewport = document.querySelector('.iphone-viewport');
+      const vw = (viewport && viewport.clientWidth) ? viewport.clientWidth : window.innerWidth || 390;
+      edgeDragX = Math.max(0, Math.min(vw, dx));
+      edgeTargetEl.style.transform = `translate3d(${edgeDragX}px, 0, 0)`;
+
+      const commitThreshold = Math.min(125, vw * 0.30);
+      const progress = Math.min(1, edgeDragX / commitThreshold);
+
+      const ind = document.getElementById('ios-edge-back-indicator');
+      const pill = document.getElementById('ios-edge-back-pill');
+      if (ind) {
+        ind.style.transition = 'none';
+        const pillX = -38 + Math.min(52, edgeDragX * 0.48);
+        const scale = 0.82 + progress * 0.22;
+        ind.style.transform = `translate3d(${pillX}px, -50%, 0) scale(${scale.toFixed(3)})`;
+        ind.style.opacity = String(Math.min(1, progress * 1.15));
+      }
+
+      const nowReached = progress >= 1;
+      if (nowReached !== edgeThresholdReached) {
+        edgeThresholdReached = nowReached;
+        if (pill) {
+          pill.className = nowReached
+            ? 'w-9 h-9 rounded-full bg-[#002D59] shadow-lg border border-[#002D59] flex items-center justify-center text-white transition-colors duration-150'
+            : 'w-9 h-9 rounded-full bg-white/95 backdrop-blur-md shadow-lg border border-slate-200/90 flex items-center justify-center text-[#002D59] transition-colors duration-150';
+        }
+        if (nowReached && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          try { navigator.vibrate(8); } catch (_e) {}
+        }
+      }
+    }
+
+    function handleEdgeSwipeTouchEnd() {
+      if (!isEdgeSwiping || !edgeTargetEl) {
+        edgeSwipeCandidate = false;
+        edgeTargetEl = null;
+        return;
+      }
+
+      const el = edgeTargetEl;
+      edgeSwipeCandidate = false;
+      isEdgeSwiping = false;
+      edgeTargetEl = null;
+
+      const viewport = document.querySelector('.iphone-viewport');
+      const vw = (viewport && viewport.clientWidth) ? viewport.clientWidth : window.innerWidth || 390;
+      const dt = Math.max(1, edgeLastTs - edgePrevTs);
+      const vx = (edgeLastX - edgePrevX) / dt; // px per ms
+      const commitThreshold = Math.min(125, vw * 0.30);
+      const shouldGoBack = edgeDragX >= commitThreshold || (vx >= 0.42 && edgeDragX >= 38);
+
+      isEdgeSwipeAnimating = true;
+      if (shouldGoBack) {
+        el.style.transition = 'transform 0.16s cubic-bezier(0.22, 1, 0.36, 1)';
+        el.style.transform = `translate3d(${vw}px, 0, 0)`;
+        const ind = document.getElementById('ios-edge-back-indicator');
+        if (ind) {
+          ind.style.transition = 'opacity 0.14s ease';
+          ind.style.opacity = '0';
+        }
+        setTimeout(() => {
+          clearEdgeSwipeStyles(el);
+          executeSwipeBackNavigation();
+          isEdgeSwipeAnimating = false;
+        }, 155);
+      } else {
+        el.style.transition = 'transform 0.18s cubic-bezier(0.22, 1, 0.36, 1)';
+        el.style.transform = 'translate3d(0px, 0, 0)';
+        const ind = document.getElementById('ios-edge-back-indicator');
+        if (ind) {
+          ind.style.transition = 'transform 0.18s ease, opacity 0.16s ease';
+          ind.style.transform = 'translate3d(-44px, -50%, 0) scale(0.82)';
+          ind.style.opacity = '0';
+        }
+        setTimeout(() => {
+          clearEdgeSwipeStyles(el);
+          isEdgeSwipeAnimating = false;
+        }, 185);
+      }
+    }
+
+    function initIosEdgeSwipeBack() {
+      if (edgeSwipeInitialized) return;
+      const viewport = document.querySelector('.iphone-viewport');
+      if (!viewport) return;
+      edgeSwipeInitialized = true;
+
+      viewport.addEventListener('touchstart', handleEdgeSwipeTouchStart, { passive: true });
+      viewport.addEventListener('touchmove', handleEdgeSwipeTouchMove, { passive: false });
+      viewport.addEventListener('touchend', handleEdgeSwipeTouchEnd, { passive: true });
+      viewport.addEventListener('touchcancel', handleEdgeSwipeTouchEnd, { passive: true });
+    }
+
     function initPullToRefresh() {
       if (ptrInitialized) return;
       const viewport = document.querySelector('.iphone-viewport');
@@ -74701,6 +74955,7 @@ function toggleSubTab(tabIndex) {
       renderSettings();
       updateLiveDashboardStats();
       clearAppIconBadgeMobile();
+      initIosEdgeSwipeBack();
       initPullToRefresh();
       // Auto connect to live DB in background (calls syncNativeMorningNotifications once live cards & notes are loaded)
       initSupabaseLiveSync();
