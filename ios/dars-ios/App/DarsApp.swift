@@ -213,12 +213,9 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
                 return
             }
             
-            // Remove previous sep_daily_ requests before scheduling fresh ones
-            UNUserNotificationCenter.current().getPendingNotificationRequests { existing in
-                let toRemove = existing.filter { $0.identifier.hasPrefix("sep_daily_") || $0.identifier.hasPrefix("test_") }.map { $0.identifier }
-                if !toRemove.isEmpty {
-                    UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: toRemove)
-                }
+            // Remove ALL previous pending requests (including any legacy repeating daily_financial_morning_summary / cc_advance / cc_due with badge=1)
+            UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+            UNUserNotificationCenter.current().getPendingNotificationRequests { _ in
                 
                 let activeNotes = fetchedNotes.filter { item in
                     let completed = (item["completed"] as? Bool) ?? (item["completed"] as? String == "1") ?? (item["completed"] as? Int == 1) ?? false
@@ -405,19 +402,14 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
     
     /// Tüm periyodik sabah bildirimlerini temizler
     func clearAllDailyNotifications(completion: (() -> Void)? = nil) {
+        clearAppBadge()
         notificationQueue.async {
-            UNUserNotificationCenter.current().getPendingNotificationRequests { requests in
-                let dailyIds = requests.filter { req in
-                    req.identifier.hasPrefix("sep_daily_") || req.identifier.hasPrefix("test_")
-                }.map { $0.identifier }
-                if !dailyIds.isEmpty {
-                    UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: dailyIds)
-                }
-                completion?()
-            }
+            UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+            UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+            completion?()
         }
     }
-    
+
     /// JS köprüsünden tek bir atomik mesajda gelen tüm sabah bildirimlerini sıfırdan kurar
     func syncAllMorningNotifications(items: [[String: Any]], settings: [String: Any]?) {
         hasSyncedFromJS = true
@@ -427,11 +419,8 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         clearAppBadge()
         notificationQueue.async { [weak self] in
             guard let self = self else { return }
-            UNUserNotificationCenter.current().getPendingNotificationRequests { existing in
-                let toRemove = existing.filter { $0.identifier.hasPrefix("sep_daily_") || $0.identifier.hasPrefix("test_") }.map { $0.identifier }
-                if !toRemove.isEmpty {
-                    UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: toRemove)
-                }
+            UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+            UNUserNotificationCenter.current().getPendingNotificationRequests { _ in
                 
                 let capped = items.count > 40 ? Array(items.prefix(40)) : items
                 for item in capped {
@@ -489,11 +478,10 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
     
     func clearAppBadge() {
         DispatchQueue.main.async {
-            UIApplication.shared.applicationIconBadgeNumber = -1
-            UIApplication.shared.applicationIconBadgeNumber = 0
             if #available(iOS 16.0, *) {
                 UNUserNotificationCenter.current().setBadgeCount(0) { _ in }
             }
+            UIApplication.shared.applicationIconBadgeNumber = 0
             UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         }
     }
@@ -522,6 +510,7 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         content.body = "Bugün vadesi gelen çeklerinizi, kredi kartı ekstrelerinizi ve kasa hareketlerini inceleyin."
         content.sound = .default
         content.badge = 1
+        content.badge = 0
         content.userInfo = ["type": "daily_summary", "targetScreen": "dashboard"]
         
         var dateComponents = DateComponents()
@@ -794,9 +783,7 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         content.title = title
         content.body = body
         content.sound = .default
-        if badge > 0 {
-            content.badge = NSNumber(value: badge)
-        }
+        content.badge = NSNumber(value: 0)
         content.userInfo = userInfo
         
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
@@ -1024,7 +1011,9 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         content.body = body
         content.sound = .default
         if let b = badge, b > 0 {
-            content.badge = NSNumber(value: b)
+            content.badge = NSNumber(value: 0)
+        } else {
+            content.badge = NSNumber(value: 0)
         }
         
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(timeInterval, 1), repeats: false)
@@ -1174,7 +1163,11 @@ class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
+        clearAppBadge()
         completionHandler([.banner, .badge, .sound, .list])
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            self?.clearAppBadge()
+        }
     }
     
     // Kullanıcı kilit ekranındaki veya bildirim merkezindeki bildirime tıkladığında çalışır
@@ -1396,6 +1389,7 @@ struct PrototypeWebView: UIViewRepresentable {
         // Handle JS messages from webView
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
             guard message.name == "darsNotification" else { return }
+            NotificationManager.shared.clearAppBadge()
             
             var payloadDict: [String: Any]? = nil
             

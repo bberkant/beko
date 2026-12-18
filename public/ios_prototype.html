@@ -1135,9 +1135,9 @@
         </div>
 
         <div class="px-4 py-2 bg-white border-b border-gray-100 flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">
-          <button onclick="filterCariType('ALL', this)" id="cari-pill-ALL" class="cari-filter-pill kt-pill active">Tümü (2200)</button>
-          <button onclick="filterCariType('MUSTERI', this)" id="cari-pill-MUSTERI" class="cari-filter-pill kt-pill">Müşteriler</button>
+          <button onclick="filterCariType('MUSTERI', this)" id="cari-pill-MUSTERI" class="cari-filter-pill kt-pill active">Müşteriler</button>
           <button onclick="filterCariType('TEDARIKCI', this)" id="cari-pill-TEDARIKCI" class="cari-filter-pill kt-pill">Tedarikçiler</button>
+          <button onclick="filterCariType('ALL', this)" id="cari-pill-ALL" class="cari-filter-pill kt-pill">Tümü (2200)</button>
           <button onclick="filterCariType('BORCLU', this)" id="cari-pill-BORCLU" class="cari-filter-pill kt-pill">Borçlu (B)</button>
           <button onclick="filterCariType('ALACAKLI', this)" id="cari-pill-ALACAKLI" class="cari-filter-pill kt-pill">Alacaklı (A)</button>
         </div>
@@ -1620,7 +1620,7 @@
     let currentSubTab = 0;
     let activeCheckTab = 'takas';
     let selectedCheckBank = 'ALL';
-    let selectedCariType = 'ALL';
+    let selectedCariType = 'MUSTERI';
     let activeMenuFilterTag = 'ALL';
     const openAccordions = new Set();
     const openMenuAccordions = openAccordions;
@@ -61923,6 +61923,7 @@
       } else if (!isNavigatingBack) {
         activeMenuDrillModuleId = null;
       }
+      const prevScreenBeforeNav = currentScreen;
       currentScreen = screenId;
       if (typeof recordMobileScreenVisit === 'function') {
         try { recordMobileScreenVisit(screenId); } catch (_e) {}
@@ -62002,7 +62003,14 @@
       if (screenId === 'main_cashbox_io') renderMainCashboxIoScreen();
       if (screenId === 'bank_accounts') renderBankAccounts();
       if (screenId === 'transactions_history') renderTransactions();
-      if (screenId === 'caris') renderCaris(mockCaris);
+      if (screenId === 'caris') {
+        if (!isNavigatingBack && prevScreenBeforeNav !== 'cari_detail') {
+          selectedCariType = 'MUSTERI';
+        }
+        document.querySelectorAll('.cari-filter-pill').forEach(b => b.classList.remove('active'));
+        document.getElementById('cari-pill-' + selectedCariType)?.classList.add('active');
+        renderCaris(getFilteredCarisListMobile());
+      }
       if (screenId === 'personnel') renderPersonnel();
       if (screenId === 'stocks') renderStocks();
       if (screenId === 'e_invoices') renderInvoices();
@@ -68167,8 +68175,12 @@ function toggleSubTab(tabIndex) {
         if (elA) elA.textContent = formatNumber(liveAllCarisSummary.totalAlacak) + ' TL';
         if (elB) elB.textContent = formatNumber(liveAllCarisSummary.totalBorc) + ' TL';
         if (elN) elN.textContent = (liveAllCarisSummary.netBakiye < 0 ? '-' : '') + formatNumber(Math.abs(liveAllCarisSummary.netBakiye)) + ' TL';
-        const pillAll = document.getElementById('cari-pill-all');
+        const pillAll = document.getElementById('cari-pill-ALL') || document.getElementById('cari-pill-all');
         if (pillAll) pillAll.textContent = `Tümü (${liveAllCarisSummary.totalCount})`;
+        const pillMus = document.getElementById('cari-pill-MUSTERI');
+        if (pillMus && liveAllCarisSummary.musteriCount) pillMus.textContent = `Müşteriler (${liveAllCarisSummary.musteriCount})`;
+        const pillTed = document.getElementById('cari-pill-TEDARIKCI');
+        if (pillTed && liveAllCarisSummary.tedarikciCount) pillTed.textContent = `Tedarikçiler (${liveAllCarisSummary.tedarikciCount})`;
         return;
       }
       let alacak = 0;
@@ -71993,21 +72005,7 @@ function toggleSubTab(tabIndex) {
     function updateHeaderNotificationDotMobile() {
       const dotEl = document.getElementById('header-notif-active-dot');
       if (!dotEl) return;
-      const prefs = getNotificationSettings();
-      if (!prefs.masterEnabled) {
-        dotEl.classList.add('hidden');
-        return;
-      }
-      const todayISO = getTodayISOString();
-      const hasTodayItems =
-        (prefs.creditCardsEnabled && (getCardsDueOnDateMobile(todayISO, false).length > 0 || (prefs.creditCardsAdvance2Days !== false && getCardsAdvance2DaysOnlyOnDateMobile(todayISO).length > 0))) ||
-        (Boolean(prefs.billsEnabled) && getBillsDueOnDateMobile(todayISO).length > 0) ||
-        (prefs.notesEnabled && Array.isArray(userCalendarNotes) && userCalendarNotes.some(n => n && !n.completed && stripMobileOwnerTag(n.content)));
-      if (hasTodayItems) {
-        dotEl.classList.remove('hidden');
-      } else {
-        dotEl.classList.add('hidden');
-      }
+      dotEl.classList.add('hidden');
     }
 
     function syncNativeMorningNotifications(showFeedbackToast) {
@@ -72165,15 +72163,21 @@ function toggleSubTab(tabIndex) {
       }
       lastMorningSyncSignature = currentSig;
 
-      // ÇİFT YÖNLÜ TAM UYUMLU (DUAL-PROTOCOL) iOS BİLDİRİM PROGRAMLAMA:
-      // 1) Önce clearAll göndererek iOS başlangıcındaki sahte/demo bildirimleri (scheduleAllFinancialReminders) tamamen temizle
-      postToNativeNotificationBridge({ action: 'clearAll' });
-      postToNativeNotificationBridge({ action: 'updateNotificationSettings', settings: prefs });
+      // ÇİFT YÖNLÜ TAM UYUMLU (DUAL-PROTOCOL) iOS BİLDİRİM PROGRAMLAMA (ROZETSİZ / BADGE = 0):
+      // 1) Önce clearAll ve clearBadge göndererek eski tekrarlayan badge=1 bildirimlerini ve ikon rozetini tamamen sıfırla
+      postToNativeNotificationBridge({ action: 'clearAll', badge: 0 });
+      postToNativeNotificationBridge({ action: 'clearBadge', badge: 0 });
+      postToNativeNotificationBridge({ action: 'updateNotificationSettings', settings: prefs, badge: 0 });
 
-      // 2) 150ms sonra (Swift notificationQueue.async clearAll işlemini tamamladıktan hemen sonra)
-      // hem tekil scheduleDate mesajlarını (canlı yüklü iOS uygulaması için) hem de syncAllMorningNotifications gönder
+      // 2) 150ms sonra hem syncAllMorningNotifications hem tekil scheduleDate mesajlarını badge: 0 ile gönder ve ardından rozeti tekrar sıfırla
       if (morningNotificationSyncTimer) clearTimeout(morningNotificationSyncTimer);
       morningNotificationSyncTimer = setTimeout(() => {
+        postToNativeNotificationBridge({
+          action: 'syncAllMorningNotifications',
+          items: scheduledItems,
+          settings: prefs,
+          badge: 0
+        });
         for (let i = 0; i < scheduledItems.length; i++) {
           const item = scheduledItems[i];
           postToNativeNotificationBridge({
@@ -72189,6 +72193,7 @@ function toggleSubTab(tabIndex) {
             targetScreen: item.targetScreen
           });
         }
+        clearAppIconBadgeMobile();
       }, 150);
 
       if (showFeedbackToast) {
@@ -72236,6 +72241,16 @@ function toggleSubTab(tabIndex) {
     }
 
     function renderNotifications() {
+      clearAppIconBadgeMobile();
+      setTimeout(clearAppIconBadgeMobile, 250);
+      setTimeout(clearAppIconBadgeMobile, 800);
+      try {
+        if (localStorage.getItem('dars_legacy_badge_purged_v3') !== '1') {
+          localStorage.setItem('dars_legacy_badge_purged_v3', '1');
+          lastMorningSyncSignature = '';
+          syncNativeMorningNotifications(false);
+        }
+      } catch (_) {}
       const container = document.getElementById('notifications-list-container');
       if (!container) return;
       updateHeaderNotificationDotMobile();
@@ -77947,7 +77962,7 @@ function toggleSubTab(tabIndex) {
       renderCektenScreen();
       renderCreditCards();
       renderBankAccounts();
-      renderCaris(mockCaris);
+      renderCaris(getFilteredCarisListMobile());
       renderSlaughters();
       renderVehicles();
       renderTenders();

@@ -114,7 +114,9 @@ export function VegaArctosCarilerPage() {
   });
   const [searchQuery, setSearchQuery] = useState(searchParamVal);
   const [localSearch, setLocalSearch] = useState(searchParamVal);
-  const [typeFilter, setTypeFilter] = useState<'all' | 'customer' | 'supplier'>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | 'customer' | 'supplier'>(() =>
+    codeParam || searchParamVal ? 'all' : 'customer'
+  );
   const [sortField, setSortField] = useState<'code' | 'name' | 'tax' | 'type' | 'lastTransactionDate' | 'balance'>('balance');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [currentPage, setCurrentPage] = useState(1);
