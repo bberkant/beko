@@ -61585,6 +61585,9 @@
         }
       }
       currentScreen = screenId;
+      if (typeof recordMobileScreenVisit === 'function') {
+        try { recordMobileScreenVisit(screenId); } catch (_e) {}
+      }
       if (typeof clearAppIconBadgeMobile === 'function') {
         clearAppIconBadgeMobile();
       }
@@ -71061,7 +71064,59 @@ function toggleSubTab(tabIndex) {
       whatsapp_tasks: 'WhatsApp Görevleri',
       export_document: 'Dışa Aktarma / İndirme',
       print_document: 'Yazdırma İşlemi',
+      page_visit: 'Sayfa / Ekran Gezinmesi',
       mobile_ui_action: 'Mobil Hızlı İşlem'
+    };
+
+    const MOBILE_SCREEN_LABELS = {
+      dashboard: 'Mobil Ana Sayfa (Dashboard)',
+      checks: 'Çek & Senet Listesi',
+      takas_cekleri: 'Takas Çekleri',
+      cekten_hesabi: 'ÇEKTEN Hesabı',
+      check_valuation: 'Çek Vade & Komisyon Hesaplama',
+      credit_cards: 'Kredi Kartları',
+      bank_accounts: 'Banka Hesapları',
+      bills: 'Kurum Faturaları',
+      findeks: 'Findeks Risk & Çek',
+      pos_tracking: 'Günlük POS Takip',
+      pos_differences: 'POS Fark Hesaplama',
+      caris: 'Muhasebe Cari Hesaplar',
+      cari_detail: 'Cari Hesap Detayı',
+      personnel: 'Personel Muhasebesi',
+      stocks: 'Muhasebe Stoklar',
+      e_invoices: 'E-Faturalar',
+      transactions_history: 'Son İşlemler',
+      cashbox: 'Ana Kasa Günlük Rapor',
+      main_cashbox_io: 'Ana Kasa — Giriş Çıkış',
+      slaughters: 'Kesim Listesi',
+      kesim_cari: 'Kesim Listesi — Cari Döküm',
+      acik_mal: 'Açık Mal Ödemeleri',
+      vehicles: 'Araç Yönetimi',
+      vehicle_prices: 'Araç Fiyat Listesi',
+      vehicle_fines: 'Trafik Cezaları & HGS',
+      vehicle_fuel: 'Yakıt Takibi',
+      vehicle_drivers: 'Şoför Yönetimi',
+      vehicle_maintenance: 'Sanayi & Bakım Giderleri',
+      tenders: 'İhaleler',
+      real_estates: 'Gayrimenkul Listesi',
+      branches: 'Şubelerimiz',
+      subeler: 'Şubelerimiz',
+      dis_muhasebe: 'Dış Muhasebe',
+      legal_cases: 'Hukuk Departmanı',
+      hukuk: 'Hukuk Departmanı',
+      reporting: 'Raporlama',
+      month_end: 'Ay Sonu Raporu',
+      takvim: 'Takvim & Hatırlatmalar',
+      bildirimler: 'Bildirimler',
+      documents: 'Evraklar & Belgeler',
+      asistan: 'DARS AI Asistan',
+      whatsapp_chat: 'WhatsApp Sohbetleri',
+      whatsapp_media: 'WhatsApp Evrakları',
+      whatsapp_tasks: 'WhatsApp Görevleri',
+      users: 'Kullanıcı Yönetimi',
+      ayarlar: 'Sistem Ayarları',
+      durumum: 'Finansal Durumum',
+      menu: 'Mobil Ana Menü'
     };
 
     const MOBILE_AUDIT_FIELD_LABELS = {
@@ -71101,12 +71156,17 @@ function toggleSubTab(tabIndex) {
       completed: 'Tamamlandı',
       plate: 'Plaka',
       file_name: 'Dosya / Çıktı',
-      module_name: 'Modül'
+      module_name: 'Sayfa / Modül',
+      page_path: 'Sayfa Adresi',
+      previous_page: 'Önceki Ekran',
+      screen_id: 'Ekran Kodu'
     };
 
     let mobileCachedIp = null;
     let mobileIpPromise = null;
     let lastMobileMutationTs = 0;
+    let lastVisitedMobileScreen = '';
+    let lastVisitedMobileScreenTs = 0;
 
     function normalizeMobileIdentityKey(v) {
       if (!v) return '';
@@ -71285,6 +71345,11 @@ function toggleSubTab(tabIndex) {
       const verb = actionType === 'INSERT' ? 'eklendi' : actionType === 'DELETE' ? 'silindi' : actionType === 'EXPORT' ? 'indirildi / paylaşıldı' : actionType === 'PRINT' ? 'yazdırıldı' : 'güncellendi';
       const tblLabel = MOBILE_AUDIT_TABLE_LABELS[tableName] || tableName || 'Sistem';
 
+      if (tableName === 'page_visit') {
+        const mod = ref.module_name || 'Ekran';
+        const prev = ref.previous_page ? (ref.previous_page + ' → ') : '';
+        return prev + mod + ' ekranını görüntüledi';
+      }
       if (tableName === 'export_document') {
         return (ref.module_name ? (ref.module_name + ' ekranından ') : '') + '"' + (ref.file_name || 'Belge') + '" indirildi / paylaşıldı';
       }
@@ -71341,7 +71406,9 @@ function toggleSubTab(tabIndex) {
           if (diffs.length === 0) return;
         }
 
-        lastMobileMutationTs = Date.now();
+        if (params.action_type !== 'VIEW') {
+          lastMobileMutationTs = Date.now();
+        }
         const ip = await getMobileClientIp();
         const dev = getMobileDeviceInfo();
         const id = (typeof crypto !== 'undefined' && crypto.randomUUID)
@@ -71384,6 +71451,43 @@ function toggleSubTab(tabIndex) {
           })
         });
       } catch (_e) {}
+    }
+
+    function recordMobileScreenVisit(screenId) {
+      if (!screenId) return;
+      const scr = String(screenId).trim();
+      // Skip login, self-inspection of activity_logs, and intermediate menu hub
+      if (scr === 'login' || scr === 'activity_logs' || scr === 'menu') return;
+      const activeUser = getActiveMobileAuthUser();
+      if (!activeUser || !activeUser.email) return;
+
+      const now = Date.now();
+      if (scr === lastVisitedMobileScreen && (now - lastVisitedMobileScreenTs) < 15000) {
+        return;
+      }
+
+      const prevLabel = lastVisitedMobileScreen ? (MOBILE_SCREEN_LABELS[lastVisitedMobileScreen] || lastVisitedMobileScreen) : null;
+      const moduleName = MOBILE_SCREEN_LABELS[scr] || ('Mobil Ekran (' + scr + ')');
+      lastVisitedMobileScreen = scr;
+      lastVisitedMobileScreenTs = now;
+
+      const newData = {
+        module_name: moduleName,
+        screen_id: scr
+      };
+      if (prevLabel && prevLabel !== moduleName) {
+        newData.previous_page = prevLabel;
+      }
+
+      void recordMobileAuditEvent({
+        action_type: 'VIEW',
+        table_name: 'page_visit',
+        record_id: scr,
+        new_data: newData,
+        summary: (prevLabel && prevLabel !== moduleName)
+          ? (prevLabel + ' → ' + moduleName + ' ekranına geçiş yaptı')
+          : (moduleName + ' ekranını görüntüledi')
+      });
     }
 
     function maybeAuditMobileUiToast(msg) {
@@ -71618,6 +71722,7 @@ function toggleSubTab(tabIndex) {
     }
 
     function getMobileActionBadgeMeta(actionType) {
+      if (actionType === 'VIEW') return { label: 'Sayfa Gezinmesi', cls: 'bg-teal-50 text-teal-700 border-teal-200' };
       if (actionType === 'INSERT') return { label: 'Yeni Kayıt', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
       if (actionType === 'UPDATE') return { label: 'Güncelleme', cls: 'bg-blue-50 text-blue-700 border-blue-200' };
       if (actionType === 'DELETE') return { label: 'Silme', cls: 'bg-rose-50 text-rose-700 border-rose-200' };
@@ -71856,12 +71961,14 @@ function toggleSubTab(tabIndex) {
       const userOptions = Array.from(userMap.entries()).sort((a, b) => a[1].localeCompare(b[1], 'tr'));
 
       const { fAudits, fLogins } = getMobileFilteredLogs();
+      const fVisits = fAudits.filter(a => a.action_type === 'VIEW' || a.table_name === 'page_visit');
+      const fMutations = fAudits.filter(a => a.action_type !== 'VIEW' && a.table_name !== 'page_visit');
       const todayStr = getMobileIsoDateOffset(0);
       const todayCount =
         fAudits.filter(a => String(a.created_at || '').startsWith(todayStr)).length +
         fLogins.filter(l => String(l.created_at || '').startsWith(todayStr)).length;
       const failedCount = fLogins.filter(l => l.status === 'failed').length;
-      const exportCount = fAudits.filter(a => a.action_type === 'EXPORT' || a.action_type === 'PRINT').length;
+      const visitCount = fVisits.length;
 
       // Unified stream
       const unified = [
@@ -71881,6 +71988,7 @@ function toggleSubTab(tabIndex) {
             lastIp: '—',
             lastDevice: '—',
             logins: 0,
+            visits: 0,
             actions: 0,
             failed: 0
           });
@@ -71890,7 +71998,8 @@ function toggleSubTab(tabIndex) {
       fAudits.forEach(a => {
         if (isMobileSystemSyncLog(a)) return;
         const u = getU(a.user_email, a.user_name);
-        u.actions++;
+        if (a.action_type === 'VIEW' || a.table_name === 'page_visit') u.visits++;
+        else u.actions++;
         if (!u.lastSeen || (a.created_at || '') > u.lastSeen) {
           u.lastSeen = a.created_at || '';
           if (a.ip_address) u.lastIp = a.ip_address;
@@ -71921,10 +72030,11 @@ function toggleSubTab(tabIndex) {
                   <div class="font-bold text-[13.5px] text-slate-900">${escapeMobileHtml(u.name)}</div>
                   <span class="text-[10.5px] font-semibold text-slate-400">${escapeMobileHtml(formatMobileDateTimeTr(u.lastSeen))}</span>
                 </div>
-                <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-xl p-2 text-[11px]">
-                  <div><span class="block text-slate-400 text-[10px]">Oturum</span><span class="font-extrabold text-emerald-700">${u.logins}</span></div>
-                  <div><span class="block text-slate-400 text-[10px]">İşlem</span><span class="font-extrabold text-blue-700">${u.actions}</span></div>
-                  <div><span class="block text-slate-400 text-[10px]">Hatalı Giriş</span><span class="font-extrabold ${u.failed > 0 ? 'text-rose-600' : 'text-slate-500'}">${u.failed}</span></div>
+                <div class="grid grid-cols-4 gap-1.5 text-center bg-slate-50 rounded-xl p-2 text-[11px]">
+                  <div><span class="block text-slate-400 text-[9.5px]">Oturum</span><span class="font-extrabold text-emerald-700">${u.logins}</span></div>
+                  <div><span class="block text-slate-400 text-[9.5px]">Gezinme</span><span class="font-extrabold text-teal-700">${u.visits}</span></div>
+                  <div><span class="block text-slate-400 text-[9.5px]">İşlem</span><span class="font-extrabold text-blue-700">${u.actions}</span></div>
+                  <div><span class="block text-slate-400 text-[9.5px]">Hatalı</span><span class="font-extrabold ${u.failed > 0 ? 'text-rose-600' : 'text-slate-500'}">${u.failed}</span></div>
                 </div>
                 <div class="flex items-center justify-between text-[10.5px] text-slate-500">
                   <span class="font-mono">${escapeMobileHtml(u.lastIp)}</span>
@@ -71934,8 +72044,10 @@ function toggleSubTab(tabIndex) {
             `).join('');
       } else {
         const rowsToShow =
-          mobileAuditState.activeTab === 'audit'
-            ? fAudits.map(a => ({ kind: 'audit', item: a }))
+          mobileAuditState.activeTab === 'visits'
+            ? fVisits.map(a => ({ kind: 'audit', item: a }))
+            : mobileAuditState.activeTab === 'audit'
+            ? fMutations.map(a => ({ kind: 'audit', item: a }))
             : mobileAuditState.activeTab === 'login'
             ? fLogins.map(l => ({ kind: 'login', item: l }))
             : unified;
@@ -72014,8 +72126,8 @@ function toggleSubTab(tabIndex) {
             <span class="text-[15px] font-black text-sky-700">${todayCount}</span>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-slate-200/70 text-center">
-            <span class="block text-[9.5px] font-bold text-slate-400 uppercase">Çıktı/PDF</span>
-            <span class="text-[15px] font-black text-violet-700">${exportCount}</span>
+            <span class="block text-[9.5px] font-bold text-slate-400 uppercase">Gezinme</span>
+            <span class="text-[15px] font-black text-teal-700">${visitCount}</span>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-slate-200/70 text-center">
             <span class="block text-[9.5px] font-bold text-slate-400 uppercase">Hatalı</span>
@@ -72027,7 +72139,8 @@ function toggleSubTab(tabIndex) {
         <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           ${[
             { id: 'unified', label: 'Birleşik (' + unified.length + ')' },
-            { id: 'audit', label: 'İşlemler (' + fAudits.length + ')' },
+            { id: 'visits', label: 'Gezinme (' + fVisits.length + ')' },
+            { id: 'audit', label: 'İşlemler (' + fMutations.length + ')' },
             { id: 'login', label: 'Oturum & IP (' + fLogins.length + ')' },
             { id: 'users', label: 'Personel (' + perUserRows.length + ')' }
           ].map(t => `

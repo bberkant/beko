@@ -78,6 +78,7 @@ export const AUDIT_TABLE_LABELS: Record<string, string> = {
   whatsapp_incoming_media: 'WhatsApp Belgeleri',
   export_document: 'Dışa Aktarma / İndirme',
   print_document: 'Yazdırma İşlemi',
+  page_visit: 'Sayfa / Modül Gezinmesi',
   system_backup: 'Sistem Yedeği',
 };
 
@@ -162,6 +163,9 @@ export const AUDIT_FIELD_LABELS: Record<string, string> = {
   username: 'Kullanıcı Adı',
   file_name: 'Dosya Adı',
   module_name: 'Modül / Sayfa',
+  page_path: 'Sayfa Adresi (URL)',
+  previous_page: 'Önceki Sayfa',
+  screen_id: 'Ekran Kodu',
   export_format: 'Dosya Formatı',
   front_rows: 'Ön Yüz Satırları',
   back_rows: 'Arka Sayfa Verileri',
@@ -195,6 +199,8 @@ let hooksInstalled = false;
 let lastPrintAuditTs = 0;
 let lastExportSignature = '';
 let lastExportTs = 0;
+let lastVisitedWebPath = '';
+let lastVisitedWebTs = 0;
 
 export interface ActiveAuditUser {
   id: string | null;
@@ -342,45 +348,85 @@ export function resolveModuleLabelFromPathname(pathname?: string): string {
   const p = (pathname || (typeof window !== 'undefined' ? window.location.pathname : '') || '').toLowerCase();
   if (p.startsWith('/ana-kasa/giris-cikis')) return 'Ana Kasa — Giriş Çıkış';
   if (p.startsWith('/ana-kasa/gunluk-hesap')) return 'Ana Kasa — Günlük Hesap';
+  if (p.startsWith('/ana-kasa/pos-cihazlari') || p.startsWith('/pos-cihazlari')) return 'Ana Kasa — POS Cihazları';
   if (p.startsWith('/ana-kasa/rapor') || p === '/ana-kasa') return 'Ana Kasa Günlük Rapor';
-  if (p.startsWith('/pos-cihazlari')) return 'POS Cihazları';
   if (p.startsWith('/pos')) return 'Günlük POS Takip';
   if (p.startsWith('/cekler/musteri')) return 'Müşteri Çekleri';
+  if (p.startsWith('/cekler/takas')) return 'Takas Çekleri';
   if (p.startsWith('/cekler')) return 'Çek & Senet İşlemleri';
   if (p.startsWith('/finans/cekten-hesabi')) return 'Çekten & Takas Hesabı';
+  if (p.startsWith('/finans/kredi-kartlari/ekstreler')) return 'Kredi Kartı Ekstreleri';
+  if (p.startsWith('/finans/kredi-kartlari/yeni')) return 'Yeni Kredi Kartı Ekleme';
+  if (/^\/finans\/kredi-kartlari\/[^/]+\/ekstreler/.test(p)) return 'Kredi Kartı Ekstre Detayı';
+  if (/^\/finans\/kredi-kartlari\/[^/]+\/duzenle/.test(p)) return 'Kredi Kartı Düzenleme';
+  if (/^\/finans\/kredi-kartlari\/[^/]+/.test(p)) return 'Kredi Kartı Detayı';
   if (p.startsWith('/finans/kredi-kartlari')) return 'Kredi Kartları';
   if (p.startsWith('/finans/ekstreler')) return 'Kredi Kartı Ekstreleri';
-  if (p.startsWith('/finans/banka')) return 'Banka Hesap Hareketleri';
+  if (p.startsWith('/finans/banka-hesap-hareketleri')) return 'Banka Hesap Hareketleri';
+  if (p.startsWith('/finans/banka-hesaplari')) return 'Banka Hesapları';
+  if (/^\/finans\/faturalar\/[^/]+/.test(p)) return 'Kurum Faturası Detayı';
   if (p.startsWith('/finans/faturalar')) return 'Kurum Faturaları';
   if (p.startsWith('/finans/cek-vade')) return 'Çek Vade Hesaplama';
+  if (p.startsWith('/finans/pos-fark')) return 'POS Fark Hesaplama';
   if (p.startsWith('/finans/findeks')) return 'Findeks Risk & Çek';
   if (p.startsWith('/e-fatura/etik')) return 'Etik E-Fatura';
   if (p.startsWith('/e-fatura/marif')) return 'Marif E-Fatura';
   if (p.startsWith('/muhasebe/cariler')) return 'Muhasebe Cari Hesaplar';
-  if (p.startsWith('/muhasebe/acik-mal')) return 'Açık Mal Ödemeleri';
+  if (p.startsWith('/muhasebe/stoklar')) return 'Muhasebe Stoklar';
+  if (p.startsWith('/muhasebe/vega-son-islemler')) return 'Vega Son İşlemler';
+  if (p.startsWith('/muhasebe/acik-mal') || p.startsWith('/kesim-listesi/acik-mal')) return 'Açık Mal Ödemeleri';
   if (p.startsWith('/muhasebe/personel')) return 'Personel Muhasebesi';
   if (p.startsWith('/muhasebe')) return 'Muhasebe';
-  if (p.startsWith('/arac-yonetimi/yakit')) return 'Yakıt Takibi';
-  if (p.startsWith('/arac-yonetimi/sanayi')) return 'Sanayi Giderleri';
-  if (p.startsWith('/arac-yonetimi/trafik-cezalari')) return 'Trafik Cezaları';
-  if (p.startsWith('/arac-yonetimi/hgs')) return 'HGS Geçişleri';
-  if (p.startsWith('/arac-yonetimi/soforler')) return 'Şoför Yönetimi';
+  if (p.startsWith('/arac-yonetimi/yakit')) return 'Araç — Yakıt Takibi';
+  if (p.startsWith('/arac-yonetimi/sanayi')) return 'Araç — Sanayi Giderleri';
+  if (p.startsWith('/arac-yonetimi/trafik-cezalari')) return 'Araç — Trafik Cezaları';
+  if (p.startsWith('/arac-yonetimi/hgs')) return 'Araç — HGS & Cezalar';
+  if (p.startsWith('/arac-yonetimi/soforler')) return 'Araç — Şoför Yönetimi';
+  if (p.startsWith('/arac-yonetimi/guncel-fiyat') || p.startsWith('/arac-yonetimi/arac-listesi')) return 'Araç — Güncel Fiyat Listesi';
+  if (p.startsWith('/arac-yonetimi/yeni')) return 'Yeni Araç Ekleme';
+  if (/^\/arac-yonetimi\/[^/]+/.test(p)) return 'Araç Detayı';
   if (p.startsWith('/arac-yonetimi')) return 'Araç Yönetimi';
+  if (p.startsWith('/kesim-listesi/cari')) return 'Kesim Listesi — Cari Döküm';
   if (p.startsWith('/kesim-listesi')) return 'Kesim Listesi';
+  if (p.startsWith('/ihaleler/dogrudan-temin')) return 'İhaleler — Doğrudan Temin';
+  if (p.startsWith('/ihaleler/mektup-listesi')) return 'İhaleler — Teminat Mektupları';
   if (p.startsWith('/ihaleler')) return 'İhaleler';
+  if (p.startsWith('/subeler/')) {
+    const branchKey = p.split('/')[2] || '';
+    const branchNames: Record<string, string> = {
+      merkez: 'Merkez Şube',
+      merzifon: 'Merzifon Şube',
+      ilkadim: 'İlkadım Şube',
+      atakum: 'Atakum Şube',
+      sucukhane: 'Sucukhane Şube',
+      depo: 'Depo Şube',
+    };
+    return `Şubelerimiz — ${branchNames[branchKey] || branchKey.toUpperCase()}`;
+  }
   if (p.startsWith('/subeler')) return 'Şubelerimiz';
   if (p.startsWith('/gayrimenkul')) return 'Gayrimenkul Listesi';
-  if (p.startsWith('/dis-muhasebe')) return 'Dış Muhasebe';
-  if (p.startsWith('/hukuk')) return 'Hukuk Departmanı';
+  if (p.startsWith('/dis-muhasebe/beyannameler')) return 'Dış Muhasebe — Beyannameler';
+  if (p.startsWith('/dis-muhasebe/mutabakatlar')) return 'Dış Muhasebe — Mutabakatlar';
+  if (p.startsWith('/dis-muhasebe/mizan')) return 'Dış Muhasebe — Mizan';
+  if (p.startsWith('/dis-muhasebe')) return 'Dış Muhasebe — Veri Gönderimi';
+  if (p.startsWith('/hukuk/takvim')) return 'Hukuk — Duruşma Takvimi';
+  if (p.startsWith('/hukuk/uyap')) return 'Hukuk — UYAP Senkron';
+  if (p.startsWith('/hukuk/avukatlar')) return 'Hukuk — Avukatlar';
+  if (p.startsWith('/hukuk')) return 'Hukuk — Dava Dosyaları';
   if (p.startsWith('/raporlama')) return 'Raporlama';
   if (p.startsWith('/ay-sonu')) return 'Ay Sonu';
   if (p.startsWith('/takvim')) return 'Takvim';
+  if (p.startsWith('/ai-asistan')) return 'AI Asistan';
+  if (p.startsWith('/bildirimler')) return 'Bildirimler';
+  if (p.startsWith('/whatsapp')) return 'WhatsApp Operasyon';
   if (p.startsWith('/belgeler') || p.startsWith('/evraklar')) return 'Evraklar';
-  if (p.startsWith('/kullanicilar')) return 'Kullanıcı Yönetimi';
+  if (p.startsWith('/kullanicilar') || p.startsWith('/ayarlar/kullanicilar')) return 'Kullanıcı Yönetimi';
   if (p.startsWith('/aktivite-gunlugu')) return 'Aktivite Günlüğü';
-  if (p.startsWith('/ayarlar')) return 'Ayarlar & Yedekleme';
-  if (p.startsWith('/dashboard') || p === '/') return 'Dashboard';
-  return 'Web Portalı';
+  if (p.startsWith('/sifre-degistir')) return 'Şifre Değiştirme';
+  if (p.startsWith('/ayarlar/yedekler')) return 'Ayarlar — Sistem Yedekleri';
+  if (p.startsWith('/ayarlar')) return 'Ayarlar';
+  if (p.startsWith('/dashboard') || p === '/') return 'Dashboard (Ana Sayfa)';
+  return `Web Sayfası (${p})`;
 }
 
 export function formatMoneyTry(val: any): string {
@@ -492,6 +538,12 @@ export function buildAuditSummary(
       : actionType === 'PRINT'
       ? 'yazdırıldı'
       : 'güncellendi';
+
+  if (tableName === 'page_visit') {
+    const mod = ref.module_name || 'Sayfa';
+    const prev = ref.previous_page ? `${ref.previous_page} → ` : '';
+    return `${prev}${mod} sayfasını görüntüledi`;
+  }
 
   if (tableName === 'export_document') {
     const file = ref.file_name || ref.title || 'Dosya';
@@ -651,7 +703,7 @@ export function inferLogPlatform(log: {
  * Directly posts an audit log entry to the MySQL backend without re-triggering DarsQueryBuilder.
  */
 export async function recordAuditEvent(params: {
-  action_type: 'INSERT' | 'UPDATE' | 'DELETE' | 'EXPORT' | 'PRINT';
+  action_type: 'INSERT' | 'UPDATE' | 'DELETE' | 'EXPORT' | 'PRINT' | 'VIEW';
   table_name: string;
   record_id?: string | null;
   old_data?: Record<string, any> | null;
@@ -727,6 +779,55 @@ export async function recordAuditEvent(params: {
   } catch (err) {
     console.warn('[DARS Audit] Log yazılamadı:', err);
   }
+}
+
+export function recordPageVisitAudit(
+  pathname: string,
+  explicitUser?: { id?: string | null; email?: string | null; name?: string | null; organizationId?: string | null } | null
+): void {
+  if (!pathname) return;
+  const cleanPath = pathname.trim();
+  const lower = cleanPath.toLowerCase();
+
+  // Skip login route, redirect-only parent prefixes, and self-inspection of /aktivite-gunlugu
+  if (
+    lower === '/login' ||
+    lower === '/finans' ||
+    lower === '/dis-muhasebe' ||
+    lower === '/hukuk' ||
+    lower === '/ana-kasa' ||
+    lower.startsWith('/aktivite-gunlugu')
+  ) {
+    return;
+  }
+
+  const normalizedPath = lower === '/' ? '/dashboard' : cleanPath;
+  const now = Date.now();
+  if (normalizedPath === lastVisitedWebPath && now - lastVisitedWebTs < 15000) {
+    return;
+  }
+
+  const prevLabel = lastVisitedWebPath ? resolveModuleLabelFromPathname(lastVisitedWebPath) : null;
+  const moduleName = resolveModuleLabelFromPathname(normalizedPath);
+  lastVisitedWebPath = normalizedPath;
+  lastVisitedWebTs = now;
+
+  void recordAuditEvent({
+    action_type: 'VIEW',
+    table_name: 'page_visit',
+    record_id: normalizedPath,
+    new_data: {
+      module_name: moduleName,
+      page_path: normalizedPath,
+      ...(prevLabel && prevLabel !== moduleName ? { previous_page: prevLabel } : {}),
+    },
+    summary:
+      prevLabel && prevLabel !== moduleName
+        ? `${prevLabel} → ${moduleName} sayfasına geçiş yaptı`
+        : `${moduleName} sayfasını görüntüledi`,
+    platform: 'web',
+    explicit_user: explicitUser || undefined,
+  });
 }
 
 export function recordExportAudit(fileName: string, format?: string, customModule?: string): void {

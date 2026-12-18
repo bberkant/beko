@@ -621,6 +621,7 @@ export function DashboardPage() {
       DELETE: { label: 'Silindi', color: 'text-red-700 bg-red-50 border-red-200' },
       EXPORT: { label: 'İndirme', color: 'text-violet-700 bg-violet-50 border-violet-200' },
       PRINT: { label: 'Yazdırma', color: 'text-amber-700 bg-amber-50 border-amber-200' },
+      VIEW: { label: 'Gezinme', color: 'text-teal-700 bg-teal-50 border-teal-200' },
     };
 
     const tableLabel = getAuditTableLabel(log.table_name);

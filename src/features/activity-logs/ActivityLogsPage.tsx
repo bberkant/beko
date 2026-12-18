@@ -29,6 +29,7 @@ import {
   Clock,
   Filter,
   Bot,
+  Compass,
 } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Modal } from '../../components/ui/Modal';
@@ -80,7 +81,7 @@ interface LoginLog {
 }
 
 type PlatformScope = 'web' | 'mobile' | 'all';
-type MainTab = 'unified' | 'audit_logs' | 'login_logs' | 'user_summary';
+type MainTab = 'unified' | 'page_visits' | 'audit_logs' | 'login_logs' | 'user_summary';
 
 const ACTION_META: Record<
   string,
@@ -110,6 +111,11 @@ const ACTION_META: Record<
     label: 'Yazdırma',
     cls: 'bg-amber-50 text-amber-700 border-amber-200',
     icon: Printer,
+  },
+  VIEW: {
+    label: 'Sayfa Gezinmesi',
+    cls: 'bg-teal-50 text-teal-700 border-teal-200',
+    icon: Compass,
   },
 };
 
@@ -392,6 +398,17 @@ export function ActivityLogsPage() {
     searchQuery,
   ]);
 
+  // Filtered Data/Export/Print Logs vs Page Visit Logs
+  const dataMutationAuditLogs = useMemo(
+    () => filteredAuditLogs.filter((l) => l.action_type !== 'VIEW' && l.table_name !== 'page_visit'),
+    [filteredAuditLogs]
+  );
+
+  const pageVisitLogs = useMemo(
+    () => filteredAuditLogs.filter((l) => l.action_type === 'VIEW' || l.table_name === 'page_visit'),
+    [filteredAuditLogs]
+  );
+
   // Unified Timeline Stream
   const unifiedStream = useMemo(() => {
     type UnifiedItem =
@@ -440,6 +457,7 @@ export function ActivityLogsPage() {
         lastIp: string;
         lastDevice: string;
         lastPlatform: 'web' | 'mobile' | 'system';
+        pageVisits: number;
         dataChanges: number;
         exportsAndPrints: number;
         logins: number;
@@ -460,6 +478,7 @@ export function ActivityLogsPage() {
           lastIp: '—',
           lastDevice: '—',
           lastPlatform: 'web',
+          pageVisits: 0,
           dataChanges: 0,
           exportsAndPrints: 0,
           logins: 0,
@@ -475,7 +494,8 @@ export function ActivityLogsPage() {
       if (isSystemSyncLog(a)) continue;
       const row = ensure(a.user_email, a.user_name);
       const plat = inferLogPlatform(a);
-      if (a.action_type === 'EXPORT' || a.action_type === 'PRINT') row.exportsAndPrints++;
+      if (a.action_type === 'VIEW' || a.table_name === 'page_visit') row.pageVisits++;
+      else if (a.action_type === 'EXPORT' || a.action_type === 'PRINT') row.exportsAndPrints++;
       else row.dataChanges++;
       if (plat === 'mobile') row.mobileTotal++;
       else row.webTotal++;
@@ -883,6 +903,22 @@ export function ActivityLogsPage() {
 
         <button
           type="button"
+          onClick={() => setActiveTab('page_visits')}
+          className={`flex items-center gap-2 border-b-2 px-4 py-3 text-xs sm:text-sm font-bold transition-colors ${
+            activeTab === 'page_visits'
+              ? 'border-teal-600 text-teal-700'
+              : 'border-transparent text-gray-500 hover:text-gray-800'
+          }`}
+        >
+          <Compass size={16} />
+          <span>Sayfa Gezinmeleri</span>
+          <span className="rounded-full bg-teal-50 px-2 py-0.5 text-xs font-bold text-teal-700">
+            {pageVisitLogs.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setActiveTab('audit_logs')}
           className={`flex items-center gap-2 border-b-2 px-4 py-3 text-xs sm:text-sm font-bold transition-colors ${
             activeTab === 'audit_logs'
@@ -893,7 +929,7 @@ export function ActivityLogsPage() {
           <History size={16} />
           <span>Veri & Dışa Aktarma Logları</span>
           <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-bold text-gray-700">
-            {filteredAuditLogs.length}
+            {dataMutationAuditLogs.length}
           </span>
         </button>
 
@@ -1001,6 +1037,7 @@ export function ActivityLogsPage() {
                 className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-xs sm:text-sm font-medium text-gray-700 focus:border-brand-500 focus:outline-none"
               >
                 <option value="all">Tüm İşlem Türleri</option>
+                <option value="VIEW">Sayfa / Modül Gezinmesi</option>
                 <option value="INSERT">Yeni Kayıt Ekleme</option>
                 <option value="UPDATE">Kayıt Güncelleme</option>
                 <option value="DELETE">Kayıt Silme</option>
@@ -1248,6 +1285,103 @@ export function ActivityLogsPage() {
         </div>
       )}
 
+      {/* TAB 1.5: PAGE VISITS */}
+      {activeTab === 'page_visits' && (
+        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs">
+          <div className="overflow-x-auto min-h-[380px]">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead className="bg-gray-50 text-[11px] uppercase tracking-wider text-gray-500 border-b border-gray-200">
+                <tr>
+                  <th className="px-3.5 py-3 font-bold w-[160px]">Ziyaret Zamanı</th>
+                  <th className="px-3 py-3 font-bold w-[85px] text-center">Platform</th>
+                  <th className="px-3.5 py-3 font-bold w-[155px]">Kullanıcı</th>
+                  <th className="px-3.5 py-3 font-bold w-[220px]">Açılan Sayfa / Modül</th>
+                  <th className="px-3.5 py-3 font-bold">Gezinme Akışı (Önceki → Yeni)</th>
+                  <th className="px-3 py-3 font-bold w-[165px]">IP & Cihaz</th>
+                  <th className="px-3 py-3 font-bold w-[85px] text-center">İşlem</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {loading ? (
+                  <tr>
+                    <td colSpan={7} className="py-16 text-center text-gray-400">
+                      <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-brand-500" />
+                      Sayfa gezinme kayıtları yükleniyor...
+                    </td>
+                  </tr>
+                ) : pageVisitLogs.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-16 text-center text-gray-400">
+                      Seçili platform ve filtrede henüz sayfa gezinme kaydı bulunamadı.
+                    </td>
+                  </tr>
+                ) : (
+                  pageVisitLogs.map((log) => {
+                    const plat = inferLogPlatform(log);
+                    const modName = log.new_data?.module_name || getAuditTableLabel(log.table_name);
+                    const pathInfo = log.new_data?.page_path || log.new_data?.screen_id || log.record_id || '';
+                    const summary = buildAuditSummary(log.table_name, log.action_type, log.old_data, log.new_data, log.summary);
+                    return (
+                      <tr key={log.id} className="hover:bg-gray-50/70 transition-colors">
+                        <td className="px-3.5 py-3 font-medium text-gray-600 whitespace-nowrap">
+                          {formatDateTimeTr(log.created_at)}
+                        </td>
+                        <td className="px-3 py-3 text-center">
+                          {plat === 'mobile' ? (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-[10.5px] font-bold text-indigo-700 border border-indigo-200">
+                              <Smartphone size={11} /> Mobil
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2 py-0.5 text-[10.5px] font-bold text-sky-800 border border-sky-200">
+                              <Laptop size={11} /> Web
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-3.5 py-3 font-bold text-gray-900">
+                          {cleanUserDisplay(log.user_name, log.user_email)}
+                        </td>
+                        <td className="px-3.5 py-3">
+                          <div className="inline-flex items-center gap-1.5 font-bold text-teal-800 bg-teal-50 border border-teal-200 rounded-md px-2 py-0.5">
+                            <Compass size={12} />
+                            <span>{modName}</span>
+                          </div>
+                          {pathInfo && <div className="font-mono text-[10.5px] text-gray-400 mt-0.5">{pathInfo}</div>}
+                        </td>
+                        <td className="px-3.5 py-3 text-gray-800 font-medium">{summary}</td>
+                        <td className="px-3 py-3 text-[11px] text-gray-500">
+                          <div className="font-mono text-gray-700">{log.ip_address || '—'}</div>
+                          {log.device_info && <div className="truncate max-w-[155px]">{log.device_info}</div>}
+                        </td>
+                        <td className="px-3 py-3 text-center">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedAuditLog(log)}
+                              className="rounded p-1.5 text-gray-500 hover:bg-brand-50 hover:text-brand-700"
+                              title="Detay"
+                            >
+                              <Eye size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteSingleAudit(log.id)}
+                              className="rounded p-1.5 text-gray-400 hover:bg-rose-50 hover:text-rose-600"
+                              title="Sil"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {/* TAB 2: AUDIT LOGS */}
       {activeTab === 'audit_logs' && (
         <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs">
@@ -1273,14 +1407,14 @@ export function ActivityLogsPage() {
                       Veri değişiklik kayıtları yükleniyor...
                     </td>
                   </tr>
-                ) : filteredAuditLogs.length === 0 ? (
+                ) : dataMutationAuditLogs.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="py-16 text-center text-gray-400">
                       Filtrelere uygun veri değişikliği veya dışa aktarma kaydı bulunamadı.
                     </td>
                   </tr>
                 ) : (
-                  filteredAuditLogs.map((log) => {
+                  dataMutationAuditLogs.map((log) => {
                     const meta = ACTION_META[log.action_type] || {
                       label: log.action_type,
                       cls: 'bg-gray-100 text-gray-700 border-gray-200',
@@ -1486,6 +1620,7 @@ export function ActivityLogsPage() {
                   <th className="px-4 py-3 font-bold">Son Görülme</th>
                   <th className="px-4 py-3 font-bold">Son IP & Cihaz</th>
                   <th className="px-3 py-3 font-bold text-center">Giriş / Oturum</th>
+                  <th className="px-3 py-3 font-bold text-center">Gezilen Sayfa</th>
                   <th className="px-3 py-3 font-bold text-center">Veri İşlemi</th>
                   <th className="px-3 py-3 font-bold text-center">İndirme / Çıktı</th>
                   <th className="px-3 py-3 font-bold text-center">Hatalı Şifre</th>
@@ -1496,7 +1631,7 @@ export function ActivityLogsPage() {
               <tbody className="divide-y divide-gray-100">
                 {userSummaryRows.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="py-12 text-center text-gray-400">
+                    <td colSpan={10} className="py-12 text-center text-gray-400">
                       Kullanıcı özeti bulunamadı.
                     </td>
                   </tr>
@@ -1515,6 +1650,7 @@ export function ActivityLogsPage() {
                         <div className="text-gray-500 truncate max-w-[190px]">{u.lastDevice}</div>
                       </td>
                       <td className="px-3 py-3 text-center font-bold text-emerald-700">{u.logins}</td>
+                      <td className="px-3 py-3 text-center font-bold text-teal-700">{u.pageVisits}</td>
                       <td className="px-3 py-3 text-center font-bold text-blue-700">{u.dataChanges}</td>
                       <td className="px-3 py-3 text-center font-bold text-violet-700">{u.exportsAndPrints}</td>
                       <td className="px-3 py-3 text-center">

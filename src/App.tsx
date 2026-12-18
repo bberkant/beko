@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth, isSuleymanOrMustafaDemir, isStrictAdminOrBerkant, isStrictAdminOnly } from './lib/auth';
-import { installGlobalWebAuditHooks } from './lib/auditLogger';
+import { installGlobalWebAuditHooks, recordPageVisitAudit } from './lib/auditLogger';
 import { ToastProvider } from './lib/toast';
 import { StoreProvider } from './features/credit-cards/data/store';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
@@ -108,6 +108,23 @@ function AdminOrBerkantRoute() {
   return <Outlet />;
 }
 
+function PageNavigationAuditTracker() {
+  const location = useLocation();
+  const { user, loading } = useAuth();
+
+  useEffect(() => {
+    if (loading || !user?.email) return;
+    recordPageVisitAudit(location.pathname, {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      organizationId: user.organizationId,
+    });
+  }, [location.pathname, user?.id, user?.email, user?.name, user?.organizationId, loading]);
+
+  return null;
+}
+
 export default function App() {
   useEffect(() => {
     installGlobalWebAuditHooks();
@@ -116,6 +133,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <PageNavigationAuditTracker />
         <ToastProvider>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
