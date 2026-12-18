@@ -78,6 +78,8 @@ const moduleLabels: Record<string, string> = {
   tenders: 'İhale Evrakları',
   real_estates: 'Tapular & Gayrimenkuller',
   main_cashbox: 'Kasa Belgeleri',
+  branch_invoices: 'Şube Faturaları',
+  company_bills: 'Kurumsal Faturalar',
   kart_ekstreleri: 'Kart Ekstreleri',
 };
 
@@ -89,6 +91,8 @@ const moduleIcons: Record<string, any> = {
   tenders: FileText,
   real_estates: FileSpreadsheet,
   main_cashbox: HardDrive,
+  branch_invoices: Building2,
+  company_bills: FileText,
   kart_ekstreleri: CreditCard,
 };
 

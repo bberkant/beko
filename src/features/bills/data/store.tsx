@@ -528,6 +528,8 @@ export const BillsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     billStatus: db.bill_status || 'odenecek',
     lastPaidAt: db.last_paid_at || undefined,
     notes: db.notes || '',
+    filePath: db.file_path || null,
+    fileName: db.file_name || null,
     createdAt: db.created_at,
     updatedAt: db.updated_at
   });
@@ -545,6 +547,8 @@ export const BillsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     paidAt: db.paid_at || undefined,
     paymentMethod: db.payment_method || '',
     notes: db.notes || '',
+    filePath: db.file_path || null,
+    fileName: db.file_name || null,
     createdAt: db.created_at,
     updatedAt: db.updated_at
   });
@@ -660,6 +664,8 @@ export const BillsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (input.dueDate !== undefined) dbPayload.due_date = input.dueDate || null;
       if (input.billStatus !== undefined) dbPayload.bill_status = input.billStatus;
       if (input.notes !== undefined) dbPayload.notes = input.notes;
+      if (input.filePath !== undefined) dbPayload.file_path = input.filePath;
+      if (input.fileName !== undefined) dbPayload.file_name = input.fileName;
 
       await darsApiCall('update_bill', { id, ...dbPayload });
       notify('Fatura bilgisi güncellendi.', 'success');
@@ -804,6 +810,8 @@ export const BillsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (input.paidAt !== undefined) dbPayload.paid_at = input.paidAt || null;
       if (input.paymentMethod !== undefined) dbPayload.payment_method = input.paymentMethod;
       if (input.notes !== undefined) dbPayload.notes = input.notes;
+      if (input.filePath !== undefined) dbPayload.file_path = input.filePath;
+      if (input.fileName !== undefined) dbPayload.file_name = input.fileName;
 
       await darsApiCall('update_invoice', { id, ...dbPayload });
       notify('Fatura hareketi güncellendi.', 'success');

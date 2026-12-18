@@ -1013,7 +1013,7 @@ if ($action === 'update_bill') {
 
     $fields = [];
     $params = [':id' => $id];
-    $allowed = ['name', 'subscriber_no', 'category', 'company', 'auto_payment', 'auto_payment_bank', 'current_amount', 'due_date', 'bill_status', 'last_paid_at', 'notes'];
+    $allowed = ['name', 'subscriber_no', 'category', 'company', 'auto_payment', 'auto_payment_bank', 'current_amount', 'due_date', 'bill_status', 'last_paid_at', 'notes', 'file_path', 'file_name'];
     foreach ($allowed as $f) {
         if (array_key_exists($f, $input)) {
             $fields[] = "`{$f}` = :{$f}";
@@ -1100,7 +1100,7 @@ if ($action === 'update_invoice') {
 
     $fields = [];
     $params = [':id' => $id];
-    $allowed = ['period', 'invoice_no', 'invoice_date', 'due_date', 'amount', 'paid_amount', 'status', 'paid_at', 'payment_method', 'notes'];
+    $allowed = ['period', 'invoice_no', 'invoice_date', 'due_date', 'amount', 'paid_amount', 'status', 'paid_at', 'payment_method', 'notes', 'file_path', 'file_name'];
     foreach ($allowed as $f) {
         if (array_key_exists($f, $input)) {
             $fields[] = "`{$f}` = :{$f}";

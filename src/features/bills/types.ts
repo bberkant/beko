@@ -16,6 +16,8 @@ export interface CompanyBill {
   billStatus: BillStatus;
   lastPaidAt?: string;
   notes?: string;
+  filePath?: string | null;
+  fileName?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -33,6 +35,8 @@ export interface BillInvoice {
   paidAt?: string;
   paymentMethod?: string;
   notes?: string;
+  filePath?: string | null;
+  fileName?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -48,6 +52,8 @@ export interface BillFormInput {
   dueDate: string;
   billStatus: BillStatus;
   notes?: string;
+  filePath?: string | null;
+  fileName?: string | null;
 }
 
 export interface InvoiceFormInput {
@@ -62,4 +68,6 @@ export interface InvoiceFormInput {
   paidAt?: string;
   paymentMethod?: string;
   notes?: string;
+  filePath?: string | null;
+  fileName?: string | null;
 }

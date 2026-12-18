@@ -1,9 +1,11 @@
 import { useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, Download, ChevronDown, Filter, Pencil, Zap, Droplets, Flame, Wifi, RefreshCw } from 'lucide-react';
+import { Plus, Search, Download, ChevronDown, Filter, Pencil, Zap, Droplets, Flame, Wifi, RefreshCw, FileText, Upload, Eye } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { useToast } from '../../../lib/toast';
+import { supabase, normalizeFileName } from '../../../lib/supabase';
+import { useAuth } from '../../../lib/auth';
 import { useBills } from '../data/store';
 import { billCategoryConfig, billStatusLabels, formatTRY, formatDateTR, resolveBillDueDate } from '../data/labels';
 import { BillDueDateCell } from '../components/BillDueDateCell';
@@ -92,6 +94,46 @@ function InlineTextCell({
 export function BillListPage() {
   const navigate = useNavigate();
   const { notify } = useToast();
+  const { user } = useAuth();
+  const [uploadingBillId, setUploadingBillId] = useState<string | null>(null);
+
+  const handleOpenBillDoc = async (filePath: string) => {
+    try {
+      const { data, error } = await supabase.storage.from('operations-documents').createSignedUrl(filePath, 3600);
+      if (error || !data?.signedUrl) throw new Error(error?.message || 'Dosya açılamadı');
+      window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+    } catch (err: any) {
+      notify(err.message || 'Belge görüntülenemedi.', 'error');
+    }
+  };
+
+  const handleUploadBillDoc = async (bill: CompanyBill, file?: File) => {
+    if (!file) return;
+    const orgId = user?.organizationId || '13b8da90-27d1-440d-a8f4-eb50dadd6391';
+    setUploadingBillId(bill.id);
+    try {
+      const norm = normalizeFileName(file.name);
+      const path = `${orgId}/modules/company_bills/${bill.id}-${Date.now()}-${norm}`;
+      const { error: upErr } = await supabase.storage.from('operations-documents').upload(path, file, {
+        contentType: file.type || 'application/octet-stream',
+        upsert: true
+      });
+      if (upErr) throw upErr;
+      await updateBill(bill.id, { filePath: path, fileName: file.name });
+      await supabase.from('module_documents').insert({
+        organization_id: orgId,
+        module: 'company_bills',
+        file_name: file.name,
+        file_path: path,
+        note: `${bill.name} (${bill.subscriberNo || ''}) fatura belgesi`
+      });
+      notify('Fatura PDF/görsel belgesi yüklendi.', 'success');
+    } catch (err: any) {
+      notify(err.message || 'Belge yüklenemedi.', 'error');
+    } finally {
+      setUploadingBillId(null);
+    }
+  };
   const {
     bills,
     loading,
@@ -587,6 +629,7 @@ export function BillListPage() {
                 <th className="table-th text-center font-bold text-red-600 !text-sm">Otomatik Talimat</th>
                 <th className="table-th text-center font-bold text-red-600 !text-sm">Son Ödeme Tarihi</th>
                 <th className="table-th text-right font-bold text-red-600 !text-sm">Fatura Tutarı</th>
+                <th className="table-th text-center font-bold text-red-600 !text-sm">Belge</th>
                 <th className="table-th text-center font-bold text-red-600 !text-sm">Durum & İşlem</th>
                 <th className="table-th w-12 text-center font-bold text-red-600 !text-sm">İşlem</th>
               </tr>
@@ -602,13 +645,14 @@ export function BillListPage() {
                     <td className="table-td text-center"><div className="h-4 w-20 bg-gray-100 rounded mx-auto" /></td>
                     <td className="table-td text-center"><div className="h-4 w-20 bg-gray-100 rounded mx-auto" /></td>
                     <td className="table-td text-right"><div className="h-4 w-20 bg-gray-200 rounded ml-auto" /></td>
+                    <td className="table-td text-center"><div className="h-4 w-12 bg-gray-100 rounded mx-auto" /></td>
                     <td className="table-td text-center"><div className="h-5 w-20 bg-gray-100 rounded-full mx-auto" /></td>
                     <td className="table-td text-center"><div className="h-4 w-4 bg-gray-100 rounded mx-auto" /></td>
                   </tr>
                 ))
               ) : filteredBills.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-gray-400">
+                  <td colSpan={10} className="py-12 text-center text-gray-400">
                     Kayıtlı fatura veya filtreye uyan sonuç bulunamadı.
                   </td>
                 </tr>
@@ -724,6 +768,38 @@ export function BillListPage() {
                         className="text-right"
                         inputClassName="text-right font-bold"
                       />
+
+                      {/* Belge (PDF / Görsel) */}
+                      <td className="table-td text-center !px-2">
+                        <div className="inline-flex items-center justify-center gap-1">
+                          {b.filePath && (
+                            <button
+                              type="button"
+                              onClick={() => void handleOpenBillDoc(b.filePath!)}
+                              className="p-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
+                              title={b.fileName ? `Belgeyi Aç (${b.fileName})` : 'Fatura Belgesini Aç'}
+                            >
+                              <Eye size={14} />
+                            </button>
+                          )}
+                          <label
+                            className={`p-1.5 rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-600 cursor-pointer transition-colors ${uploadingBillId === b.id ? 'opacity-50 pointer-events-none' : ''}`}
+                            title={b.filePath ? 'Yeni PDF / Görsel Yükle (Değiştir)' : 'Fatura PDF / Dekont Görseli Yükle'}
+                          >
+                            {b.filePath ? <FileText size={14} /> : <Upload size={14} />}
+                            <input
+                              hidden
+                              type="file"
+                              accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) void handleUploadBillDoc(b, f);
+                                e.currentTarget.value = '';
+                              }}
+                            />
+                          </label>
+                        </div>
+                      </td>
 
                       {/* Status Button */}
                       <td className="table-td text-center !px-2">

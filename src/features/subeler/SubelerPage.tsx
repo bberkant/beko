@@ -260,20 +260,66 @@ export function SubelerPage() {
   });
   const pdfInputRef = useRef<HTMLInputElement>(null);
 
-  // Load branch invoices from localStorage
+  // Load branch invoices from MySQL module_documents + localStorage (bidirectional Web & Mobile sync)
   useEffect(() => {
     const orgId = user?.organizationId || '13b8da90-27d1-440d-a8f4-eb50dadd6391';
-    const local = localStorage.getItem(`dars_branch_pdf_invoices_${orgId}_${config.key}`);
+    const localKey = `dars_branch_pdf_invoices_${orgId}_${config.key}`;
+    let localList: BranchInvoice[] = [];
+    const local = localStorage.getItem(localKey);
     if (local) {
       try {
-        setBranchInvoices(JSON.parse(local));
+        localList = JSON.parse(local) || [];
       } catch {
-        setBranchInvoices([]);
+        localList = [];
       }
-    } else {
-      setBranchInvoices([]);
     }
-  }, [config.key, user?.organizationId]);
+    setBranchInvoices(localList);
+
+    let active = true;
+    void (async () => {
+      try {
+        const { data, error } = await supabase
+          .from('module_documents')
+          .select('*')
+          .eq('organization_id', orgId)
+          .eq('module', 'branch_invoices')
+          .order('created_at', { ascending: false });
+        if (!active || error || !Array.isArray(data)) return;
+        const dbList: BranchInvoice[] = [];
+        for (const row of data) {
+          let meta: any = {};
+          if (row.note && typeof row.note === 'string' && row.note.trim().startsWith('{')) {
+            try { meta = JSON.parse(row.note); } catch {}
+          }
+          const bKey = meta.branch_key || (String(row.file_path || '').split('/subeler/')[1]?.split('/')[0]) || 'merkez';
+          if (bKey !== config.key) continue;
+          dbList.push({
+            id: row.id,
+            branch_key: bKey,
+            organization_id: orgId,
+            invoice_no: meta.invoice_no || row.file_name,
+            invoice_date: meta.invoice_date || String(row.created_at || '').slice(0, 10),
+            amount: Number(meta.amount) || 0,
+            supplier: meta.supplier || config.name,
+            notes: meta.notes || '',
+            file_name: row.file_name,
+            file_path: row.file_path,
+            file_size: meta.file_size,
+            created_at: row.created_at || new Date().toISOString()
+          });
+        }
+        const byPath = new Map<string, BranchInvoice>();
+        for (const item of dbList) byPath.set(item.file_path, item);
+        for (const item of localList) {
+          if (!byPath.has(item.file_path)) byPath.set(item.file_path, item);
+        }
+        const merged = Array.from(byPath.values()).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+        setBranchInvoices(merged);
+        localStorage.setItem(localKey, JSON.stringify(merged));
+      } catch {}
+    })();
+    return () => { active = false; };
+  }, [config.key, config.name, user?.organizationId]);
 
   // Handle PDF file selection and smart parsing
   const handlePdfFileSelect = async (file: File) => {
@@ -387,8 +433,9 @@ export function SubelerPage() {
       }
 
       const numericAmount = parseFormattedNumber(pdfInvoiceForm.amount);
+      const docId = crypto.randomUUID();
       const newInvoice: BranchInvoice = {
-        id: crypto.randomUUID(),
+        id: docId,
         branch_key: config.key,
         organization_id: orgId,
         invoice_no: pdfInvoiceForm.invoice_no.trim() || selectedPdfFile.name,
@@ -401,6 +448,23 @@ export function SubelerPage() {
         file_size: selectedPdfFile.size,
         created_at: new Date().toISOString()
       };
+
+      await supabase.from('module_documents').insert({
+        id: docId,
+        organization_id: orgId,
+        module: 'branch_invoices',
+        file_name: selectedPdfFile.name,
+        file_path: filePath,
+        note: JSON.stringify({
+          branch_key: config.key,
+          invoice_no: newInvoice.invoice_no,
+          invoice_date: newInvoice.invoice_date,
+          amount: numericAmount,
+          supplier: newInvoice.supplier,
+          notes: newInvoice.notes,
+          file_size: selectedPdfFile.size
+        })
+      });
 
       const updatedList = [newInvoice, ...branchInvoices];
       setBranchInvoices(updatedList);
@@ -447,6 +511,7 @@ export function SubelerPage() {
     const orgId = user?.organizationId || '13b8da90-27d1-440d-a8f4-eb50dadd6391';
     try {
       await supabase.storage.from('operations-documents').remove([item.file_path]);
+      await supabase.from('module_documents').delete().eq('file_path', item.file_path);
       const updatedList = branchInvoices.filter(i => i.id !== item.id);
       setBranchInvoices(updatedList);
       localStorage.setItem(`dars_branch_pdf_invoices_${orgId}_${config.key}`, JSON.stringify(updatedList));
