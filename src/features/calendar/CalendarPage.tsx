@@ -643,14 +643,13 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
     };
   }, [user?.id, user?.email, user?.organizationId, fetchNotes]);
 
-  // Add note from Yapılacaklar & Notlar box (with optional reminder date)
-  const handleAddNote = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Add note from Yapılacaklar & Notlar box (defaults to NO due date so it stays permanently until manually deleted)
+  const submitQuickNote = async (explicitDate?: string | null) => {
     const text = newNote.trim();
     const orgId = user?.organizationId || DEFAULT_ORG_ID;
     if (!text) return;
 
-    const targetDate = noteTargetDate || null;
+    const targetDate = explicitDate !== undefined ? (explicitDate || null) : (noteTargetDate ? noteTargetDate.trim() || null : null);
     const tempId = generateNoteUuid();
     const freshNote: CalendarNote = { 
       id: tempId, 
@@ -678,6 +677,11 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
     } catch (err) {
       console.error(err);
     }
+  };
+
+  const handleAddNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitQuickNote();
   };
 
   // Add note for selected calendar date from bottom detail table
@@ -1023,7 +1027,23 @@ export function CalendarPage({ embedded = false }: { embedded?: boolean }) {
                   className="input !py-1.5 !text-sm flex-1" 
                   placeholder="Yeni not veya görev ekle..." 
                   value={newNote} 
-                  onChange={e => setNewNote(e.target.value)}
+                  onChange={e => {
+                    const val = e.target.value;
+                    setNewNote(val);
+                    if (!val.trim() && !showDatePicker && noteTargetDate) {
+                      setNoteTargetDate('');
+                    }
+                  }}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      // Direkt yeni not kutusuna yazıp Enter'a basıldığında son tarih eklenmez; manuel silinene kadar kalır
+                      void submitQuickNote(null);
+                    } else if (e.key === 'Escape') {
+                      setShowDatePicker(false);
+                      setNoteTargetDate('');
+                    }
+                  }}
                 />
                 <button 
                   type="button" 

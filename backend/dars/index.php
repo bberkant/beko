@@ -97,13 +97,13 @@ function buildDarsWhere($input, &$params) {
             return "`{$c}` IS NOT NULL";
         }
         if ($op === 'eq' || $op === '=') {
-            if ($val === null || strtolower((string)$val) === 'null') return "`{$c}` IS NULL";
-            $params[$p] = $val;
+            if ($val === null || (!is_bool($val) && strtolower((string)$val) === 'null')) return "`{$c}` IS NULL";
+            $params[$p] = is_bool($val) ? ($val ? 1 : 0) : $val;
             return "`{$c}` = {$p}";
         }
         if ($op === 'neq' || $op === '!=' || $op === '<>') {
-            if ($val === null || strtolower((string)$val) === 'null') return "`{$c}` IS NOT NULL";
-            $params[$p] = $val;
+            if ($val === null || (!is_bool($val) && strtolower((string)$val) === 'null')) return "`{$c}` IS NOT NULL";
+            $params[$p] = is_bool($val) ? ($val ? 1 : 0) : $val;
             return "(`{$c}` != {$p} OR `{$c}` IS NULL)";
         }
         if ($op === 'gt' || $op === '>') {
@@ -760,53 +760,76 @@ if ($action === 'rest_insert') {
         exit;
     }
 
-    if (empty($row['id'])) {
-        $row['id'] = gen_uuid();
-    }
-    if (!isset($row['created_at'])) {
-        $row['created_at'] = date('c');
-    }
-    if (!isset($row['updated_at'])) {
-        $row['updated_at'] = date('c');
-    }
+    try {
+        $colsStmt = $pdo->query("DESCRIBE `{$table}`");
+        $existingCols = $colsStmt->fetchAll(PDO::FETCH_COLUMN);
+        $existingColsSet = array_flip($existingCols);
 
-    $cols = array_keys($row);
-    $colNames = implode(', ', array_map(fn($c) => "`{$c}`", $cols));
-    $placeholders = implode(', ', array_map(fn($c) => ":{$c}", $cols));
-
-    $params = [];
-    foreach ($row as $k => $v) {
-        if (is_array($v) || is_object($v)) {
-            $params[":{$k}"] = json_encode($v, JSON_UNESCAPED_UNICODE);
-        } elseif (is_bool($v)) {
-            $params[":{$k}"] = $v ? 1 : 0;
-        } else {
-            $params[":{$k}"] = $v;
+        $filteredRow = [];
+        foreach ($row as $k => $v) {
+            if (isset($existingColsSet[$k])) {
+                $filteredRow[$k] = $v;
+            }
         }
-    }
 
-    $updateParts = [];
-    foreach ($cols as $c) {
-        if ($c !== 'id') {
-            $updateParts[] = "`{$c}` = VALUES(`{$c}`)";
+        if (isset($existingColsSet['id']) && empty($filteredRow['id'])) {
+            $filteredRow['id'] = gen_uuid();
         }
+        if (isset($existingColsSet['created_at']) && !isset($filteredRow['created_at'])) {
+            $filteredRow['created_at'] = date('c');
+        }
+        if (isset($existingColsSet['updated_at']) && !isset($filteredRow['updated_at'])) {
+            $filteredRow['updated_at'] = date('c');
+        }
+
+        if (empty($filteredRow)) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'No matching columns for insert'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $cols = array_keys($filteredRow);
+        $colNames = implode(', ', array_map(fn($c) => "`{$c}`", $cols));
+        $placeholders = implode(', ', array_map(fn($c) => ":{$c}", $cols));
+
+        $params = [];
+        foreach ($filteredRow as $k => $v) {
+            if (is_array($v) || is_object($v)) {
+                $params[":{$k}"] = json_encode($v, JSON_UNESCAPED_UNICODE);
+            } elseif (is_bool($v)) {
+                $params[":{$k}"] = $v ? 1 : 0;
+            } else {
+                $params[":{$k}"] = $v;
+            }
+        }
+
+        $updateParts = [];
+        foreach ($cols as $c) {
+            if ($c !== 'id') {
+                $updateParts[] = "`{$c}` = VALUES(`{$c}`)";
+            }
+        }
+        $onDuplicate = !empty($updateParts) ? " ON DUPLICATE KEY UPDATE " . implode(', ', $updateParts) : "";
+
+        $stmt = $pdo->prepare("INSERT INTO `{$table}` ({$colNames}) VALUES ({$placeholders}) {$onDuplicate}");
+        $stmt->execute($params);
+
+        $created = null;
+        if (!empty($filteredRow['id'])) {
+            try {
+                $fetch = $pdo->prepare("SELECT * FROM `{$table}` WHERE id = ?");
+                $fetch->execute([$filteredRow['id']]);
+                $created = $fetch->fetch();
+            } catch (\Exception $e) {}
+        }
+
+        echo json_encode(['success' => true, 'data' => $created], JSON_UNESCAPED_UNICODE);
+        exit;
+    } catch (Exception $e) {
+        http_response_code(500);
+        echo json_encode(['success' => false, 'error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+        exit;
     }
-    $onDuplicate = !empty($updateParts) ? " ON DUPLICATE KEY UPDATE " . implode(', ', $updateParts) : "";
-
-    $stmt = $pdo->prepare("INSERT INTO `{$table}` ({$colNames}) VALUES ({$placeholders}) {$onDuplicate}");
-    $stmt->execute($params);
-
-    $created = null;
-    if (!empty($row['id'])) {
-        try {
-            $fetch = $pdo->prepare("SELECT * FROM `{$table}` WHERE id = ?");
-            $fetch->execute([$row['id']]);
-            $created = $fetch->fetch();
-        } catch (\Exception $e) {}
-    }
-
-    echo json_encode(['success' => true, 'data' => $created], JSON_UNESCAPED_UNICODE);
-    exit;
 }
 
 if ($action === 'rest_update') {
@@ -819,39 +842,51 @@ if ($action === 'rest_update') {
         exit;
     }
 
-    $fields = [];
-    $updateParams = [];
-    $upIdx = 0;
-    foreach ($data as $k => $v) {
-        $cleanCol = preg_replace('/[^a-zA-Z0-9_]/', '', $k);
-        if ($cleanCol === 'id') continue;
-        $uP = ":up_" . $upIdx++;
-        $fields[] = "`{$cleanCol}` = {$uP}";
-        if (is_array($v) || is_object($v)) {
-            $updateParams[$uP] = json_encode($v, JSON_UNESCAPED_UNICODE);
-        } elseif (is_bool($v)) {
-            $updateParams[$uP] = $v ? 1 : 0;
-        } else {
-            $updateParams[$uP] = $v;
+    try {
+        $colsStmt = $pdo->query("DESCRIBE `{$table}`");
+        $existingCols = $colsStmt->fetchAll(PDO::FETCH_COLUMN);
+        $existingColsSet = array_flip($existingCols);
+
+        $fields = [];
+        $updateParams = [];
+        $upIdx = 0;
+        foreach ($data as $k => $v) {
+            $cleanCol = preg_replace('/[^a-zA-Z0-9_]/', '', $k);
+            if ($cleanCol === 'id' || !isset($existingColsSet[$cleanCol])) continue;
+            $uP = ":up_" . $upIdx++;
+            $fields[] = "`{$cleanCol}` = {$uP}";
+            if (is_array($v) || is_object($v)) {
+                $updateParams[$uP] = json_encode($v, JSON_UNESCAPED_UNICODE);
+            } elseif (is_bool($v)) {
+                $updateParams[$uP] = $v ? 1 : 0;
+            } else {
+                $updateParams[$uP] = $v;
+            }
         }
-    }
 
-    $uPUpdated = ":up_" . $upIdx++;
-    $fields[] = "`updated_at` = {$uPUpdated}";
-    $updateParams[$uPUpdated] = date('c');
+        if (isset($existingColsSet['updated_at']) && !isset($data['updated_at'])) {
+            $uPUpdated = ":up_" . $upIdx++;
+            $fields[] = "`updated_at` = {$uPUpdated}";
+            $updateParams[$uPUpdated] = date('c');
+        }
 
-    $whereParams = [];
-    if (!empty($input['id'])) {
-        $whereClause = "`id` = :w_id";
-        $whereParams[':w_id'] = $input['id'];
-    } else {
-        $whereClause = buildDarsWhere($input, $whereParams);
-    }
+        if (empty($fields)) {
+            echo json_encode(['success' => true, 'data' => null, 'affected_rows' => 0], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
 
-    $allParams = array_merge($updateParams, $whereParams);
-    $sql = "UPDATE `{$table}` SET " . implode(', ', $fields) . " WHERE {$whereClause}";
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute($allParams);
+        $whereParams = [];
+        if (!empty($input['id'])) {
+            $whereClause = "`id` = :w_id";
+            $whereParams[':w_id'] = $input['id'];
+        } else {
+            $whereClause = buildDarsWhere($input, $whereParams);
+        }
+
+        $allParams = array_merge($updateParams, $whereParams);
+        $sql = "UPDATE `{$table}` SET " . implode(', ', $fields) . " WHERE {$whereClause}";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($allParams);
 
     $updatedRow = null;
     try {
@@ -870,8 +905,13 @@ if ($action === 'rest_update') {
         }
     } catch (Exception $e) {}
 
-    echo json_encode(['success' => true, 'data' => $updatedRow, 'affected_rows' => $stmt->rowCount()], JSON_UNESCAPED_UNICODE);
-    exit;
+        echo json_encode(['success' => true, 'data' => $updatedRow, 'affected_rows' => $stmt->rowCount()], JSON_UNESCAPED_UNICODE);
+        exit;
+    } catch (Exception $e) {
+        http_response_code(500);
+        echo json_encode(['success' => false, 'error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
 }
 
 if ($action === 'rest_delete') {

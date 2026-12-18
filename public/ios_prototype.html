@@ -68831,6 +68831,35 @@ function toggleSubTab(tabIndex) {
       } catch (e) {}
     }
 
+    function getMobileDbSyncedNotesSet() {
+      try {
+        const uKey = getMobileNoteUserKey();
+        const raw = localStorage.getItem('dars_calendar_notes_db_synced_' + uKey);
+        if (!raw) return new Set();
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function markMobileNoteDbSynced(noteId) {
+      try {
+        const cleanId = String(noteId || '').replace(/^note-/, '');
+        if (!cleanId) return;
+        const uKey = getMobileNoteUserKey();
+        const set = getMobileDbSyncedNotesSet();
+        if (!set.has(cleanId)) {
+          set.add(cleanId);
+          localStorage.setItem('dars_calendar_notes_db_synced_' + uKey, JSON.stringify(Array.from(set).slice(-500)));
+        }
+      } catch (e) {}
+    }
+
+    function normalizeMobileNoteCompleted(val) {
+      return val === true || val === 1 || val === '1' || String(val || '').toLowerCase() === 'true';
+    }
+
     function normalizeMobileNoteDate(rawDate) {
       if (!rawDate) return null;
       const sliced = String(rawDate).trim().slice(0, 10);
@@ -68846,7 +68875,7 @@ function toggleSubTab(tabIndex) {
           .map(n => ({
             id: String(n.id),
             content: stripMobileOwnerTag(n.content),
-            completed: Boolean(n.completed),
+            completed: n.completed === true || n.completed === 1 || n.completed === '1' || String(n.completed || '').toLowerCase() === 'true',
             date: normalizeMobileNoteDate(n.date),
             created_by: n.created_by || (currentAuthUser ? currentAuthUser.id : null)
           }))
@@ -68887,7 +68916,7 @@ function toggleSubTab(tabIndex) {
           noteMap.set(idStr, {
             id: idStr,
             content: cleanContent,
-            completed: Boolean(item.completed),
+            completed: item.completed === true || item.completed === 1 || item.completed === '1' || String(item.completed || '').toLowerCase() === 'true',
             date: normDate,
             created_by: item.created_by || (currentAuthUser ? currentAuthUser.id : null)
           });
@@ -69582,6 +69611,9 @@ function toggleSubTab(tabIndex) {
           }
         }
         if (!res.error && res.data && res.data.id) {
+          if (typeof markMobileNoteDbSynced === 'function') {
+            markMobileNoteDbSynced(res.data.id);
+          }
           userCalendarNotes = userCalendarNotes.map(n => n.id === tempId ? { ...n, id: res.data.id } : n);
           saveMobileUserNotesCache();
           renderCalendar();
@@ -73853,16 +73885,21 @@ function toggleSubTab(tabIndex) {
 
       const edgeNotes = edgeData ? edgeData.notes : null;
       const hasServerResponse = Array.isArray(edgeNotes) || Array.isArray(sbNotes);
-      const serverNoteIds = new Set();
+      const edgeNoteIds = new Set();
+      const sbNoteIds = new Set();
+      const dbSyncedSet = getMobileDbSyncedNotesSet();
       if (Array.isArray(edgeNotes)) {
         edgeNotes.forEach(n => {
-          if (n && n.id) serverNoteIds.add(String(n.id).replace(/^note-/, ''));
+          if (n && n.id) edgeNoteIds.add(String(n.id).replace(/^note-/, ''));
         });
       }
       if (Array.isArray(sbNotes)) {
         sbNotes.forEach(n => {
           if (n && n.id && doesMobileNoteBelongToUser(n)) {
-            serverNoteIds.add(String(n.id).replace(/^note-/, ''));
+            const cId = String(n.id).replace(/^note-/, '');
+            sbNoteIds.add(cId);
+            dbSyncedSet.add(cId);
+            markMobileNoteDbSynced(cId);
           }
         });
       }
@@ -73886,7 +73923,7 @@ function toggleSubTab(tabIndex) {
         merged.push({
           id: idStr,
           content: cleanText,
-          completed: Boolean(row.completed),
+          completed: normalizeMobileNoteCompleted(row.completed),
           date: normDate,
           created_by: row.created_by || (currentAuthUser ? currentAuthUser.id : null)
         });
@@ -73904,13 +73941,42 @@ function toggleSubTab(tabIndex) {
         userCalendarNotes.forEach(n => {
           if (!n || !n.id) return;
           const idStr = String(n.id).replace(/^note-/, '');
-          if (hasServerResponse && !serverNoteIds.has(idStr)) {
+          if (deletedSet.has(idStr)) return;
+          const wasDeletedOnAnotherDevice =
+            /^[0-9a-f-]{36}$/i.test(idStr) &&
+            Array.isArray(sbNotes) &&
+            !sbNoteIds.has(idStr) &&
+            dbSyncedSet.has(idStr) &&
+            (!Array.isArray(edgeNotes) || !edgeNoteIds.has(idStr));
+          if (wasDeletedOnAnotherDevice) {
             deletedSet.add(idStr);
             markMobileNoteDeleted(idStr);
             return;
           }
           addCandidate(n, false);
         });
+      }
+
+      if (Array.isArray(sbNotes) && liveSupabase) {
+        const missingInDb = merged.filter(n => /^[0-9a-f-]{36}$/i.test(String(n.id)) && !sbNoteIds.has(String(n.id)) && !deletedSet.has(String(n.id)));
+        if (missingInDb.length > 0) {
+          const createdByUuid = (currentAuthUser && currentAuthUser.id && /^[0-9a-f-]{36}$/i.test(currentAuthUser.id) && !String(currentAuthUser.id).startsWith('d3de0000-'))
+            ? currentAuthUser.id
+            : undefined;
+          missingInDb.forEach(mn => {
+            const payload = {
+              id: mn.id,
+              organization_id: '13b8da90-27d1-440d-a8f4-eb50dadd6391',
+              content: encodeMobileOwnerContent(mn.content),
+              completed: normalizeMobileNoteCompleted(mn.completed),
+              date: normalizeMobileNoteDate(mn.date)
+            };
+            if (createdByUuid) payload.created_by = createdByUuid;
+            liveSupabase.from('calendar_notes').insert(payload).then(r => {
+              if (!r || !r.error) markMobileNoteDbSynced(mn.id);
+            }).catch(() => {});
+          });
+        }
       }
 
       if (merged.length === 0 && (uKey === 'berkant' || uKey === 'admin') && !hasServerResponse) {

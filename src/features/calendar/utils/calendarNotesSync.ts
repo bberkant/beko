@@ -86,7 +86,7 @@ async function fetchEdgeUserNotes(user?: AuthUser | null): Promise<EdgeUserNotes
             .map((n: any) => ({
               id: String(n.id),
               content: extractNoteOwnerAndContent(n.content).cleanContent,
-              completed: Boolean(n.completed),
+              completed: normalizeNoteCompleted(n.completed),
               date: normalizeNoteDate(n.date),
               created_by: n.created_by || user?.id || null,
               created_at: n.created_at
@@ -136,7 +136,7 @@ async function postEdgeUserNotesAction(
         .map((n: any) => ({
           id: String(n.id),
           content: extractNoteOwnerAndContent(n.content).cleanContent,
-          completed: Boolean(n.completed),
+          completed: normalizeNoteCompleted(n.completed),
           date: normalizeNoteDate(n.date),
           created_by: n.created_by || user?.id || null,
           created_at: n.created_at
@@ -175,6 +175,10 @@ export function getCanonicalNoteUserKey(user?: AuthUser | null): string {
   if (byName) return byName;
   if (user.id) return user.id.trim().toLowerCase();
   return 'default';
+}
+
+export function normalizeNoteCompleted(val: unknown): boolean {
+  return val === true || val === 1 || val === '1' || String(val || '').toLowerCase() === 'true';
 }
 
 export function normalizeNoteDate(rawDate?: string | null): string | null {
@@ -249,7 +253,7 @@ export function normalizeDbNoteRow(row: any): CalendarNoteItem {
   return {
     id: String(row.id),
     content: cleanContent,
-    completed: Boolean(row.completed),
+    completed: normalizeNoteCompleted(row?.completed),
     date: normalizeNoteDate(row.date),
     created_by: row.created_by || null,
     created_at: row.created_at
@@ -298,7 +302,7 @@ export function loadCachedUserNotes(user?: AuthUser | null): CalendarNoteItem[] 
         mergedMap.set(idStr, {
           id: idStr,
           content: cleanContent,
-          completed: Boolean(item.completed),
+          completed: normalizeNoteCompleted(item.completed),
           date: normDate,
           created_by: item.created_by || user?.id || null
         });
@@ -318,7 +322,7 @@ export function saveCachedUserNotes(user: AuthUser | null | undefined, notes: Ca
     .map(n => ({
       id: String(n.id),
       content: extractNoteOwnerAndContent(n.content).cleanContent,
-      completed: Boolean(n.completed),
+      completed: normalizeNoteCompleted(n.completed),
       date: normalizeNoteDate(n.date),
       created_by: n.created_by || user?.id || null
     }));
@@ -361,6 +365,33 @@ export function clearDeletedNoteId(user: AuthUser | null | undefined, noteId: st
     const set = loadDeletedNoteIds(user);
     set.delete(String(noteId));
     localStorage.setItem(getDeletedStorageKey(user), JSON.stringify(Array.from(set)));
+  } catch {}
+}
+
+function getDbSyncedStorageKey(user?: AuthUser | null): string {
+  return `dars_calendar_notes_db_synced_${getCanonicalNoteUserKey(user)}`;
+}
+
+export function loadDbSyncedNoteIds(user?: AuthUser | null): Set<string> {
+  try {
+    const raw = localStorage.getItem(getDbSyncedStorageKey(user));
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+export function markNoteIdDbSynced(user: AuthUser | null | undefined, noteId: string): void {
+  try {
+    const cleanId = String(noteId).replace(/^note-/, '');
+    if (!cleanId) return;
+    const set = loadDbSyncedNoteIds(user);
+    if (!set.has(cleanId)) {
+      set.add(cleanId);
+      localStorage.setItem(getDbSyncedStorageKey(user), JSON.stringify(Array.from(set).slice(-500)));
+    }
   } catch {}
 }
 
@@ -423,11 +454,13 @@ export async function insertNoteToSupabase(
   const normalizedNote: CalendarNoteItem = {
     id: noteId,
     content: cleanText,
-    completed: Boolean(note.completed),
+    completed: normalizeNoteCompleted(note.completed),
     date: normalizedDate,
     created_by: userUuid || null,
     created_at: note.created_at || new Date().toISOString()
   };
+
+  clearDeletedNoteId(user, noteId);
 
   // Immediately push to Cloudflare Edge API so mobile app sees it in <30ms
   void postEdgeUserNotesAction(user, {
@@ -450,7 +483,7 @@ export async function insertNoteToSupabase(
       id: noteId,
       organization_id: orgId,
       content: taggedContent,
-      completed: Boolean(note.completed),
+      completed: normalizeNoteCompleted(note.completed),
       date: normalizedDate
     };
     if (userUuid) {
@@ -459,8 +492,9 @@ export async function insertNoteToSupabase(
 
     let res = await tryInsert(basePayload);
 
-    // If already exists by primary key id, return normalized note
+    // If already exists by primary key id, mark DB-synced and return normalized note
     if (res.error && (res.error.code === '23505' || String(res.error.message || '').includes('duplicate key'))) {
+      markNoteIdDbSynced(user, noteId);
       return normalizedNote;
     }
 
@@ -487,7 +521,9 @@ export async function insertNoteToSupabase(
     }
 
     if (!res.error && res.data) {
-      return normalizeDbNoteRow(res.data);
+      const dbRow = normalizeDbNoteRow(res.data);
+      markNoteIdDbSynced(user, dbRow.id);
+      return dbRow;
     }
   } catch {
     // Fall through to normalizedNote
@@ -510,7 +546,7 @@ export async function updateNoteInSupabase(
     id: noteId,
     changes: {
       ...(changes.content !== undefined ? { content: extractNoteOwnerAndContent(changes.content).cleanContent } : {}),
-      ...(changes.completed !== undefined ? { completed: Boolean(changes.completed) } : {}),
+      ...(changes.completed !== undefined ? { completed: normalizeNoteCompleted(changes.completed) } : {}),
       ...(changes.date !== undefined ? { date: normalizeNoteDate(changes.date) } : {})
     }
   });
@@ -526,7 +562,7 @@ export async function updateNoteInSupabase(
       payload.content = encodeContentWithOwner(cleanText, ownerKey);
     }
     if (changes.completed !== undefined) {
-      payload.completed = Boolean(changes.completed);
+      payload.completed = normalizeNoteCompleted(changes.completed);
     }
     if (changes.date !== undefined) {
       payload.date = normalizeNoteDate(changes.date);
@@ -638,18 +674,13 @@ export async function syncUserCalendarNotes(
   const localNotes = loadCachedUserNotes(user);
   const currentDeleted = loadDeletedNoteIds(user);
   const currentPending = loadPendingNoteUpdates(user);
+  const dbSyncedSet = loadDbSyncedNoteIds(user);
 
   const edgeNotesPromise = fetchEdgeUserNotes(user);
 
   const supabaseTask = (async (): Promise<any[] | null> => {
     try {
       await ensureSupabaseBackendSession();
-      if (currentDeleted.size > 0) {
-        const idsToDelete = Array.from(currentDeleted).filter(isValidUuid);
-        if (idsToDelete.length > 0) {
-          await supabase.from('calendar_notes').delete().in('id', idsToDelete);
-        }
-      }
       const pendingList = Object.values(currentPending);
       for (const upd of pendingList) {
         if (isValidUuid(upd.id)) {
@@ -661,7 +692,19 @@ export async function syncUserCalendarNotes(
         .select('id,content,completed,date,created_by,created_at')
         .eq('organization_id', orgId)
         .order('created_at', { ascending: true });
-      if (!error && Array.isArray(data)) return data;
+      if (!error && Array.isArray(data)) {
+        if (currentDeleted.size > 0) {
+          const presentDeletedIds = data
+            .map((r: any) => String(r?.id || '').replace(/^note-/, ''))
+            .filter(id => id && currentDeleted.has(id) && isValidUuid(id));
+          if (presentDeletedIds.length > 0) {
+            await supabase.from('calendar_notes').delete().in('id', presentDeletedIds);
+            const delLookup = new Set(presentDeletedIds);
+            return data.filter((r: any) => !delLookup.has(String(r?.id || '').replace(/^note-/, '')));
+          }
+        }
+        return data;
+      }
     } catch {}
     return null;
   })();
@@ -675,24 +718,28 @@ export async function syncUserCalendarNotes(
   if (edgeData && Array.isArray(edgeData.deletedIds)) {
     for (const dId of edgeData.deletedIds) {
       if (dId) {
-        currentDeleted.add(dId);
-        markNoteIdDeleted(user, dId);
+        const cleanDelId = String(dId).replace(/^note-/, '');
+        currentDeleted.add(cleanDelId);
+        markNoteIdDeleted(user, cleanDelId);
       }
     }
   }
 
   const edgeNotes = edgeData?.notes || null;
-  const hasServerResponse = Array.isArray(edgeNotes) || Array.isArray(dbRows);
-  const serverNoteIds = new Set<string>();
+  const edgeNoteIds = new Set<string>();
+  const dbNoteIds = new Set<string>();
   if (Array.isArray(edgeNotes)) {
     for (const en of edgeNotes) {
-      if (en && en.id) serverNoteIds.add(String(en.id).replace(/^note-/, ''));
+      if (en && en.id) edgeNoteIds.add(String(en.id).replace(/^note-/, ''));
     }
   }
   if (Array.isArray(dbRows)) {
     for (const row of dbRows) {
       if (row && row.id && doesRowBelongToUser(row, user)) {
-        serverNoteIds.add(String(row.id).replace(/^note-/, ''));
+        const cleanId = String(row.id).replace(/^note-/, '');
+        dbNoteIds.add(cleanId);
+        dbSyncedSet.add(cleanId);
+        markNoteIdDbSynced(user, cleanId);
       }
     }
   }
@@ -706,13 +753,13 @@ export async function syncUserCalendarNotes(
     const idStr = String(item.id).replace(/^note-/, '');
     if (OBSOLETE_GLOBAL_NOTE_IDS.has(idStr) || currentDeleted.has(idStr)) return;
     let cleanText = extractNoteOwnerAndContent(item.content).cleanContent;
-    let completed = Boolean(item.completed);
+    let completed = normalizeNoteCompleted(item.completed);
     let normDate = normalizeNoteDate(item.date);
 
     if (currentPending[idStr]) {
       const p = currentPending[idStr];
       if (p.content !== undefined) cleanText = extractNoteOwnerAndContent(p.content).cleanContent;
-      if (p.completed !== undefined) completed = Boolean(p.completed);
+      if (p.completed !== undefined) completed = normalizeNoteCompleted(p.completed);
       if (p.date !== undefined) normDate = normalizeNoteDate(p.date);
     }
     if (!cleanText) return;
@@ -739,7 +786,7 @@ export async function syncUserCalendarNotes(
     }
   }
 
-  // 2. Add Supabase rows belonging to this user
+  // 2. Add Database rows belonging to this user
   if (Array.isArray(dbRows)) {
     for (const row of dbRows) {
       if (!row || !row.id) continue;
@@ -748,16 +795,52 @@ export async function syncUserCalendarNotes(
     }
   }
 
-  // 3. Add local cached notes only if they are not deleted on server
+  // 3. Keep local cached notes permanently until manually deleted
+  // Only drop a local note if it was explicitly deleted (currentDeleted) OR if it was previously confirmed in DB
+  // and is now absent from BOTH reachable DB and Edge.
   for (const localNote of localNotes) {
     if (!localNote || !localNote.id) continue;
     const idStr = String(localNote.id).replace(/^note-/, '');
-    if (isValidUuid(idStr) && hasServerResponse && !serverNoteIds.has(idStr)) {
+    if (currentDeleted.has(idStr)) continue;
+    const wasDeletedOnAnotherDevice =
+      isValidUuid(idStr) &&
+      Array.isArray(dbRows) &&
+      !dbNoteIds.has(idStr) &&
+      dbSyncedSet.has(idStr) &&
+      (!Array.isArray(edgeNotes) || !edgeNoteIds.has(idStr));
+    if (wasDeletedOnAnotherDevice) {
       currentDeleted.add(idStr);
       markNoteIdDeleted(user, idStr);
       continue;
     }
     addCandidate(localNote);
+  }
+
+  // 4. Backfill any active note not yet in durable MySQL calendar_notes so notes never vanish on Edge cache eviction
+  if (Array.isArray(dbRows)) {
+    const ownerKey = getCanonicalNoteUserKey(user);
+    const userUuid = isValidUuid(user?.id) && !String(user?.id).startsWith('d3de0000-') ? user!.id : undefined;
+    const missingInDb = mergedNotes.filter(n => isValidUuid(n.id) && !dbNoteIds.has(n.id) && !currentDeleted.has(n.id));
+    if (missingInDb.length > 0) {
+      void (async () => {
+        for (const mn of missingInDb) {
+          try {
+            const payload: Record<string, any> = {
+              id: mn.id,
+              organization_id: orgId,
+              content: encodeContentWithOwner(mn.content, ownerKey),
+              completed: normalizeNoteCompleted(mn.completed),
+              date: normalizeNoteDate(mn.date)
+            };
+            if (userUuid) payload.created_by = userUuid;
+            const { error } = await supabase.from('calendar_notes').insert(payload);
+            if (!error) {
+              markNoteIdDbSynced(user, mn.id);
+            }
+          } catch {}
+        }
+      })();
+    }
   }
 
   // 4. Sync merged state back to Edge API so iPhone and computer stay identical

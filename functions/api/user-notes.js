@@ -10,32 +10,7 @@ const CORS_HEADERS = {
   'Cache-Control': 'no-store, no-cache, must-revalidate'
 };
 
-const DEFAULT_BERKANT_NOTES = [
-  {
-    id: '3eb3aecd-4d4e-4670-9271-ad9a770b7569',
-    content: 'Önemli Etkinlikleri Kaydetme Portala Ekle',
-    completed: false,
-    date: null,
-    created_by: '9c242e61-e15f-41b5-b1e6-60a02baed90a',
-    updated_at: '2026-10-26T10:00:00.000Z'
-  },
-  {
-    id: 'aac301fb-9d07-4a61-b5c6-30713ab3fdcc',
-    content: 'Halk 5 tane etik pos parası aldı kontrol et fazlaları iptal et',
-    completed: false,
-    date: null,
-    created_by: '9c242e61-e15f-41b5-b1e6-60a02baed90a',
-    updated_at: '2026-10-26T10:01:00.000Z'
-  },
-  {
-    id: '7f340d47-d533-4b62-9e0a-27de65e24db5',
-    content: 'Merzifon para geldi Tunalar 80k anakasa gir',
-    completed: false,
-    date: '2026-10-27',
-    created_by: '9c242e61-e15f-41b5-b1e6-60a02baed90a',
-    updated_at: '2026-10-27T10:00:00.000Z'
-  }
-];
+const DEFAULT_BERKANT_NOTES = [];
 
 const OBSOLETE_GLOBAL_NOTE_IDS = new Set([
   'c3a360f7-7945-451e-b534-f2e9df09085c',
@@ -103,6 +78,10 @@ function normalizeUserKey(raw) {
 
 function stripOwnerTag(raw) {
   return String(raw || '').replace(/^\[owner:[^\]]+\]\s*/i, '').trim();
+}
+
+function normalizeCompleted(val) {
+  return val === true || val === 1 || val === '1' || String(val || '').toLowerCase() === 'true';
 }
 
 function normalizeDate(rawDate) {
@@ -198,7 +177,7 @@ function deduplicateAndFilterNotes(notesList, deletedSet) {
     result.push({
       id: idStr,
       content: cleanContent,
-      completed: Boolean(item.completed),
+      completed: normalizeCompleted(item.completed),
       date: normDate,
       created_by: item.created_by || null,
       updated_at: item.updated_at || new Date().toISOString()
@@ -288,6 +267,43 @@ export async function onRequest(context) {
       });
     }
 
+    const updateTargetRaw = body.noteId || body.id;
+    if (action === 'update' && updateTargetRaw && body.changes && typeof body.changes === 'object') {
+      const targetId = String(updateTargetRaw).replace(/^note-/, '');
+      const changes = body.changes;
+      const existingList = [...(state.notes || [])];
+      const idx = existingList.findIndex(n => String(n.id).replace(/^note-/, '') === targetId);
+      if (idx !== -1) {
+        const cur = existingList[idx];
+        existingList[idx] = {
+          ...cur,
+          ...(changes.content !== undefined ? { content: stripOwnerTag(changes.content) } : {}),
+          ...(changes.completed !== undefined ? { completed: normalizeCompleted(changes.completed) } : {}),
+          ...('date' in changes ? { date: normalizeDate(changes.date) } : {}),
+          updated_at: new Date().toISOString()
+        };
+      } else if (changes.content) {
+        deletedSet.delete(targetId);
+        existingList.push({
+          id: targetId,
+          content: stripOwnerTag(changes.content),
+          completed: normalizeCompleted(changes.completed),
+          date: 'date' in changes ? normalizeDate(changes.date) : null,
+          created_by: body.userId || null,
+          updated_at: new Date().toISOString()
+        });
+      }
+
+      const saved = await writeUserState(userKey, {
+        notes: deduplicateAndFilterNotes(existingList, deletedSet),
+        deletedIds: Array.from(deletedSet)
+      });
+      return new Response(JSON.stringify({ ok: true, user: userKey, notes: saved.notes, deletedIds: saved.deletedIds }), {
+        status: 200,
+        headers: CORS_HEADERS
+      });
+    }
+
     if (action === 'upsert' && body.note) {
       const incoming = body.note;
       const targetId = String(incoming.id || '').replace(/^note-/, '');
@@ -297,7 +313,7 @@ export async function onRequest(context) {
       const cleanIncoming = {
         id: targetId || crypto.randomUUID(),
         content: stripOwnerTag(incoming.content),
-        completed: Boolean(incoming.completed),
+        completed: normalizeCompleted(incoming.completed),
         date: normalizeDate(incoming.rawDate !== undefined ? incoming.rawDate : incoming.date),
         created_by: incoming.created_by || null,
         updated_at: new Date().toISOString()
@@ -342,7 +358,7 @@ export async function onRequest(context) {
         ...(prev || {}),
         id: idStr,
         content: stripOwnerTag(inc.content !== undefined ? inc.content : (prev && prev.content)),
-        completed: inc.completed !== undefined ? Boolean(inc.completed) : Boolean(prev && prev.completed),
+        completed: inc.completed !== undefined ? normalizeCompleted(inc.completed) : normalizeCompleted(prev && prev.completed),
         date: normalizeDate(inc.rawDate !== undefined ? inc.rawDate : (inc.date !== undefined ? inc.date : (prev && prev.date))),
         created_by: inc.created_by || (prev && prev.created_by) || null,
         updated_at: new Date().toISOString()
