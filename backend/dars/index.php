@@ -74,6 +74,21 @@ function gen_uuid() {
     );
 }
 
+function normalizeDarsRowTypes(&$row) {
+    if (!is_array($row)) return;
+    $boolCols = ['completed' => true, 'auto_payment' => true, 'is_active' => true, 'is_default' => true];
+    foreach ($row as $k => $v) {
+        if (isset($boolCols[$k]) && $v !== null) {
+            $row[$k] = ($v === true || $v === 1 || $v === '1' || strtolower((string)$v) === 'true');
+        } elseif (is_string($v) && isset($v[0]) && ($v[0] === '{' || $v[0] === '[')) {
+            $decoded = json_decode($v, true);
+            if (json_last_error() === JSON_ERROR_NONE) {
+                $row[$k] = $decoded;
+            }
+        }
+    }
+}
+
 // Helper to build robust WHERE clause supporting filters, where, and or_groups
 function buildDarsWhere($input, &$params) {
     $whereParts = ["1=1"];
@@ -722,16 +737,9 @@ if ($action === 'rest_query') {
         $stmt->execute($params);
         $data = $stmt->fetchAll();
 
-        // Auto-decode JSON strings if detected
+        // Auto-decode JSON strings & boolean columns
         foreach ($data as &$row) {
-            foreach ($row as $k => $v) {
-                if (is_string($v) && (isset($v[0]) && ($v[0] === '{' || $v[0] === '['))) {
-                    $decoded = json_decode($v, true);
-                    if (json_last_error() === JSON_ERROR_NONE) {
-                        $row[$k] = $decoded;
-                    }
-                }
-            }
+            normalizeDarsRowTypes($row);
         }
 
         echo json_encode(['success' => true, 'data' => $data], JSON_UNESCAPED_UNICODE);
@@ -820,6 +828,7 @@ if ($action === 'rest_insert') {
                 $fetch = $pdo->prepare("SELECT * FROM `{$table}` WHERE id = ?");
                 $fetch->execute([$filteredRow['id']]);
                 $created = $fetch->fetch();
+                if ($created) normalizeDarsRowTypes($created);
             } catch (\Exception $e) {}
         }
 
@@ -894,14 +903,7 @@ if ($action === 'rest_update') {
         $fetchStmt->execute($whereParams);
         $updatedRow = $fetchStmt->fetch();
         if ($updatedRow) {
-            foreach ($updatedRow as $k => $v) {
-                if (is_string($v) && (isset($v[0]) && ($v[0] === '{' || $v[0] === '['))) {
-                    $decoded = json_decode($v, true);
-                    if (json_last_error() === JSON_ERROR_NONE) {
-                        $updatedRow[$k] = $decoded;
-                    }
-                }
-            }
+            normalizeDarsRowTypes($updatedRow);
         }
     } catch (Exception $e) {}
 
