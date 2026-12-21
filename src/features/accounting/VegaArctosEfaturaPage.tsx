@@ -97,32 +97,38 @@ function normalizeSearch(str: string): string {
 export function isElectronicInvoice(invoice: { invoiceNo?: string }): boolean {
   const no = (invoice.invoiceNo || '').trim().toUpperCase();
   if (!no) return false;
-  if (no.startsWith('A') || no.startsWith('H') || no.startsWith('STK') || no.startsWith('IRS')) {
+  // Resmi 16 haneli GİB fatura numarası formatı (Örn: ETS2026000005595, ATK2026000000287, MAR2026000000526, MAE2026000000746, HKN2026000000295)
+  if (/^[A-Z0-9]{3}20[0-9]{2}[0-9]{9}$/.test(no)) {
+    if (no.startsWith('IRS') || no.startsWith('STK')) return false;
+    return true;
+  }
+  if (no.startsWith('A0') || no.startsWith('H0') || no.startsWith('STK') || no.startsWith('IRS')) {
     return false;
   }
   return (
     no.startsWith('ETS') ||
     no.startsWith('EAR') ||
     no.startsWith('EAS') ||
+    no.startsWith('ATK') ||
     no.startsWith('EVF') ||
     no.startsWith('EIS') ||
     no.startsWith('EİS') ||
     no.startsWith('MAR') ||
     no.startsWith('MAE') ||
-    no.startsWith('ETM') ||
-    /^[A-Z0-9]{3}20[0-9]{2}[0-9]{9}$/.test(no)
+    no.startsWith('ETM')
   );
 }
 
 function getInvoicePdfUrl(company: string, invoice: VegaEfatura): string {
   const invoiceNo = (invoice.invoiceNo || '').trim();
-  // Yalnızca geçerli 36 karakterlik GUID olan ETTN kodlarını SOAP'a gönder, numerik ID'leri SOAP'a yollama
+  // Yalnızca geçerli 36 karakterlik GUID olan ETTN kodlarını entegratöre gönder
   const rawUuid = invoice.ettn || '';
   const uuid = GUID_REGEX.test(rawUuid) ? rawUuid : '';
-  const isOutgoing = invoice.direction === 'giden' || invoiceNo.startsWith('ETS') || invoiceNo.startsWith('EAR') || invoiceNo.startsWith('MAR') || invoiceNo.startsWith('MAE');
+  const isOutgoing = invoice.direction === 'giden' || invoiceNo.startsWith('ETS') || invoiceNo.startsWith('EAR') || invoiceNo.startsWith('EAS') || invoiceNo.startsWith('ATK') || invoiceNo.startsWith('MAR') || invoiceNo.startsWith('MAE');
   const direction = isOutgoing ? 'giden' : (invoice.direction || 'gelen');
-  const date = invoice.date || '';
-  return `${DARS_BACKEND_URL}/?action=get_invoice_pdf&company=${encodeURIComponent(company)}&invoice_no=${encodeURIComponent(invoiceNo)}&uuid=${encodeURIComponent(uuid)}&direction=${encodeURIComponent(direction)}&date=${encodeURIComponent(date)}`;
+  const date = invoice.date ? String(invoice.date).slice(0, 10) : '';
+  const docKind = (invoice as any).docKind || (String(invoice.type || '').toLowerCase().includes('arşiv') ? 'earsiv' : '');
+  return `${DARS_BACKEND_URL}/?action=get_invoice_pdf&company=${encodeURIComponent(company)}&invoice_no=${encodeURIComponent(invoiceNo)}&uuid=${encodeURIComponent(uuid)}&direction=${encodeURIComponent(direction)}&date=${encodeURIComponent(date)}&doc_kind=${encodeURIComponent(docKind)}`;
 }
 
 
@@ -373,15 +379,38 @@ export function VegaArctosEfaturaPage({ company = 'etik' }: VegaArctosEfaturaPag
     }
     setIsSyncing(true);
     try {
-      const response = await fetch(`${TUNNEL_URL}/api/${company}/efaturalar?force=true`);
-      if (!response.ok) throw new Error(`${company === 'etik' ? 'Vega' : 'Mikrokom'} API sunucusuna ulaşılamadı (${response.status}).`);
-      const data = await response.json();
-      if (data && data.success === false) {
-        let msg = data.details || data.error || 'Fatura kayıtları sunucudan alınamadı.';
-        if (typeof msg === 'string' && msg.includes('ENOTFOUND hasan')) {
-          msg = "Marif faturalarının kayıtlı olduğu mezbahadaki 'HASAN' bilgisayarına şu an ağ üzerinden ulaşılamıyor.";
+      const [tunnelRes, portalRes] = await Promise.allSettled([
+        fetch(`${TUNNEL_URL}/api/${company}/efaturalar?force=true`),
+        fetch(`${DARS_BACKEND_URL}/?action=get_portal_invoices&company=${encodeURIComponent(company)}&api_key=etas_dars_sec_89234710`)
+      ]);
+      let portalInvoices: any[] = [];
+      if (portalRes.status === 'fulfilled' && portalRes.value.ok) {
+        try {
+          const pj = await portalRes.value.json();
+          if (pj && Array.isArray(pj.invoices)) portalInvoices = pj.invoices;
+        } catch {}
+      }
+      let data: any[] = [];
+      if (tunnelRes.status === 'fulfilled' && tunnelRes.value.ok) {
+        const tj = await tunnelRes.value.json();
+        if (Array.isArray(tj)) data = tj;
+      }
+      if (portalInvoices.length === 0 && data.length === 0) {
+        throw new Error(`${company === 'etik' ? 'VegaPortal' : 'Mikrokom Portal'} sunucusuna ulaşılamadı.`);
+      }
+      if (portalInvoices.length > 0) {
+        const mergedByNo = new Map<string, any>();
+        for (const item of data) {
+          if (item && item.invoiceNo) mergedByNo.set(item.invoiceNo, item);
         }
-        throw new Error(msg);
+        // Orijinal VegaPortal / Mikrokom Portal faturaları ETTN (UUID) ve resmi durum bilgisiyle önceliklidir
+        for (const pInv of portalInvoices) {
+          if (pInv && pInv.invoiceNo) {
+            const prev = mergedByNo.get(pInv.invoiceNo) || {};
+            mergedByNo.set(pInv.invoiceNo, { ...prev, ...pInv, ettn: pInv.ettn || prev.ettn });
+          }
+        }
+        data = Array.from(mergedByNo.values());
       }
       if (Array.isArray(data) && data.length > 0) {
         let finalData = data;

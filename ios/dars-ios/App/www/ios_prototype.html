@@ -533,6 +533,16 @@
                 <p id="dash-quick-checks-list-sub" class="text-[11px] text-slate-400 font-[400] mt-0.5">Yükleniyor...</p>
               </div>
             </button>
+            <button onclick="changeScreen('credit_cards')" class="col-span-2 kt-card p-3.5 flex items-center gap-3 hover:bg-slate-50 transition-all text-left">
+              <div class="w-8 h-8 rounded-xl bg-[#EEF4FF] text-kt-primary flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" /></svg>
+              </div>
+              <div class="flex-1 min-w-0 truncate">
+                <h4 class="text-[13px] font-[600] text-slate-800 tracking-tight">Kredi Kartları</h4>
+                <p id="dash-quick-cards-sub" class="text-[11px] text-slate-400 font-[400] mt-0.5">Ticari Kartlar &amp; Ekstreler</p>
+              </div>
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
+            </button>
           </div>
         </div>
 
@@ -1135,9 +1145,9 @@
         </div>
 
         <div class="px-4 py-2 bg-white border-b border-gray-100 flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">
-          <button onclick="filterCariType('MUSTERI', this)" id="cari-pill-MUSTERI" class="cari-filter-pill kt-pill active">Müşteriler</button>
+          <button onclick="filterCariType('ALL', this)" id="cari-pill-ALL" class="cari-filter-pill kt-pill active">Tümü (2200)</button>
+          <button onclick="filterCariType('MUSTERI', this)" id="cari-pill-MUSTERI" class="cari-filter-pill kt-pill">Müşteriler</button>
           <button onclick="filterCariType('TEDARIKCI', this)" id="cari-pill-TEDARIKCI" class="cari-filter-pill kt-pill">Tedarikçiler</button>
-          <button onclick="filterCariType('ALL', this)" id="cari-pill-ALL" class="cari-filter-pill kt-pill">Tümü (2200)</button>
           <button onclick="filterCariType('BORCLU', this)" id="cari-pill-BORCLU" class="cari-filter-pill kt-pill">Borçlu (B)</button>
           <button onclick="filterCariType('ALACAKLI', this)" id="cari-pill-ALACAKLI" class="cari-filter-pill kt-pill">Alacaklı (A)</button>
         </div>
@@ -1588,17 +1598,17 @@
             <div id="doc-viewer-subtitle" class="text-[10px] text-slate-400 truncate">Etaş Et ve Et Ürünleri</div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button type="button" onclick="adjustMobileViewerZoom(-0.25)" class="w-7 h-7 rounded-lg bg-slate-800 text-white text-sm font-bold flex items-center justify-center active:bg-slate-700" title="Uzaklaştır">−</button>
-            <button type="button" onclick="resetMobileViewerZoom()" id="doc-viewer-zoom-label" class="px-1.5 h-7 rounded-lg bg-slate-800 text-[10.5px] font-mono font-bold text-slate-200 flex items-center justify-center">100%</button>
-            <button type="button" onclick="adjustMobileViewerZoom(0.25)" class="w-7 h-7 rounded-lg bg-slate-800 text-white text-sm font-bold flex items-center justify-center active:bg-slate-700" title="Yakınlaştır">+</button>
+            <button type="button" onclick="adjustMobileViewerZoom(-0.25)" class="w-8 h-8 rounded-lg bg-slate-800 text-white text-base font-bold flex items-center justify-center active:bg-slate-700" title="Uzaklaştır">−</button>
+            <button type="button" onclick="resetMobileViewerZoom()" id="doc-viewer-zoom-label" class="px-2 h-8 rounded-lg bg-slate-800 text-[11px] font-mono font-bold text-slate-200 flex items-center justify-center">100%</button>
+            <button type="button" onclick="adjustMobileViewerZoom(0.25)" class="w-8 h-8 rounded-lg bg-slate-800 text-white text-base font-bold flex items-center justify-center active:bg-slate-700" title="Yakınlaştır">+</button>
           </div>
         </div>
 
         <!-- Optional Context Tabs (e.g. Tapu Görseli / Tapu Bilgileri, Resmi Belge / Kalem Tablosu) -->
         <div id="doc-viewer-tabs-bar" class="hidden px-3.5 py-2 bg-slate-900 border-b border-slate-800 shrink-0"></div>
 
-        <!-- Scrollable & Zoomable Document Stage -->
-        <div id="doc-viewer-stage" class="flex-1 overflow-auto bg-slate-900/90 p-3 flex flex-col items-center justify-start"></div>
+        <!-- Scrollable & Pinch-Zoomable Document Stage -->
+        <div id="doc-viewer-stage" class="flex-1 overflow-auto bg-slate-900/90 p-3 block" style="-webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;"></div>
 
         <!-- Bottom Action Bar (Download, Share/WhatsApp, Print, Custom Actions) -->
         <div id="doc-viewer-footer" class="px-3.5 py-2.5 bg-slate-900/95 border-t border-slate-800 flex items-center justify-between gap-2 shrink-0"></div>
@@ -1620,7 +1630,7 @@
     let currentSubTab = 0;
     let activeCheckTab = 'takas';
     let selectedCheckBank = 'ALL';
-    let selectedCariType = 'MUSTERI';
+    let selectedCariType = 'ALL';
     let activeMenuFilterTag = 'ALL';
     const openAccordions = new Set();
     const openMenuAccordions = openAccordions;
@@ -62005,7 +62015,7 @@
       if (screenId === 'transactions_history') renderTransactions();
       if (screenId === 'caris') {
         if (!isNavigatingBack && prevScreenBeforeNav !== 'cari_detail') {
-          selectedCariType = 'MUSTERI';
+          selectedCariType = 'ALL';
         }
         document.querySelectorAll('.cari-filter-pill').forEach(b => b.classList.remove('active'));
         document.getElementById('cari-pill-' + selectedCariType)?.classList.add('active');
@@ -68263,6 +68273,8 @@ function toggleSubTab(tabIndex) {
           String(c.city || '').toLocaleLowerCase('tr-TR').includes(q)
         );
       }
+      // Varsayılan sıralama: Bize Borçlu (pozitif bakiye) en üstte olacak şekilde yukarıdan aşağıya doğru sırala
+      list.sort((a, b) => getSignedCariBalanceMobile(b) - getSignedCariBalanceMobile(a));
       return list;
     }
 
@@ -69034,28 +69046,40 @@ function toggleSubTab(tabIndex) {
     function isElectronicInvoiceMobile(inv) {
       const no = String((inv && (inv.invoiceNo || inv.faturaNo || inv.belgeNo || inv.no)) || '').trim().toUpperCase();
       if (!no) return false;
-      if (no.startsWith('A') || no.startsWith('H') || no.startsWith('STK') || no.startsWith('IRS')) return false;
+      if (/^[A-Z0-9]{3}20[0-9]{2}[0-9]{9}$/.test(no)) {
+        if (no.startsWith('IRS') || no.startsWith('STK')) return false;
+        return true;
+      }
+      if (no.startsWith('A0') || no.startsWith('H0') || no.startsWith('STK') || no.startsWith('IRS')) return false;
       return (
         no.startsWith('ETS') ||
         no.startsWith('EAR') ||
         no.startsWith('EAS') ||
+        no.startsWith('ATK') ||
         no.startsWith('EVF') ||
         no.startsWith('EIS') ||
         no.startsWith('EİS') ||
         no.startsWith('MAR') ||
         no.startsWith('MAE') ||
-        no.startsWith('ETM') ||
-        /^[A-Z0-9]{3}20[0-9]{2}[0-9]{9}$/.test(no)
+        no.startsWith('ETM')
       );
     }
 
     function normalizeMobileEfaturaRecord(raw, comp) {
       const invNo = String(raw.invoiceNo || raw.faturaNo || raw.belgeNo || raw.no || '').trim();
-      const rawDate = String(raw.date || raw.tarih || '').slice(0, 10);
-      const isOut = raw.direction === 'giden' || (!raw.direction && (invNo.startsWith('ETS') || invNo.startsWith('EAR') || invNo.startsWith('MAR') || invNo.startsWith('MAE')));
+      let rawDate = String(raw.dateISO || raw.date || raw.tarih || '').trim();
+      if (/^\d{2}\.\d{2}\.\d{4}$/.test(rawDate)) {
+        const dp = rawDate.split('.');
+        rawDate = `${dp[2]}-${dp[1]}-${dp[0]}`;
+      } else {
+        rawDate = rawDate.slice(0, 10);
+      }
+      const upperNo = invNo.toUpperCase();
+      const isOut = raw.direction === 'giden' || (!raw.direction && (upperNo.startsWith('ETS') || upperNo.startsWith('EAR') || upperNo.startsWith('EAS') || upperNo.startsWith('ATK') || upperNo.startsWith('MAR') || upperNo.startsWith('MAE')));
       const amount = Number(raw.amount ?? raw.genelToplam ?? raw.tutar ?? 0) || 0;
       const kdv = Number(raw.kdv ?? raw.kdvTutar ?? 0) || 0;
       const matrah = Number(raw.matrah ?? (amount - kdv)) || amount;
+      const isEArsiv = String(raw.type || '').toLowerCase().includes('arşiv') || String(raw.type || '').toLowerCase().includes('arsiv') || upperNo.startsWith('EAR') || upperNo.startsWith('EAS') || upperNo.startsWith('ATK') || upperNo.startsWith('MAE');
       return {
         id: raw.id || invNo,
         company: comp,
@@ -69063,14 +69087,16 @@ function toggleSubTab(tabIndex) {
         no: invNo,
         ettn: raw.ettn || raw.uuid || '',
         direction: isOut ? 'giden' : 'gelen',
-        type: raw.type || (invNo.startsWith('EAR') || invNo.startsWith('MAE') ? 'e-Arşiv' : 'e-Fatura'),
-        profile: raw.profile || 'TEMELFATURA',
+        type: raw.type || (isEArsiv ? 'e-Arşiv' : 'e-Fatura'),
+        docKind: raw.docKind || (isEArsiv ? (comp === 'marif' ? 'earchive' : 'earsiv') : ''),
+        portalVerified: Boolean(raw.portalVerified),
+        profile: raw.profile || (isEArsiv ? 'EARSIVFATURA' : 'TEMELFATURA'),
         cariName: cleanTurkishText(raw.cariName || raw.cariUnvan || raw.unvan || raw.alici || raw.target || 'CARİ HESAP'),
         target: cleanTurkishText(raw.cariName || raw.cariUnvan || raw.unvan || raw.alici || raw.target || 'CARİ HESAP'),
         cariCode: String(raw.cariCode || raw.cariKod || ''),
         vkn: String(raw.vkn || raw.vergiNo || ''),
         dateISO: rawDate,
-        date: rawDate ? formatISOToTR(rawDate) : (raw.date || ''),
+        date: rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? formatISOToTR(rawDate) : (raw.date || ''),
         matrah: Math.round(matrah * 100) / 100,
         kdv: Math.round(kdv * 100) / 100,
         amount: Math.round(amount * 100) / 100,
@@ -69119,7 +69145,8 @@ function toggleSubTab(tabIndex) {
       const uuid = guidReg.test(String(inv.ettn || '')) ? inv.ettn : '';
       const dir = inv.direction || 'giden';
       const dt = inv.dateISO || '';
-      return `https://amasyaetas.com/dars/?action=get_invoice_pdf&company=${encodeURIComponent(comp)}&invoice_no=${encodeURIComponent(invNo)}&uuid=${encodeURIComponent(uuid)}&direction=${encodeURIComponent(dir)}&date=${encodeURIComponent(dt)}`;
+      const dk = inv.docKind || '';
+      return `https://amasyaetas.com/dars/?action=get_invoice_pdf&company=${encodeURIComponent(comp)}&invoice_no=${encodeURIComponent(invNo)}&uuid=${encodeURIComponent(uuid)}&direction=${encodeURIComponent(dir)}&date=${encodeURIComponent(dt)}&doc_kind=${encodeURIComponent(dk)}`;
     }
 
     function getActiveCompanyInvoicesList() {
@@ -69567,13 +69594,14 @@ function toggleSubTab(tabIndex) {
         return;
       }
 
-      // Open viewer in loading state, then probe official PDF from Vega/Mikrokom gateway -> fallback to 1:1 GİB UBL-TR 2.1 A4 Sheet
+      // Open viewer in loading state, then fetch official original PDF from VegaPortal / Mikrokom Portal gateway
+      const portalLabel = comp === 'marif' ? 'Mikrokom Portal' : 'VegaPortal';
       void openMobileDocumentViewer({
         title: `${inv.invoiceNo} • ${inv.type}`,
         subtitle: `${inv.cariName} • ${formatNumber(inv.amount)} TL`,
         tabsHtml,
         a4Html: '<div></div>',
-        bodyHtml: `<div class="py-16 text-center text-xs text-slate-500 font-semibold">Resmi GİB e-Fatura PDF belgesi sorgulanıyor...</div>`,
+        bodyHtml: `<div class="py-16 text-center text-xs text-slate-500 font-semibold">${portalLabel} orijinal fatura PDF belgesi yükleniyor...</div>`,
         fileName: `${inv.invoiceNo}.pdf`,
         extraFooterHtml
       });
@@ -69591,7 +69619,11 @@ function toggleSubTab(tabIndex) {
             activeMobileDocViewerState.objectUrl = objUrl;
             activeMobileDocViewerState.resolvedUrl = officialUrl;
             activeMobileDocViewerState.kind = 'pdf';
+            activeMobileDocViewerState.fileName = `${inv.invoiceNo}.pdf`;
             activeMobileDocViewerState.a4Html = null;
+            if (typeof buildMobileViewerShareFile === 'function') {
+              activeMobileDocViewerState.cachedShareFile = buildMobileViewerShareFile(activeMobileDocViewerState, pdfBlob);
+            }
             const stage = document.getElementById('doc-viewer-stage');
             if (stage) {
               await renderPdfPagesIntoStage({ data: buf }, stage);
@@ -73134,7 +73166,7 @@ function toggleSubTab(tabIndex) {
 
       const cachedCaris = readCache('caris');
       if (cachedCaris && Array.isArray(cachedCaris.list) && cachedCaris.list.length > 0) {
-        mockCaris = cachedCaris.list;
+        mockCaris = [...cachedCaris.list].sort((a, b) => getSignedCariBalanceMobile(b) - getSignedCariBalanceMobile(a));
         if (cachedCaris.summary) liveAllCarisSummary = cachedCaris.summary;
       }
 
@@ -73158,7 +73190,7 @@ function toggleSubTab(tabIndex) {
         mockRealEstates = cachedEstates;
       }
 
-      const cachedEfatura = readCache('efatura');
+      const cachedEfatura = readCache('efatura_portal');
       if (cachedEfatura && (Array.isArray(cachedEfatura.etik) || Array.isArray(cachedEfatura.marif))) {
         liveEfaturaByCompany = {
           etik: Array.isArray(cachedEfatura.etik) ? cachedEfatura.etik : [],
@@ -74907,18 +74939,19 @@ function toggleSubTab(tabIndex) {
               netBakiye: Math.round((totAlacak - totBorc) * 100) / 100
             };
 
-            // Keep all non-zero balance caris + top recent caris, sorted by absolute balance desc
+            // Keep all non-zero balance caris + top recent caris, sorted top-to-bottom by Bize Borçlu (signed rawBalance desc)
             const nonZero = normalized
-              .filter(c => Math.abs(c.rawBalance) >= 1)
-              .sort((a, b) => Math.abs(b.rawBalance) - Math.abs(a.rawBalance));
+              .filter(c => Math.abs(c.rawBalance) >= 1);
             const zeroOnes = normalized
               .filter(c => Math.abs(c.rawBalance) < 1)
               .slice(0, 65);
 
-            mockCaris = [...nonZero, ...zeroOnes].map((c, i) => ({
-              ...c,
-              id: i + 1
-            }));
+            mockCaris = [...nonZero, ...zeroOnes]
+              .sort((a, b) => b.rawBalance - a.rawBalance)
+              .map((c, i) => ({
+                ...c,
+                id: i + 1
+              }));
             saveMobileLiveCache('caris', { list: mockCaris, summary: liveAllCarisSummary });
             updateCariSummaryKPIsMobile();
             return;
@@ -74929,13 +74962,13 @@ function toggleSubTab(tabIndex) {
       if (!liveSupabase) return;
       try {
         const [borcluRes, alacakliRes] = await Promise.all([
-          liveSupabase.from('vega_cariler').select('*').gt('balance', 0).order('balance', { ascending: false }).limit(250),
-          liveSupabase.from('vega_cariler').select('*').lt('balance', 0).order('balance', { ascending: true }).limit(250)
+          liveSupabase.from('vega_cariler').select('*').gt('balance', 0).order('balance', { ascending: false }).limit(300),
+          liveSupabase.from('vega_cariler').select('*').lt('balance', 0).order('balance', { ascending: false }).limit(300)
         ]);
         const data = [...(borcluRes.data || []), ...(alacakliRes.data || [])];
         if (data.length > 0) {
           mockCaris = data
-            .sort((a, b) => Math.abs(Number(b.balance) || 0) - Math.abs(Number(a.balance) || 0))
+            .sort((a, b) => (Number(b.balance) || 0) - (Number(a.balance) || 0))
             .map((c, i) => {
               const bal = Number(c.balance) || 0;
               const absBal = Math.round(Math.abs(bal) * 100) / 100;
@@ -75640,10 +75673,7 @@ function toggleSubTab(tabIndex) {
 
         if (liveSupabase) {
           try {
-            const [cacheRes, usedRes] = await Promise.all([
-              liveSupabase.from('vega_efatura_cache').select('company,invoices'),
-              liveSupabase.from('efatura_kullanildi').select('company,invoice_no,is_used')
-            ]);
+            const usedRes = await liveSupabase.from('efatura_kullanildi').select('company,invoice_no,is_used');
             if (!usedRes.error && Array.isArray(usedRes.data)) {
               const eSet = new Set();
               const mSet = new Set();
@@ -75656,50 +75686,60 @@ function toggleSubTab(tabIndex) {
               liveEfaturaUsedSets.etik = eSet;
               liveEfaturaUsedSets.marif = mSet;
             }
-            if (!cacheRes.error && Array.isArray(cacheRes.data)) {
-              for (const row of cacheRes.data) {
-                const c = row.company;
-                if (c !== 'etik' && c !== 'marif') continue;
-                let arr = row.invoices;
-                if (typeof arr === 'string') {
-                  try { arr = JSON.parse(arr); } catch (_) { arr = []; }
-                }
-                if (Array.isArray(arr) && arr.length > 0) {
-                  liveEfaturaByCompany[c] = arr
-                    .filter(isElectronicInvoiceMobile)
-                    .map(x => normalizeMobileEfaturaRecord(x, c))
-                    .sort((a, b) => (b.dateISO || '').localeCompare(a.dateISO || '') || (b.invoiceNo || '').localeCompare(a.invoiceNo || ''));
-                }
-              }
-            }
           } catch (_) {}
         }
 
-        // Also fetch live integrator endpoints & merge with incoming cache identically to VegaArctosEfaturaPage.tsx
+        // Birincil Kaynak: Doğrudan VegaPortal (Etik) ve Mikrokom Portal (Marif) resmi fatura + e-Arşiv listesi (ETTN/UUID garantili)
         await Promise.allSettled(['etik', 'marif'].map(async (comp) => {
-          const res = await fetch(`https://vega-api.amasyaetas.com/api/${comp}/efaturalar`);
-          if (!res.ok) return;
-          const raw = await res.json();
-          const liveArr = Array.isArray(raw) ? raw : (Array.isArray(raw && raw.data) ? raw.data : []);
-          if (liveArr.length === 0) return;
+          let portalLoaded = false;
+          try {
+            const pRes = await fetch(`https://amasyaetas.com/dars/?action=get_portal_invoices&company=${encodeURIComponent(comp)}`, {
+              headers: { 'X-DARS-KEY': DARS_API_KEY }
+            });
+            if (pRes.ok) {
+              const pj = await pRes.json();
+              if (pj && Array.isArray(pj.invoices) && pj.invoices.length > 0) {
+                const byNo = new Map();
+                pj.invoices.filter(isElectronicInvoiceMobile).forEach(rawInv => {
+                  const norm = normalizeMobileEfaturaRecord(rawInv, comp);
+                  if (norm.invoiceNo) byNo.set(norm.invoiceNo, norm);
+                });
+                liveEfaturaByCompany[comp] = Array.from(byNo.values())
+                  .sort((a, b) => (b.dateISO || '').localeCompare(a.dateISO || '') || (b.invoiceNo || '').localeCompare(a.invoiceNo || ''));
+                portalLoaded = true;
+              }
+            }
+          } catch (_) {}
 
-          const byNo = new Map();
-          (liveEfaturaByCompany[comp] || []).forEach(item => {
-            if (item && item.invoiceNo) byNo.set(item.invoiceNo, item);
-          });
-          liveArr.filter(isElectronicInvoiceMobile).forEach(rawInv => {
-            const norm = normalizeMobileEfaturaRecord(rawInv, comp);
-            if (norm.invoiceNo) byNo.set(norm.invoiceNo, norm);
-          });
-
-          liveEfaturaByCompany[comp] = Array.from(byNo.values())
-            .sort((a, b) => (b.dateISO || '').localeCompare(a.dateISO || '') || (b.invoiceNo || '').localeCompare(a.invoiceNo || ''));
+          if (!portalLoaded) {
+            try {
+              const res = await fetch(`https://vega-api.amasyaetas.com/api/${comp}/efaturalar`);
+              if (!res.ok) return;
+              const raw = await res.json();
+              const liveArr = Array.isArray(raw) ? raw : (Array.isArray(raw && raw.data) ? raw.data : []);
+              if (liveArr.length === 0) return;
+              const byNo = new Map();
+              (liveEfaturaByCompany[comp] || []).forEach(item => {
+                if (item && item.invoiceNo) byNo.set(item.invoiceNo, item);
+              });
+              liveArr.filter(isElectronicInvoiceMobile).forEach(rawInv => {
+                const norm = normalizeMobileEfaturaRecord(rawInv, comp);
+                if (norm.invoiceNo) {
+                  const prev = byNo.get(norm.invoiceNo);
+                  if (prev && prev.ettn && !norm.ettn) norm.ettn = prev.ettn;
+                  byNo.set(norm.invoiceNo, norm);
+                }
+              });
+              liveEfaturaByCompany[comp] = Array.from(byNo.values())
+                .sort((a, b) => (b.dateISO || '').localeCompare(a.dateISO || '') || (b.invoiceNo || '').localeCompare(a.invoiceNo || ''));
+            } catch (_) {}
+          }
         }));
 
         const combined = [...(liveEfaturaByCompany.etik || []).slice(0, 25), ...(liveEfaturaByCompany.marif || []).slice(0, 25)];
         if (combined.length > 0) {
           mockInvoices = combined;
-          saveMobileLiveCache('efatura', liveEfaturaByCompany);
+          saveMobileLiveCache('efatura_portal', liveEfaturaByCompany);
         }
         if (currentScreen === 'e_invoices') renderInvoices();
       } catch (e) {
@@ -76570,6 +76610,13 @@ function toggleSubTab(tabIndex) {
       const qChecksList = document.getElementById('dash-quick-checks-list-sub') || document.getElementById('dash-quick-cekten-sub');
       if (qChecksList) {
         qChecksList.textContent = `${mockChecks.length} Evrak • ${formatNumber(totalChecks)} TL`;
+      }
+
+      const qCards = document.getElementById('dash-quick-cards-sub');
+      if (qCards) {
+        const activeCards = Array.isArray(mockCreditCards) ? mockCreditCards : [];
+        const totalCardDebt = activeCards.reduce((acc, c) => acc + (Number(c.used) || 0), 0);
+        qCards.textContent = `${activeCards.length} Kart • ${formatNumber(totalCardDebt)} TL Borç`;
       }
     }
 
@@ -77446,7 +77493,137 @@ function toggleSubTab(tabIndex) {
       }
     }
 
-    // ---------------- FULL-SCREEN VIEWER CONTROLS ----------------
+    // ---------------- FULL-SCREEN VIEWER CONTROLS (PINCH-TO-ZOOM + 2D PAN + NATIVE iOS SAVE) ----------------
+    let mobileViewerBaseWidth = 340;
+    let mobileViewerGesturesAttached = false;
+
+    function isMobileIOSOrNativeWebView() {
+      if (typeof navigator === 'undefined') return false;
+      const ua = navigator.userAgent || '';
+      const isAppleMobile = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isWk = typeof window !== 'undefined' && Boolean(window.webkit && window.webkit.messageHandlers);
+      return isAppleMobile || isWk;
+    }
+
+    function buildMobileViewerShareFile(st, blob) {
+      if (!st || !blob || typeof File === 'undefined') return null;
+      let mime = String(blob.type || '').toLowerCase();
+      if (!mime || mime === 'application/octet-stream') {
+        mime = st.kind === 'image' ? 'image/jpeg' : (st.kind === 'pdf' ? 'application/pdf' : 'application/octet-stream');
+      }
+      let ext = '.pdf';
+      if (mime.includes('png')) ext = '.png';
+      else if (mime.includes('webp')) ext = '.webp';
+      else if (mime.includes('gif')) ext = '.gif';
+      else if (mime.includes('jpeg') || mime.includes('jpg') || st.kind === 'image') ext = '.jpg';
+      else if (mime.includes('html')) ext = '.html';
+      else if (mime.includes('pdf') || st.kind === 'pdf') ext = '.pdf';
+
+      let rawName = String(st.fileName || st.title || 'Belge').trim();
+      rawName = normalizeMobileFileName(rawName);
+      if (!/\.[a-z0-9]{2,5}$/i.test(rawName)) {
+        rawName += ext;
+      } else if (ext === '.pdf' && !/\.pdf$/i.test(rawName) && mime.includes('pdf')) {
+        rawName = rawName.replace(/\.[a-z0-9]{2,5}$/i, '.pdf');
+      }
+      try {
+        return new File([blob], rawName, { type: mime });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function initMobileDocViewerGestures() {
+      if (mobileViewerGesturesAttached || typeof document === 'undefined') return;
+      const stage = document.getElementById('doc-viewer-stage');
+      if (!stage) return;
+      mobileViewerGesturesAttached = true;
+
+      let isPinching = false;
+      let pinchStartDist = 0;
+      let pinchStartZoom = 1;
+      let pinchCenterRelX = 0;
+      let pinchCenterRelY = 0;
+      let pinchStartScrollLeft = 0;
+      let pinchStartScrollTop = 0;
+      let lastSingleTapTs = 0;
+      let lastTapX = 0;
+      let lastTapY = 0;
+      let touchMoved = false;
+
+      const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+      stage.addEventListener('touchstart', (e) => {
+        if (!activeMobileDocViewerState) return;
+        if (e.touches.length === 2) {
+          isPinching = true;
+          touchMoved = true;
+          pinchStartDist = Math.max(10, getTouchDist(e.touches[0], e.touches[1]));
+          pinchStartZoom = mobileViewerZoom || 1;
+          const rect = stage.getBoundingClientRect();
+          const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          pinchCenterRelX = (midX - rect.left) + stage.scrollLeft;
+          pinchCenterRelY = (midY - rect.top) + stage.scrollTop;
+          pinchStartScrollLeft = stage.scrollLeft;
+          pinchStartScrollTop = stage.scrollTop;
+        } else if (e.touches.length === 1) {
+          touchMoved = false;
+          lastTapX = e.touches[0].clientX;
+          lastTapY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      stage.addEventListener('touchmove', (e) => {
+        if (!activeMobileDocViewerState) return;
+        if (e.touches.length === 2 && isPinching) {
+          e.preventDefault();
+          const curDist = Math.max(10, getTouchDist(e.touches[0], e.touches[1]));
+          const ratio = curDist / pinchStartDist;
+          const nextZoom = Math.max(0.5, Math.min(4.5, Math.round(pinchStartZoom * ratio * 100) / 100));
+          if (nextZoom !== mobileViewerZoom) {
+            const zoomRatio = nextZoom / pinchStartZoom;
+            const rect = stage.getBoundingClientRect();
+            const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+            const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+            mobileViewerZoom = nextZoom;
+            updateMobileViewerZoomUI();
+            stage.scrollLeft = Math.max(0, pinchCenterRelX * zoomRatio - (midX - rect.left));
+            stage.scrollTop = Math.max(0, pinchCenterRelY * zoomRatio - (midY - rect.top));
+          }
+        } else if (e.touches.length === 1) {
+          if (Math.hypot(e.touches[0].clientX - lastTapX, e.touches[0].clientY - lastTapY) > 12) {
+            touchMoved = true;
+          }
+        }
+      }, { passive: false });
+
+      stage.addEventListener('touchend', (e) => {
+        if (e.touches.length < 2) {
+          isPinching = false;
+        }
+        if (e.touches.length === 0 && !touchMoved && e.changedTouches && e.changedTouches.length === 1) {
+          const now = Date.now();
+          const ct = e.changedTouches[0];
+          if (now - lastSingleTapTs < 280 && Math.hypot(ct.clientX - lastTapX, ct.clientY - lastTapY) < 30) {
+            const rect = stage.getBoundingClientRect();
+            const relX = (ct.clientX - rect.left) + stage.scrollLeft;
+            const relY = (ct.clientY - rect.top) + stage.scrollTop;
+            const prevZoom = mobileViewerZoom || 1;
+            const nextZoom = prevZoom > 1.25 ? 1 : 2.25;
+            mobileViewerZoom = nextZoom;
+            updateMobileViewerZoomUI();
+            const zRatio = nextZoom / prevZoom;
+            stage.scrollLeft = Math.max(0, relX * zRatio - (ct.clientX - rect.left));
+            stage.scrollTop = Math.max(0, relY * zRatio - (ct.clientY - rect.top));
+            lastSingleTapTs = 0;
+          } else {
+            lastSingleTapTs = now;
+          }
+        }
+      }, { passive: true });
+    }
+
     function closeMobileDocumentViewer() {
       const viewer = document.getElementById('dars-fullscreen-doc-viewer');
       const stage = document.getElementById('doc-viewer-stage');
@@ -77462,34 +77639,57 @@ function toggleSubTab(tabIndex) {
     function updateMobileViewerZoomUI() {
       const lbl = document.getElementById('doc-viewer-zoom-label');
       if (lbl) lbl.textContent = Math.round(mobileViewerZoom * 100) + '%';
+      const stage = document.getElementById('doc-viewer-stage');
       const target = document.getElementById('doc-viewer-zoom-target');
       if (!target) return;
+      if (!mobileViewerBaseWidth || mobileViewerBaseWidth < 200) {
+        mobileViewerBaseWidth = Math.max(300, ((stage && stage.clientWidth) || 364) - 24);
+      }
       const mode = target.getAttribute('data-zoom-mode') || 'width';
       if (mode === 'scale') {
         target.style.transform = `scale(${mobileViewerZoom})`;
-        target.style.transformOrigin = 'top center';
+        target.style.transformOrigin = 'top left';
       } else {
-        target.style.width = Math.round(mobileViewerZoom * 100) + '%';
+        const pxW = Math.round(mobileViewerBaseWidth * mobileViewerZoom);
+        target.style.width = pxW + 'px';
+        target.style.minWidth = pxW + 'px';
         target.style.maxWidth = 'none';
       }
     }
 
     function adjustMobileViewerZoom(delta) {
-      mobileViewerZoom = Math.max(0.5, Math.min(3.5, Math.round((mobileViewerZoom + delta) * 100) / 100));
+      const stage = document.getElementById('doc-viewer-stage');
+      const prevZoom = mobileViewerZoom || 1;
+      const nextZoom = Math.max(0.5, Math.min(4.5, Math.round((prevZoom + delta) * 100) / 100));
+      if (nextZoom === prevZoom) return;
+      const centerX = stage ? (stage.scrollLeft + stage.clientWidth / 2) : 0;
+      const centerY = stage ? (stage.scrollTop + stage.clientHeight / 2) : 0;
+      mobileViewerZoom = nextZoom;
       updateMobileViewerZoomUI();
+      if (stage) {
+        const ratio = nextZoom / prevZoom;
+        stage.scrollLeft = Math.max(0, centerX * ratio - stage.clientWidth / 2);
+        stage.scrollTop = Math.max(0, centerY * ratio - stage.clientHeight / 2);
+      }
     }
 
     function resetMobileViewerZoom() {
       mobileViewerZoom = 1;
       updateMobileViewerZoomUI();
+      const stage = document.getElementById('doc-viewer-stage');
+      if (stage) {
+        stage.scrollLeft = 0;
+        stage.scrollTop = 0;
+      }
     }
 
     async function renderPdfPagesIntoStage(pdfSourceUrlOrBuffer, stageEl) {
       const pdfLib = window.pdfjsLib;
+      mobileViewerBaseWidth = Math.max(300, (stageEl.clientWidth || 364) - 24);
       if (!pdfLib) {
         const fallbackUrl = typeof pdfSourceUrlOrBuffer === 'string' ? pdfSourceUrlOrBuffer : '';
         stageEl.innerHTML = `
-          <div id="doc-viewer-zoom-target" class="w-full h-full min-h-[72vh] bg-white rounded-xl overflow-hidden shadow-xl">
+          <div id="doc-viewer-zoom-target" style="width:${mobileViewerBaseWidth}px;margin:0 auto;" class="h-full min-h-[72vh] bg-white rounded-xl overflow-hidden shadow-xl">
             <iframe src="${escapeMobileHtml(fallbackUrl)}" class="w-full h-[75vh] border-0 bg-white"></iframe>
           </div>
         `;
@@ -77504,10 +77704,17 @@ function toggleSubTab(tabIndex) {
         const resp = await fetch(pdfSourceUrlOrBuffer);
         if (!resp.ok) throw new Error('PDF verisi indirilemedi (' + resp.status + ')');
         const buf = await resp.arrayBuffer();
-        if (activeMobileDocViewerState && !activeMobileDocViewerState.binaryBlob) {
-          activeMobileDocViewerState.binaryBlob = new Blob([buf], { type: 'application/pdf' });
+        if (activeMobileDocViewerState) {
+          if (!activeMobileDocViewerState.binaryBlob) {
+            activeMobileDocViewerState.binaryBlob = new Blob([buf], { type: 'application/pdf' });
+          }
+          if (!activeMobileDocViewerState.cachedShareFile) {
+            activeMobileDocViewerState.cachedShareFile = buildMobileViewerShareFile(activeMobileDocViewerState, activeMobileDocViewerState.binaryBlob);
+          }
         }
         docParam = { data: buf };
+      } else if (activeMobileDocViewerState && activeMobileDocViewerState.binaryBlob && !activeMobileDocViewerState.cachedShareFile) {
+        activeMobileDocViewerState.cachedShareFile = buildMobileViewerShareFile(activeMobileDocViewerState, activeMobileDocViewerState.binaryBlob);
       }
 
       const pdfDoc = await pdfLib.getDocument(docParam).promise;
@@ -77517,10 +77724,13 @@ function toggleSubTab(tabIndex) {
         subEl.textContent = (activeMobileDocViewerState.subtitle || 'PDF Belgesi') + ` • ${totalPages} Sayfa`;
       }
 
-      stageEl.innerHTML = `<div id="doc-viewer-zoom-target" class="w-full space-y-3 flex flex-col items-center"></div>`;
+      stageEl.innerHTML = `
+        <div id="doc-viewer-zoom-target" style="width:${mobileViewerBaseWidth}px;min-width:${mobileViewerBaseWidth}px;margin:0 auto;" class="space-y-3"></div>
+        <p class="mt-2.5 text-[10.5px] text-slate-400 text-center">İki parmakla büyütüp küçültebilir, çift dokunabilir veya + / − butonlarını kullanabilirsiniz</p>
+      `;
       const wrapper = document.getElementById('doc-viewer-zoom-target');
-      const dpr = Math.min(2.5, (window.devicePixelRatio || 1) * 1.6);
-      const baseWidth = Math.max(320, (stageEl.clientWidth || 350) - 16);
+      const dpr = Math.min(3.0, (window.devicePixelRatio || 1) * 1.85);
+      const baseWidth = mobileViewerBaseWidth;
 
       for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
         const page = await pdfDoc.getPage(pageNum);
@@ -77549,14 +77759,71 @@ function toggleSubTab(tabIndex) {
         const ctx = canvas.getContext('2d');
         await page.render({ canvasContext: ctx, viewport }).promise;
       }
+      updateMobileViewerZoomUI();
     }
 
     async function downloadCurrentMobileViewerDoc() {
       const st = activeMobileDocViewerState;
       if (!st) return;
-      const fileName = st.fileName || ((st.title || 'belge').replace(/\s+/g, '_') + (st.kind === 'image' ? '.jpg' : '.pdf'));
+
+      // 1. iPhone / iPad / iOS WKWebView: <a download> çalışmadığı için önbellekteki File nesnesiyle senkron yerel iOS kaydetme menüsünü ("Görüntüyü Kaydet" / "Dosyalara Kaydet") aç
+      if (isMobileIOSOrNativeWebView() && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        if (!st.cachedShareFile && st.binaryBlob) {
+          st.cachedShareFile = buildMobileViewerShareFile(st, st.binaryBlob);
+        }
+        if (!st.cachedShareFile && st.a4Html && !st.resolvedUrl) {
+          const htmlBlob = new Blob([st.a4Html], { type: 'text/html;charset=utf-8' });
+          st.cachedShareFile = buildMobileViewerShareFile({ ...st, kind: 'html' }, htmlBlob);
+        }
+        if (st.cachedShareFile && (!navigator.canShare || navigator.canShare({ files: [st.cachedShareFile] }))) {
+          try {
+            await navigator.share({
+              files: [st.cachedShareFile],
+              title: st.cachedShareFile.name
+            });
+            return;
+          } catch (shareErr) {
+            if (shareErr && shareErr.name === 'AbortError') return;
+          }
+        }
+        // Belge hala arka planda indiriliyorsa tamamla ve kullanıcıya tek dokunuşla kaydettir
+        if (st.preloadPromise) {
+          showToast('Belge hazırlanıyor...');
+          try { await st.preloadPromise; } catch (_) {}
+        } else if (!st.binaryBlob && st.resolvedUrl) {
+          showToast('Belge hazırlanıyor...');
+          try {
+            const r = await fetch(st.resolvedUrl);
+            if (r.ok) {
+              const b = await r.blob();
+              st.binaryBlob = b;
+              st.cachedShareFile = buildMobileViewerShareFile(st, b);
+            }
+          } catch (_) {}
+        }
+        if (st.cachedShareFile && (!navigator.canShare || navigator.canShare({ files: [st.cachedShareFile] }))) {
+          try {
+            await navigator.share({
+              files: [st.cachedShareFile],
+              title: st.cachedShareFile.name
+            });
+            return;
+          } catch (err2) {
+            if (err2 && err2.name === 'AbortError') return;
+            showToast('Kaydetmek için tekrar İndir butonuna dokunun');
+            return;
+          }
+        }
+      }
+
+      // 2. Masaüstü Tarayıcılar (Chrome / Edge / Safari macOS): Doğrudan dosya indirme (<a download>)
+      const fallbackShareFile = st.cachedShareFile || (st.binaryBlob ? buildMobileViewerShareFile(st, st.binaryBlob) : null);
+      const fileName = (fallbackShareFile && fallbackShareFile.name) || normalizeMobileFileName(st.fileName || ((st.title || 'belge') + (st.kind === 'image' ? '.jpg' : '.pdf')));
 
       try {
+        if (st.preloadPromise && !st.binaryBlob) {
+          try { await st.preloadPromise; } catch (_) {}
+        }
         if (st.binaryBlob || st.resolvedUrl) {
           let blobUrl = st.objectUrl;
           let revokeAfter = false;
@@ -77569,6 +77836,7 @@ function toggleSubTab(tabIndex) {
               if (r.ok) {
                 const b = await r.blob();
                 st.binaryBlob = b;
+                st.cachedShareFile = buildMobileViewerShareFile(st, b);
                 blobUrl = URL.createObjectURL(b);
                 revokeAfter = true;
               }
@@ -77579,7 +77847,6 @@ function toggleSubTab(tabIndex) {
             const a = document.createElement('a');
             a.href = href;
             a.download = fileName;
-            a.target = '_blank';
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -77600,14 +77867,32 @@ function toggleSubTab(tabIndex) {
     async function shareCurrentMobileViewerDoc() {
       const st = activeMobileDocViewerState;
       if (!st) return;
-      const fileName = st.fileName || ((st.title || 'DARS_Belge').replace(/[^a-zA-Z0-9._-]/g, '_') + (st.kind === 'image' ? '.jpg' : '.pdf'));
 
       try {
+        if (!st.cachedShareFile && st.binaryBlob) {
+          st.cachedShareFile = buildMobileViewerShareFile(st, st.binaryBlob);
+        }
+        if (st.cachedShareFile && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+          if (!navigator.canShare || navigator.canShare({ files: [st.cachedShareFile] })) {
+            await navigator.share({
+              title: st.title || st.cachedShareFile.name,
+              files: [st.cachedShareFile]
+            });
+            return;
+          }
+        }
+
+        if (st.preloadPromise && !st.binaryBlob) {
+          try { await st.preloadPromise; } catch (_) {}
+        }
         let blob = st.binaryBlob;
         if (!blob && st.resolvedUrl) {
           try {
             const r = await fetch(st.resolvedUrl);
-            if (r.ok) blob = await r.blob();
+            if (r.ok) {
+              blob = await r.blob();
+              st.binaryBlob = blob;
+            }
           } catch (_) {}
         }
         if (!blob && st.a4Html) {
@@ -77615,23 +77900,22 @@ function toggleSubTab(tabIndex) {
         }
 
         if (blob && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-          const mime = blob.type || (st.kind === 'image' ? 'image/jpeg' : 'application/pdf');
-          const shareName = mime.includes('html') && !fileName.endsWith('.html') ? (fileName.replace(/\.pdf$/i, '') + '.html') : fileName;
-          const fileObj = new File([blob], shareName, { type: mime });
-          if (!navigator.canShare || navigator.canShare({ files: [fileObj] })) {
-            await navigator.share({
-              title: st.title || 'Etaş Et ve Et Ürünleri Belgesi',
-              text: st.subtitle || st.title || '',
-              files: [fileObj]
-            });
-            return;
+          const fileObj = buildMobileViewerShareFile(st, blob);
+          if (fileObj) {
+            st.cachedShareFile = fileObj;
+            if (!navigator.canShare || navigator.canShare({ files: [fileObj] })) {
+              await navigator.share({
+                title: st.title || fileObj.name,
+                files: [fileObj]
+              });
+              return;
+            }
           }
         }
 
         if (st.resolvedUrl && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
           await navigator.share({
             title: st.title || 'Etaş Et ve Et Ürünleri Belgesi',
-            text: st.subtitle || '',
             url: st.resolvedUrl
           });
           return;
@@ -77676,6 +77960,8 @@ function toggleSubTab(tabIndex) {
       const footer = document.getElementById('doc-viewer-footer');
       if (!viewer || !stage || !footer) return;
 
+      initMobileDocViewerGestures();
+
       if (activeMobileDocViewerState && activeMobileDocViewerState.objectUrl) {
         try { URL.revokeObjectURL(activeMobileDocViewerState.objectUrl); } catch (_) {}
       }
@@ -77683,14 +77969,21 @@ function toggleSubTab(tabIndex) {
       mobileViewerZoom = 1;
       updateMobileViewerZoomUI();
 
+      const initialBlob = opts.blob || null;
+      const detectedKind = opts.kind || detectMobileFileKind(opts.fileName || opts.filePath || opts.url || '');
       activeMobileDocViewerState = {
         ...opts,
         resolvedUrl: opts.url || null,
-        binaryBlob: opts.blob || null,
+        binaryBlob: initialBlob,
+        cachedShareFile: null,
+        preloadPromise: null,
         objectUrl: null,
         a4Html: opts.a4Html || null,
-        kind: opts.kind || detectMobileFileKind(opts.fileName || opts.filePath || opts.url || '')
+        kind: detectedKind
       };
+      if (initialBlob) {
+        activeMobileDocViewerState.cachedShareFile = buildMobileViewerShareFile(activeMobileDocViewerState, initialBlob);
+      }
 
       if (titleEl) titleEl.textContent = opts.title || opts.fileName || 'Belge Önizleme';
       if (subEl) subEl.textContent = opts.subtitle || 'Etaş Et ve Et Ürünleri';
@@ -77754,20 +78047,39 @@ function toggleSubTab(tabIndex) {
         if (!activeMobileDocViewerState) return;
         activeMobileDocViewerState.resolvedUrl = targetUrl;
 
-        const kind = activeMobileDocViewerState.kind;
+        const currentSt = activeMobileDocViewerState;
+        const kind = currentSt.kind;
+        stage.scrollLeft = 0;
+        stage.scrollTop = 0;
+        mobileViewerBaseWidth = Math.max(300, (stage.clientWidth || 364) - 24);
+
         if (kind === 'image') {
+          // Arka planda anında binaryBlob + File önbelleğe al (iPhone WKWebView İndir/Kaydet butonunda 0ms gecikmesiz açılsın)
+          currentSt.preloadPromise = (async () => {
+            try {
+              const r = await fetch(targetUrl);
+              if (r.ok && activeMobileDocViewerState === currentSt) {
+                const b = await r.blob();
+                currentSt.binaryBlob = b;
+                currentSt.cachedShareFile = buildMobileViewerShareFile(currentSt, b);
+              }
+            } catch (_) {}
+          })();
+
           stage.innerHTML = `
-            <div class="w-full flex flex-col items-center justify-center my-auto">
+            <div class="block">
               <img
                 id="doc-viewer-zoom-target"
                 src="${escapeMobileHtml(targetUrl)}"
                 alt="${escapeMobileHtml(opts.title || 'Görsel')}"
-                ondblclick="mobileViewerZoom = mobileViewerZoom > 1.2 ? 1 : 2; updateMobileViewerZoomUI();"
-                class="w-full rounded-xl shadow-2xl bg-white object-contain transition-all duration-150"
+                style="width:${mobileViewerBaseWidth}px;min-width:${mobileViewerBaseWidth}px;max-width:none;height:auto;display:block;margin:0 auto;"
+                class="rounded-xl shadow-2xl bg-white select-none"
+                draggable="false"
               />
-              <p class="mt-2.5 text-[10.5px] text-slate-400 text-center">Yakınlaştırmak için üstteki + / − butonlarını kullanın veya görsele çift dokunun</p>
+              <p class="mt-2.5 text-[10.5px] text-slate-400 text-center">İki parmakla büyütüp küçültebilir, çift dokunabilir veya üstteki + / − butonlarını kullanabilirsiniz</p>
             </div>
           `;
+          updateMobileViewerZoomUI();
         } else if (kind === 'pdf') {
           await renderPdfPagesIntoStage(targetUrl, stage);
         } else {

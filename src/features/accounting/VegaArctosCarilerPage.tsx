@@ -114,9 +114,7 @@ export function VegaArctosCarilerPage() {
   });
   const [searchQuery, setSearchQuery] = useState(searchParamVal);
   const [localSearch, setLocalSearch] = useState(searchParamVal);
-  const [typeFilter, setTypeFilter] = useState<'all' | 'customer' | 'supplier'>(() =>
-    codeParam || searchParamVal ? 'all' : 'customer'
-  );
+  const [typeFilter, setTypeFilter] = useState<'all' | 'customer' | 'supplier'>('all');
   const [sortField, setSortField] = useState<'code' | 'name' | 'tax' | 'type' | 'lastTransactionDate' | 'balance'>('balance');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [currentPage, setCurrentPage] = useState(1);
@@ -604,34 +602,9 @@ export function VegaArctosCarilerPage() {
   const sortedCariler = useMemo(() => {
     return [...filteredCariler].sort((a, b) => {
       if (sortField === 'balance') {
-        const isCustomerA = getCleanType(a.type) === 'Müşteri';
-        const isCustomerB = getCleanType(b.type) === 'Müşteri';
-
-        if (sortDirection === 'desc') {
-          // Priority: Customers first, then Suppliers
-          if (isCustomerA && !isCustomerB) return -1;
-          if (!isCustomerA && isCustomerB) return 1;
-
-          if (isCustomerA && isCustomerB) {
-            // Customers: highest to lowest
-            return (b.balance || 0) - (a.balance || 0);
-          } else {
-            // Suppliers: highest magnitude to lowest (e.g. -5M, -2M, 0)
-            return Math.abs(b.balance || 0) - Math.abs(a.balance || 0);
-          }
-        } else {
-          // Ascending order: Suppliers first (since they are negative), then Customers
-          if (!isCustomerA && isCustomerB) return -1;
-          if (isCustomerA && !isCustomerB) return 1;
-
-          if (!isCustomerA && !isCustomerB) {
-            // Suppliers: lowest magnitude to highest (e.g. 0, -2M, -5M)
-            return Math.abs(a.balance || 0) - Math.abs(b.balance || 0);
-          } else {
-            // Customers: lowest to highest (0 to 5M)
-            return (a.balance || 0) - (b.balance || 0);
-          }
-        }
+        const balA = Number(a.balance) || 0;
+        const balB = Number(b.balance) || 0;
+        return sortDirection === 'desc' ? (balB - balA) : (balA - balB);
       }
 
       let valA: any = '';
