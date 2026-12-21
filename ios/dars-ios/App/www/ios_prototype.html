@@ -70363,6 +70363,7 @@ function toggleSubTab(tabIndex) {
           'Toplam Tutar', `${formatNumber(sumAmount)} TL`
         );
 
+        const sumAvgPrice = sumWeight > 0 ? (sumAmount / sumWeight) : 0;
         const nextKesimCariHtml = `
           <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
             <div class="flex justify-between items-center gap-2">
@@ -70373,26 +70374,32 @@ function toggleSubTab(tabIndex) {
               <table class="w-full table-fixed text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
-                    <th class="px-2 py-1.5 w-[44%]">Müstahsil / Tedarikçi</th>
-                    <th class="px-1.5 py-1.5 w-[28%] text-right">Baş / Karkas</th>
-                    <th class="px-2 py-1.5 w-[28%] text-right">Toplam Tutar</th>
+                    <th class="px-1.5 py-1.5 w-[35%]">Müstahsil</th>
+                    <th class="px-1 py-1.5 w-[25%] text-right">Baş / Kg</th>
+                    <th class="px-1 py-1.5 w-[15%] text-right">Ort.Fyt</th>
+                    <th class="px-1.5 py-1.5 w-[25%] text-right">Tutar</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
-                  ${groups.length > 0 ? groups.map(g => `
-                    <tr onclick="openKesimCariSupplierModal('${g.supplier.replace(/'/g, "\\'")}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
-                      <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(g.supplier)}</td>
-                      <td class="px-1.5 py-1 text-right text-[10px] font-[600] text-slate-600 truncate">${formatCompactTableAmount(g.totalHeads)}B / ${formatCompactTableAmount(Math.round(g.totalWeight))}Kg</td>
-                      <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(g.totalAmount)}</td>
-                    </tr>
-                  `).join('') : `
-                    <tr><td colspan="3" class="px-3 py-3 text-center text-slate-400">Müstahsil kaydı bulunamadı.</td></tr>
+                  ${groups.length > 0 ? groups.map(g => {
+                    const gAvgPrice = g.totalWeight > 0 ? Math.round((g.totalAmount / g.totalWeight) * 100) / 100 : 0;
+                    return `
+                      <tr onclick="openKesimCariSupplierModal('${g.supplier.replace(/'/g, "\\'")}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
+                        <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(g.supplier)}</td>
+                        <td class="px-1 py-1 text-right text-[10px] font-[600] text-slate-600 truncate">${formatCompactTableAmount(g.totalHeads)}B / ${formatCompactTableAmount(Math.round(g.totalWeight))}</td>
+                        <td class="px-1 py-1 text-right text-[10px] font-[700] text-kt-primary truncate">${gAvgPrice > 0 ? formatCompactTableAmount(gAvgPrice) : '-'}</td>
+                        <td class="px-1.5 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(g.totalAmount)}</td>
+                      </tr>
+                    `;
+                  }).join('') : `
+                    <tr><td colspan="4" class="px-3 py-3 text-center text-slate-400">Müstahsil kaydı bulunamadı.</td></tr>
                   `}
                 </tbody>
                 <tfoot>
                   <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900 text-[10.5px]">
-                    <td class="px-2 py-1.5 text-slate-600 truncate">Toplam (${formatCompactTableAmount(sumHeads)}B / ${formatCompactTableAmount(Math.round(sumWeight))}Kg)</td>
-                    <td colspan="2" class="px-2 py-1.5 text-right text-black truncate">${formatCompactTableAmount(sumAmount)}</td>
+                    <td colspan="2" class="px-1.5 py-1.5 text-slate-600 truncate">Toplam (${formatCompactTableAmount(sumHeads)}B / ${formatCompactTableAmount(Math.round(sumWeight))}Kg)</td>
+                    <td class="px-1 py-1.5 text-right text-[10px] text-kt-primary truncate">${sumAvgPrice > 0 ? formatCompactTableAmount(Math.round(sumAvgPrice)) : '-'}</td>
+                    <td class="px-1.5 py-1.5 text-right text-black truncate">${formatCompactTableAmount(sumAmount)}</td>
                   </tr>
                 </tfoot>
               </table>
@@ -70465,6 +70472,7 @@ function toggleSubTab(tabIndex) {
         ? 'BU AY KESİM LİSTESİ'
         : (activeSlaughterPeriod === 'year' ? `${curYearPrefix} YILI KESİM LİSTESİ` : 'TÜM KESİM LİSTESİ');
 
+      const avgUnitPrice = statObj.weight > 0 ? Math.round((statObj.amount / statObj.weight) * 100) / 100 : 0;
       const visibleSlaughters = list.slice(0, 250);
       const nextSlaughtersHtml = `
         <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
@@ -70476,40 +70484,43 @@ function toggleSubTab(tabIndex) {
             <table class="w-full table-fixed text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
-                  <th class="px-2 py-1.5 w-[18%]">Tarih</th>
-                  <th class="px-1.5 py-1.5 w-[35%]">Müstahsil</th>
-                  <th class="px-1.5 py-1.5 w-[23%] text-right">Baş / Kg</th>
-                  <th class="px-2 py-1.5 w-[24%] text-right">Tutar</th>
+                  <th class="px-1.5 py-1.5 w-[16%]">Tarih</th>
+                  <th class="px-1 py-1.5 w-[28%]">Müstahsil</th>
+                  <th class="px-1 py-1.5 w-[20%] text-right">Baş / Kg</th>
+                  <th class="px-1 py-1.5 w-[14%] text-right">Fiyat</th>
+                  <th class="px-1.5 py-1.5 w-[22%] text-right">Tutar</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200">
                 ${visibleSlaughters.length > 0 ? visibleSlaughters.map(s => {
-                  const uPrice = Number(s.unitPrice) || 0;
+                  const weightNum = Number(s.weight) || 0;
                   const totAmt = Number(s.amount) || 0;
+                  const uPrice = Number(s.unitPrice) || ((weightNum > 0 && totAmt > 0) ? (Math.round((totAmt / weightNum) * 100) / 100) : 0);
                   const hasZeroPrice = uPrice === 0 && totAmt === 0;
                   const headsVal = Number(s.heads || s.count) || 0;
-                  const weightRound = Math.round(Number(s.weight) || 0);
+                  const weightRound = Math.round(weightNum);
                   const safeId = String(s.id).replace(/'/g, "\\'");
                   return `
                     <tr onclick="openMobileSlaughterDetailSheet('${safeId}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
-                      <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(s.date))}</td>
-                      <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(s.supplier || '-')}</td>
-                      <td class="px-1.5 py-1 text-right text-[10px] font-[600] text-slate-700 truncate">${headsVal}B / ${formatCompactTableAmount(weightRound)}</td>
-                      <td class="px-2 py-1 text-right font-[700] ${hasZeroPrice ? 'text-amber-600' : 'text-slate-900'} truncate">${hasZeroPrice ? 'Bekliyor' : formatCompactTableAmount(totAmt)}</td>
+                      <td class="px-1.5 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(s.date))}</td>
+                      <td class="px-1 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(s.supplier || '-')}</td>
+                      <td class="px-1 py-1 text-right text-[10px] font-[600] text-slate-700 truncate">${headsVal}B / ${formatCompactTableAmount(weightRound)}</td>
+                      <td class="px-1 py-1 text-right text-[10px] font-[700] ${uPrice > 0 ? 'text-kt-primary' : 'text-slate-400'} truncate">${uPrice > 0 ? formatCompactTableAmount(uPrice) : '-'}</td>
+                      <td class="px-1.5 py-1 text-right font-[700] ${hasZeroPrice ? 'text-amber-600' : 'text-slate-900'} truncate">${hasZeroPrice ? 'Bekliyor' : formatCompactTableAmount(totAmt)}</td>
                     </tr>
                   `;
                 }).join('') : `
-                  <tr><td colspan="4" class="px-3 py-3 text-center text-slate-400">Seçili dönemde kesim kaydı bulunamadı.</td></tr>
+                  <tr><td colspan="5" class="px-3 py-3 text-center text-slate-400">Seçili dönemde kesim kaydı bulunamadı.</td></tr>
                 `}
               </tbody>
               <tfoot>
                 <tr class="bg-slate-50/70 border-t border-slate-200 text-[10px] font-[700] text-slate-700">
-                  <td colspan="2" class="px-2 py-1 truncate">Toplam Baş: <span class="text-slate-900">${formatCompactTableAmount(statObj.heads)} Baş</span></td>
-                  <td colspan="2" class="px-2 py-1 text-right truncate">Toplam Kg: <span class="text-slate-900">${formatCompactTableAmount(Math.round(statObj.weight))} Kg</span></td>
+                  <td colspan="3" class="px-1.5 py-1 truncate">Baş: <span class="text-slate-900">${formatCompactTableAmount(statObj.heads)}</span> • Kg: <span class="text-slate-900">${formatCompactTableAmount(Math.round(statObj.weight))}</span></td>
+                  <td colspan="2" class="px-1.5 py-1 text-right truncate">Ort. Fiyat: <span class="text-kt-primary">${avgUnitPrice > 0 ? formatCompactTableAmount(avgUnitPrice) : '-'}</span></td>
                 </tr>
                 <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
-                  <td colspan="2" class="px-2 py-1.5 text-slate-600 truncate">Toplam (${statObj.records} Kesim)</td>
-                  <td colspan="2" class="px-2 py-1.5 text-right text-black truncate">${formatCompactTableAmount(statObj.amount)}</td>
+                  <td colspan="3" class="px-1.5 py-1.5 text-slate-600 truncate">Toplam (${statObj.records} Kesim)</td>
+                  <td colspan="2" class="px-1.5 py-1.5 text-right text-black truncate">${formatCompactTableAmount(statObj.amount)}</td>
                 </tr>
               </tfoot>
             </table>
@@ -70607,21 +70618,26 @@ function toggleSubTab(tabIndex) {
             <table class="w-full table-fixed text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
-                  <th class="px-2 py-1.5 w-[22%]">Tarih</th>
-                  <th class="px-1.5 py-1.5 w-[24%]">Tür / Baş</th>
-                  <th class="px-1.5 py-1.5 w-[26%] text-right">Karkas Kg</th>
-                  <th class="px-2 py-1.5 w-[28%] text-right">Tutar</th>
+                  <th class="px-1.5 py-1.5 w-[21%]">Tarih</th>
+                  <th class="px-1 py-1.5 w-[31%] text-right">Baş / Kg</th>
+                  <th class="px-1 py-1.5 w-[18%] text-right">Fiyat</th>
+                  <th class="px-1.5 py-1.5 w-[30%] text-right">Tutar</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200">
-                ${records.map(r => `
-                  <tr class="bg-white h-[28px]">
-                    <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(r.date))}</td>
-                    <td class="px-1.5 py-1 text-[10px] font-[600] text-slate-700 truncate">${escapeMobileHtml(r.animalType || 'DANA')} (${r.heads}B)</td>
-                    <td class="px-1.5 py-1 text-right font-[600] text-slate-700 truncate">${formatCompactTableAmount(r.weight)} Kg</td>
-                    <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(r.amount)}</td>
-                  </tr>
-                `).join('')}
+                ${records.map(r => {
+                  const rWeight = Number(r.weight) || 0;
+                  const rAmt = Number(r.amount) || 0;
+                  const rPrice = Number(r.unitPrice) || ((rWeight > 0 && rAmt > 0) ? (Math.round((rAmt / rWeight) * 100) / 100) : 0);
+                  return `
+                    <tr class="bg-white h-[28px]">
+                      <td class="px-1.5 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(r.date))}</td>
+                      <td class="px-1 py-1 text-right text-[10px] font-[600] text-slate-700 truncate">${r.heads}B / ${formatCompactTableAmount(Math.round(rWeight))}</td>
+                      <td class="px-1 py-1 text-right text-[10px] font-[700] text-kt-primary truncate">${rPrice > 0 ? formatCompactTableAmount(rPrice) : '-'}</td>
+                      <td class="px-1.5 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(rAmt)}</td>
+                    </tr>
+                  `;
+                }).join('')}
               </tbody>
             </table>
           </div>
