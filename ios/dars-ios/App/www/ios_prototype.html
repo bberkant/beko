@@ -62195,6 +62195,40 @@ function toggleSubTab(tabIndex) {
       return new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 }).format(n);
     }
 
+    function formatCompactTableAmount(num) {
+      const n = Number(num || 0);
+      if (!Number.isFinite(n) || Math.abs(n) < 0.005) return '0';
+      const roundedCents = Math.round(n * 100);
+      const hasCents = Math.abs(roundedCents % 100) !== 0;
+      return new Intl.NumberFormat('tr-TR', {
+        minimumFractionDigits: hasCents ? 2 : 0,
+        maximumFractionDigits: hasCents ? 2 : 0
+      }).format(roundedCents / 100);
+    }
+
+    function formatShortTableDate(dateStr) {
+      const s = String(dateStr || '').trim();
+      if (!s || s === '-') return '-';
+      const m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+      if (m) return `${m[1]}.${m[2]}.${m[3].slice(2)}`;
+      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) return `${iso[3]}.${iso[2]}.${iso[1].slice(2)}`;
+      return s;
+    }
+
+    function buildGenelToplamBoxHtml(label, valueText) {
+      return `
+        <div class="flex border-2 border-black h-[36px] items-center text-center font-[800] rounded-sm overflow-hidden">
+          <div class="w-1/2 bg-slate-100 border-r-2 border-black h-full flex items-center justify-center text-[11.5px] uppercase text-black px-1.5 leading-tight">
+            ${label || 'GENEL TOPLAM'}
+          </div>
+          <div class="w-1/2 bg-white h-full flex items-center justify-center text-[13.5px] text-black px-1.5 truncate">
+            ${valueText ?? '0'}
+          </div>
+        </div>
+      `;
+    }
+
     function normalizeTakasSearchToken(str) {
       if (!str) return '';
       return cleanTurkishText(String(str))
@@ -63481,55 +63515,116 @@ function toggleSubTab(tabIndex) {
             </div>
           </div>
 
-          <!-- Takasta Olmayan Çekler & Genel Toplam (Web Panel Alt Tablo Birebir) -->
-          <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
-            <div class="flex justify-between items-center">
-              <h4 class="text-xs font-[800] text-red-600 uppercase tracking-wider">TAKASTA OLMAYAN ÇEKLER</h4>
-              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700]">${dash.nonTakasChecks.length} Adet</span>
-            </div>
-            <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px]">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10.5px]">
-                    <th class="px-2.5 py-1.5 w-[48%]">Alacaklı / Açıklama</th>
-                    <th class="px-2 py-1.5 w-[24%]">Banka</th>
-                    <th class="px-2.5 py-1.5 w-[28%] text-right">Tutar</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-200">
-                  ${dash.nonTakasChecks.length > 0 ? dash.nonTakasChecks.map(rawChk => {
-                    const credDisp = formatTaksitDescMobile(rawChk.creditor || rawChk.supplier || rawChk.kesideci || '-');
-                    const bankDisp = formatTaksitDescMobile(rawChk.debtor || rawChk.bank_name || rawChk.bank || '');
-                    const amtNum = Number(rawChk.amount || 0);
-                    return `
-                      <tr onclick="openCheckActionModal('${rawChk.id}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[30px]">
-                        <td class="px-2.5 py-1 font-[600] text-slate-800 uppercase truncate max-w-[155px]">${credDisp}</td>
-                        <td class="px-2 py-1 text-[10.5px] font-[600] text-slate-600 uppercase truncate max-w-[80px]">${bankDisp}</td>
-                        <td class="px-2.5 py-1 text-right font-[700] text-slate-900">${formatTakasExcelNumber(amtNum) || '0'}</td>
-                      </tr>
-                    `;
-                  }).join('') : `
-                    <tr><td colspan="3" class="px-3 py-3 text-center text-slate-400 text-[11px]">Seçili tarihte takasta olmayan evrak bulunmamaktadır.</td></tr>
-                  `}
-                </tbody>
-                <tfoot>
-                  <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
-                    <td colspan="2" class="px-2.5 py-1.5 text-right text-slate-600">Toplam</td>
-                    <td class="px-2.5 py-1.5 text-right text-black">${formatTakasExcelNumber(dash.nonTakasTotal) || '0'}</td>
-                  </tr>
-                </tfoot>
-              </table>
+          <!-- Takasta Olan Çekler, Takasta Olmayan Çekler & Genel Toplam (Anasayfa ile Birebir) -->
+          <div class="kt-card p-3 space-y-3 bg-white border border-slate-200 shadow-xs">
+            ${(() => {
+              const sortedTakasRows = [];
+              dash.activeBankCols.forEach(col => {
+                const colDisp = formatBankColHeader(col);
+                (dash.columns[col] || []).forEach(rawChk => {
+                  sortedTakasRows.push({
+                    id: rawChk.id,
+                    credDisp: formatTaksitDescMobile(isHatirAlinanMobile(rawChk) ? (rawChk.kesideci || rawChk.creditor || '-') : (rawChk.creditor || rawChk.supplier || rawChk.kesideci || '-')),
+                    bankDisp: colDisp,
+                    amtNum: Number(rawChk.amount || 0)
+                  });
+                });
+              });
+              (dash.columns['TAKSİT'] || []).forEach(rawChk => {
+                const rawBank = formatTaksitDescMobile(rawChk.debtor || rawChk.bank_name || rawChk.bank || 'TAKSİT') || 'TAKSİT';
+                sortedTakasRows.push({
+                  id: rawChk.id,
+                  credDisp: formatTaksitDescMobile(isHatirAlinanMobile(rawChk) ? (rawChk.kesideci || rawChk.creditor || '-') : (rawChk.creditor || rawChk.supplier || rawChk.kesideci || '-')),
+                  bankDisp: rawBank,
+                  amtNum: Number(rawChk.amount || 0)
+                });
+              });
+              sortedTakasRows.sort((a, b) => {
+                const bankCmp = String(a.bankDisp || '').localeCompare(String(b.bankDisp || ''), 'tr-TR');
+                if (bankCmp !== 0) return bankCmp;
+                const credCmp = String(a.credDisp || '').localeCompare(String(b.credDisp || ''), 'tr-TR');
+                if (credCmp !== 0) return credCmp;
+                return b.amtNum - a.amtNum;
+              });
+              return `
+                <div class="space-y-2">
+                  <div class="flex justify-between items-center gap-2">
+                    <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">TAKASTA OLAN ÇEKLER</h4>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${sortedTakasRows.length} Adet • ${formatCompactTableAmount(dash.takasGrandTotal)} TL</span>
+                  </div>
+                  <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+                    <table class="w-full table-fixed text-left border-collapse">
+                      <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                          <th class="px-2 py-1.5 w-[48%]">Alacaklı / Açıklama</th>
+                          <th class="px-2 py-1.5 w-[24%]">Banka</th>
+                          <th class="px-2 py-1.5 w-[28%] text-right">Tutar</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-200">
+                        ${sortedTakasRows.length > 0 ? sortedTakasRows.map(row => `
+                          <tr onclick="openCheckActionModal('${row.id}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[28px]">
+                            <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${row.credDisp}</td>
+                            <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 uppercase truncate">${row.bankDisp}</td>
+                            <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(row.amtNum)}</td>
+                          </tr>
+                        `).join('') : `
+                          <tr><td colspan="3" class="px-2 py-2.5 text-center text-slate-400 text-[11px]">Seçili tarihte takasta olan çek bulunmamaktadır.</td></tr>
+                        `}
+                      </tbody>
+                      <tfoot>
+                        <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
+                          <td colspan="2" class="px-2 py-1.5 text-right text-slate-600">Toplam</td>
+                          <td class="px-2 py-1.5 text-right text-black">${formatCompactTableAmount(dash.takasGrandTotal)}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+              `;
+            })()}
+
+            <div class="space-y-2 pt-1">
+              <div class="flex justify-between items-center gap-2">
+                <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">TAKASTA OLMAYAN ÇEKLER</h4>
+                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${dash.nonTakasChecks.length} Adet • ${formatCompactTableAmount(dash.nonTakasTotal)} TL</span>
+              </div>
+              <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+                <table class="w-full table-fixed text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                      <th class="px-2 py-1.5 w-[48%]">Alacaklı / Açıklama</th>
+                      <th class="px-2 py-1.5 w-[24%]">Banka</th>
+                      <th class="px-2 py-1.5 w-[28%] text-right">Tutar</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200">
+                    ${dash.nonTakasChecks.length > 0 ? dash.nonTakasChecks.map(rawChk => {
+                      const credDisp = formatTaksitDescMobile(rawChk.creditor || rawChk.supplier || rawChk.kesideci || '-');
+                      const bankDisp = formatTaksitDescMobile(rawChk.debtor || rawChk.bank_name || rawChk.bank || '');
+                      const amtNum = Number(rawChk.amount || 0);
+                      return `
+                        <tr onclick="openCheckActionModal('${rawChk.id}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[28px]">
+                          <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${credDisp}</td>
+                          <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 uppercase truncate">${bankDisp}</td>
+                          <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(amtNum)}</td>
+                        </tr>
+                      `;
+                    }).join('') : `
+                      <tr><td colspan="3" class="px-3 py-2.5 text-center text-slate-400 text-[11px]">Seçili tarihte takasta olmayan evrak bulunmamaktadır.</td></tr>
+                    `}
+                  </tbody>
+                  <tfoot>
+                    <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
+                      <td colspan="2" class="px-2 py-1.5 text-right text-slate-600">Toplam</td>
+                      <td class="px-2 py-1.5 text-right text-black">${formatCompactTableAmount(dash.nonTakasTotal)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
             </div>
 
-            <!-- Web Panel Excel GENEL TOPLAM Kutusu -->
-            <div class="flex border-2 border-black h-[38px] items-center text-center font-[800] rounded-sm overflow-hidden">
-              <div class="w-1/2 bg-slate-100 border-r-2 border-black h-full flex items-center justify-center text-[12.5px] uppercase text-black">
-                GENEL TOPLAM
-              </div>
-              <div class="w-1/2 bg-white h-full flex items-center justify-center text-[14.5px] text-black">
-                ${formatTakasExcelNumber(generalTotal) || '0'}
-              </div>
-            </div>
+            ${buildGenelToplamBoxHtml('GENEL TOPLAM', formatCompactTableAmount(generalTotal))}
           </div>
 
           <!-- Hesapta Olan Para & Kayıp Çekler (Web Panel Birebir Alt Tablolar) -->
@@ -63822,12 +63917,12 @@ function toggleSubTab(tabIndex) {
 
             return `
               <div class="pt-1 space-y-2">
-                <div class="flex justify-between items-center">
+                <div class="flex justify-between items-center gap-2">
                   <h5 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">TAKASTA OLAN ÇEKLER</h5>
-                  <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700]">${sortedTakasRows.length} Adet • ${formatTakasExcelNumber(dash.takasGrandTotal) || '0'} TL</span>
+                  <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${sortedTakasRows.length} Adet • ${formatCompactTableAmount(dash.takasGrandTotal)} TL</span>
                 </div>
-                <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px]">
-                  <table class="w-full text-left border-collapse">
+                <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+                  <table class="w-full table-fixed text-left border-collapse">
                     <thead>
                       <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
                         <th class="px-2 py-1.5 w-[48%]">Alacaklı / Açıklama</th>
@@ -63838,9 +63933,9 @@ function toggleSubTab(tabIndex) {
                     <tbody class="divide-y divide-slate-200">
                       ${sortedTakasRows.length > 0 ? sortedTakasRows.map(row => `
                         <tr onclick="openCheckActionModal('${row.id}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[28px]">
-                          <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate max-w-[150px]">${row.credDisp}</td>
-                          <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 uppercase truncate max-w-[75px]">${row.bankDisp}</td>
-                          <td class="px-2 py-1 text-right font-[700] text-slate-900">${formatTakasExcelNumber(row.amtNum) || '0'}</td>
+                          <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${row.credDisp}</td>
+                          <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 uppercase truncate">${row.bankDisp}</td>
+                          <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(row.amtNum)}</td>
                         </tr>
                       `).join('') : `
                         <tr><td colspan="3" class="px-2 py-2.5 text-center text-slate-400 text-[11px]">Seçili tarihte takasta olan çek bulunmamaktadır.</td></tr>
@@ -63849,7 +63944,7 @@ function toggleSubTab(tabIndex) {
                     <tfoot>
                       <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
                         <td colspan="2" class="px-2 py-1.5 text-right text-slate-600">Toplam</td>
-                        <td class="px-2 py-1.5 text-right text-black">${formatTakasExcelNumber(dash.takasGrandTotal) || '0'}</td>
+                        <td class="px-2 py-1.5 text-right text-black">${formatCompactTableAmount(dash.takasGrandTotal)}</td>
                       </tr>
                     </tfoot>
                   </table>
@@ -63860,12 +63955,12 @@ function toggleSubTab(tabIndex) {
 
           ${dash.nonTakasChecks.length > 0 ? `
             <div class="pt-1 space-y-2">
-              <div class="flex justify-between items-center">
+              <div class="flex justify-between items-center gap-2">
                 <h5 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">TAKASTA OLMAYAN ÇEKLER</h5>
-                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700]">${dash.nonTakasChecks.length} Adet • ${formatTakasExcelNumber(dash.nonTakasTotal) || '0'} TL</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${dash.nonTakasChecks.length} Adet • ${formatCompactTableAmount(dash.nonTakasTotal)} TL</span>
               </div>
-              <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px]">
-                <table class="w-full text-left border-collapse">
+              <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+                <table class="w-full table-fixed text-left border-collapse">
                   <thead>
                     <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
                       <th class="px-2 py-1.5 w-[48%]">Alacaklı / Açıklama</th>
@@ -63880,9 +63975,9 @@ function toggleSubTab(tabIndex) {
                       const amtNum = Number(rawChk.amount || 0);
                       return `
                         <tr onclick="openCheckActionModal('${rawChk.id}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[28px]">
-                          <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate max-w-[150px]">${credDisp}</td>
-                          <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 uppercase truncate max-w-[75px]">${bankDisp}</td>
-                          <td class="px-2 py-1 text-right font-[700] text-slate-900">${formatTakasExcelNumber(amtNum) || '0'}</td>
+                          <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${credDisp}</td>
+                          <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 uppercase truncate">${bankDisp}</td>
+                          <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(amtNum)}</td>
                         </tr>
                       `;
                     }).join('')}
@@ -63890,30 +63985,16 @@ function toggleSubTab(tabIndex) {
                   <tfoot>
                     <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
                       <td colspan="2" class="px-2 py-1.5 text-right text-slate-600">Toplam</td>
-                      <td class="px-2 py-1.5 text-right text-black">${formatTakasExcelNumber(dash.nonTakasTotal) || '0'}</td>
+                      <td class="px-2 py-1.5 text-right text-black">${formatCompactTableAmount(dash.nonTakasTotal)}</td>
                     </tr>
                   </tfoot>
                 </table>
               </div>
-              <div class="flex border-2 border-black h-[36px] items-center text-center font-[800] rounded-sm overflow-hidden">
-                <div class="w-1/2 bg-slate-100 border-r-2 border-black h-full flex items-center justify-center text-[12px] uppercase text-black">
-                  GENEL TOPLAM
-                </div>
-                <div class="w-1/2 bg-white h-full flex items-center justify-center text-[14px] text-black">
-                  ${formatTakasExcelNumber(generalTotal) || '0'}
-                </div>
-              </div>
+              ${buildGenelToplamBoxHtml('GENEL TOPLAM', formatCompactTableAmount(generalTotal))}
             </div>
           ` : `
             <div class="pt-1">
-              <div class="flex border-2 border-black h-[36px] items-center text-center font-[800] rounded-sm overflow-hidden">
-                <div class="w-1/2 bg-slate-100 border-r-2 border-black h-full flex items-center justify-center text-[12px] uppercase text-black">
-                  GENEL TOPLAM
-                </div>
-                <div class="w-1/2 bg-white h-full flex items-center justify-center text-[14px] text-black">
-                  ${formatTakasExcelNumber(generalTotal) || '0'}
-                </div>
-              </div>
+              ${buildGenelToplamBoxHtml('GENEL TOPLAM', formatCompactTableAmount(generalTotal))}
             </div>
           `}
         </div>
@@ -64257,172 +64338,113 @@ function toggleSubTab(tabIndex) {
         ? `${list.length} Evrak • Aktif: ${formatNumber(activeSumInList)} TL (${activeInList.length}) • ${checkListActiveType === 'alinan' ? 'Tahsil' : 'Ödenen'}: ${formatNumber(paidSumInList)} TL (${paidInList.length})`
         : `${list.length} Adet Evrak`;
 
-      const headerSummary = `
-        <div class="p-3 bg-white border border-slate-200/90 rounded-2xl flex justify-between items-center gap-2 shadow-xs">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-2.5 h-2.5 rounded-full shrink-0 ${checkListActiveType === 'alinan' ? 'bg-emerald-600' : 'bg-kt-primary'}"></span>
-            <div class="min-w-0">
-              <span class="text-xs font-[700] text-slate-900 block truncate">${summaryHeading}</span>
-              <span class="text-[10.5px] text-slate-500 font-medium block truncate">${summaryBreakdownText}</span>
-            </div>
-          </div>
-          <span class="text-xs font-[800] ${checkListActiveType === 'alinan' ? 'text-emerald-700' : 'text-kt-primary'} shrink-0">${formatNumber(total)} TL</span>
-        </div>
-      `;
-
       if (list.length === 0) {
-        container.innerHTML = headerSummary + `
-          <div class="p-8 text-center bg-white rounded-2xl border border-slate-200 space-y-2">
-            <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center text-lg">🔍</div>
-            <p class="text-xs font-bold text-slate-700">Seçili tarih ve durum filtresinde ${typeLabelPrefix.toLocaleLowerCase('tr-TR')} evrak bulunamadı.</p>
-            <div class="flex items-center justify-center gap-2 pt-2 flex-wrap">
-              ${checkListActiveType === 'kesilen' ? `<button onclick="switchCheckListType('alinan')" class="px-3.5 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-bold">↙ Alınan Çeklere Bak</button>` : ''}
-              ${checkListActiveType === 'alinan' ? `<button onclick="switchCheckListType('kesilen')" class="px-3.5 py-1.5 bg-kt-primary text-white rounded-xl text-xs font-bold">↗ Kesilen Çeklere Bak</button>` : ''}
-              ${checkListActiveDate !== 'today' ? `<button onclick="setCheckListFilter('today'); setCheckListStatus('all');" class="px-3.5 py-1.5 bg-blue-50 text-kt-primary rounded-xl text-xs font-bold">🔥 Bugüne Dön</button>` : ''}
-              <button onclick="checkListSearchQuery=''; if(document.getElementById('check-list-search-input')) document.getElementById('check-list-search-input').value=''; setCheckListFilter('all');" class="px-3.5 py-1.5 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold">Tüm Tarihleri Göster (${checkListActiveStatus === 'odenen' ? odenenAll.length : tahsildeAll.length})</button>
+        container.innerHTML = `
+          <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+            <div class="flex justify-between items-center gap-2">
+              <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider truncate">${summaryHeading}</h4>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">0 Adet • 0 TL</span>
             </div>
+            <div class="p-6 text-center bg-slate-50/70 rounded-lg border border-slate-200 space-y-2">
+              <p class="text-xs font-bold text-slate-700">Seçili tarih ve durum filtresinde ${typeLabelPrefix.toLocaleLowerCase('tr-TR')} evrak bulunamadı.</p>
+              <div class="flex items-center justify-center gap-2 pt-1 flex-wrap">
+                ${checkListActiveType === 'kesilen' ? `<button onclick="switchCheckListType('alinan')" class="px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-bold">↙ Alınan Çeklere Bak</button>` : ''}
+                ${checkListActiveType === 'alinan' ? `<button onclick="switchCheckListType('kesilen')" class="px-3 py-1.5 bg-kt-primary text-white rounded-xl text-xs font-bold">↗ Kesilen Çeklere Bak</button>` : ''}
+                ${checkListActiveDate !== 'today' ? `<button onclick="setCheckListFilter('today'); setCheckListStatus('all');" class="px-3 py-1.5 bg-blue-50 text-kt-primary rounded-xl text-xs font-bold">🔥 Bugüne Dön</button>` : ''}
+                <button onclick="checkListSearchQuery=''; if(document.getElementById('check-list-search-input')) document.getElementById('check-list-search-input').value=''; setCheckListFilter('all');" class="px-3 py-1.5 bg-slate-200/80 text-slate-700 rounded-xl text-xs font-bold">Tüm Tarihleri Göster (${checkListActiveStatus === 'odenen' ? odenenAll.length : tahsildeAll.length})</button>
+              </div>
+            </div>
+            ${buildGenelToplamBoxHtml('GENEL TOPLAM', '0')}
           </div>
         `;
+        container._lastRenderedHtml = container.innerHTML;
         return;
       }
 
       const visible = checkListCurrentPage * checkListPageSize;
       const paginated = list.slice(0, visible);
 
-      const itemsHtml = paginated.map(c => {
+      const rowsHtml = paginated.map(c => {
         const isPaid = isCheckPaidMobile(c.rawStatus);
         const isToday = c.dueDateISO === todayISO;
-        const isTomorrow = c.dueDateISO === tomorrowISO;
-        const hasCheckNo = Boolean(c.no && c.no !== '-');
-        const isSenetDoc = c.documentType === 'senet' || String(c.rawBank || '').toLocaleUpperCase('tr-TR').includes('SENET');
-        const isTaksitRow = c.type === 'kesilen' && !hasCheckNo && (String(c.debtor || '').toLocaleUpperCase('tr-TR').includes('TAKSİT') || String(c.note || '').toLocaleUpperCase('tr-TR').includes('TAKSİT'));
-
-        let badgeHtml = '';
-        if (isPaid) {
-          badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-[700] text-[10px]">✓ Kapandı</span>`;
-        } else if (isToday) {
-          badgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-red-600 text-white font-[700] text-[10px] flex items-center gap-1 shadow-2xs"><span>🔥</span><span>Bugün</span></span>`;
-        } else if (isTomorrow) {
-          badgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-amber-500 text-white font-[600] text-[10px] flex items-center gap-1"><span>⚡</span><span>Yarın</span></span>`;
-        } else if (c.daysLeft !== null && c.daysLeft > 1) {
-          badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-[600] text-[10px]">${c.daysLeft} Gün</span>`;
-        } else if (c.daysLeft !== null && c.daysLeft < 0) {
-          badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-[700] text-[10px]">${c.daysLeft} Gün</span>`;
-        } else {
-          badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 font-[500] text-[10px]">${c.date}</span>`;
-        }
-
-        const dispSt = c.displayStatus || displayCheckStatusMobile(c.rawStatus, c.type);
-        const stLower = cleanCheckStatusMobile(dispSt);
-        const statusPillClass = isPaid
-          ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-          : (stLower.includes('karşılıksız') || stLower.includes('yazıldı')
-              ? 'bg-red-100 text-red-800 border border-red-200'
-              : (stLower.includes('teminat')
-                  ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                  : 'bg-blue-50 text-slate-700 border border-blue-100'));
-
-        const borderClass = isPaid
-          ? 'border-l-4 border-l-emerald-500 bg-emerald-50/15'
-          : (c.isIcTakas
-              ? 'border-l-4 border-l-rose-500 bg-rose-50/20'
-              : (c.type === 'alinan'
-                  ? 'border-l-4 border-l-emerald-600 bg-white'
-                  : (isToday ? 'border-l-4 border-l-red-600 bg-white' : 'border-l-4 border-l-kt-primary bg-white')));
-
-        if (c.type === 'alinan') {
-          const primaryDrawer = c.kesideci || c.supplier || '-';
-          const endorser = c.creditor || '';
-          const showEndorserLine = Boolean(endorser && endorser !== primaryDrawer);
-          const bankWithBranch = `${c.rawBank || '-'}${c.bankBranch ? ' / ' + c.bankBranch : ''}`;
-          const extraNoteParts = [];
-          if (c.asilAlacakli) extraNoteParts.push(c.asilAlacakli);
-          if (c.note) extraNoteParts.push(c.note.replace(/\r?\n/g, ' • '));
-          const extraNoteText = extraNoteParts.join(' — ');
-
-          return `
-            <div class="kt-card p-3.5 space-y-2 ${borderClass} shadow-xs transition-all hover:shadow-sm">
-              <div class="flex justify-between items-start gap-2">
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-[9.5px] font-[700] px-1.5 py-0.5 rounded ${isSenetDoc ? 'bg-purple-50 text-purple-700' : 'bg-emerald-50 text-emerald-700'}">${isSenetDoc ? 'ALINAN SENET' : 'ALINAN ÇEK'}</span>
-                    <span class="text-[12px] font-[600] text-slate-700">Vade: <strong class="${!isPaid && isToday ? 'text-red-700 font-bold' : 'text-slate-900'}">${c.date}</strong></span>
-                    ${hasCheckNo ? `<span class="text-[10.5px] font-mono font-[700] text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">#${c.no}</span>` : ''}
-                  </div>
-                  <h4 class="text-[13.5px] font-[800] text-slate-900 tracking-tight mt-1 cursor-pointer hover:text-emerald-700 truncate" onclick="openCariDetailByName('${String(endorser || primaryDrawer).replace(/'/g, "\\'")}')">
-                    <span class="text-[10px] font-[700] text-slate-400 uppercase mr-1">Keşideci:</span>${primaryDrawer}
-                  </h4>
-                  ${showEndorserLine ? `<p class="text-[11.5px] text-slate-600 font-[600] truncate mt-0.5 cursor-pointer hover:text-kt-primary" onclick="openCariDetailByName('${String(endorser).replace(/'/g, "\\'")}')"><span class="text-[10px] font-[700] text-slate-400 uppercase mr-1">Ciro Eden:</span>${endorser}</p>` : ''}
-                </div>
-                <div class="text-right shrink-0">
-                  <span class="text-[14.5px] font-[800] tracking-tight ${isPaid ? 'text-emerald-700' : (isToday ? 'text-red-700' : 'text-slate-900')}">${formatNumber(c.amount)} TL</span>
-                  <span class="text-[10px] text-slate-400 block font-medium">Kayıt: ${c.regDate || '-'}</span>
-                </div>
-              </div>
-
-              <div class="text-[11px] text-slate-600 bg-slate-50/80 px-2.5 py-1.5 rounded-xl flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span>Banka: <strong class="text-slate-800 font-[700]">${bankWithBranch}</strong></span>
-                ${c.ciroEdilen ? `<span>Verilen Yer: <strong class="text-emerald-700 font-[700]">${c.ciroEdilen}</strong></span>` : ''}
-                ${c.tahsildarBanka ? `<span>Tahsildar: <strong class="text-slate-800 font-[700]">${c.tahsildarBanka}</strong></span>` : ''}
-              </div>
-              ${extraNoteText ? `<div class="text-[10.5px] text-slate-500 font-medium px-1 truncate" title="${extraNoteText.replace(/"/g, '&quot;')}">📝 ${extraNoteText}</div>` : ''}
-
-              <div class="flex justify-between items-center text-[11px] pt-1.5 border-t border-slate-100 gap-2">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  ${badgeHtml}
-                  <span class="px-2 py-0.5 rounded-full font-[700] text-[10px] ${statusPillClass}">${dispSt}</span>
-                </div>
-                <button onclick="openCheckActionModal('${c.id}')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded-lg font-[700] text-slate-700 text-[11px] transition-colors shrink-0">Detay / İşlem</button>
-              </div>
-            </div>
-          `;
-        }
-
-        // Kesilen Çek / Taksit / Senet Kartı (EBS CEKLER Birebir)
-        const kesilenNoteClean = (c.note && c.note !== 'ÇEK' && c.note !== 'TAKSİT') ? c.note.replace(/\r?\n/g, ' • ') : '';
+        const partyRaw = c.type === 'alinan'
+          ? (c.kesideci || c.creditor || c.supplier || '-')
+          : (c.supplier || c.creditor || c.debtor || '-');
+        const partyDisp = cleanTurkishText(partyRaw);
+        const bankRaw = c.type === 'alinan'
+          ? (c.rawBank || c.bank || '-')
+          : (c.debtor || c.bank || '-');
+        const bankDisp = cleanTurkishText(bankRaw);
+        const shortDue = formatShortTableDate(c.date);
+        const rowBg = isPaid
+          ? 'bg-emerald-50/40 hover:bg-emerald-50/80'
+          : (isToday ? 'bg-rose-50/75 hover:bg-rose-100/70' : (c.isIcTakas ? 'bg-rose-50/35 hover:bg-rose-50/70' : 'bg-white hover:bg-slate-50'));
+        const dateCls = isPaid
+          ? 'text-emerald-700 font-[700]'
+          : (isToday ? 'text-red-700 font-[800]' : 'text-slate-600 font-[600]');
+        const amtCls = isPaid
+          ? 'text-emerald-700'
+          : (isToday ? 'text-red-700' : 'text-slate-900');
         return `
-          <div class="kt-card p-3.5 space-y-2 ${borderClass} shadow-xs transition-all hover:shadow-sm">
-            <div class="flex justify-between items-start gap-2">
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[9.5px] font-[700] px-1.5 py-0.5 rounded ${isTaksitRow ? 'bg-amber-50 text-amber-800' : (isSenetDoc ? 'bg-purple-50 text-purple-700' : 'bg-blue-50 text-kt-primary')}">${isTaksitRow ? 'KREDİ / TAKSİT' : (isSenetDoc ? 'KESİLEN SENET' : 'KESİLEN ÇEK')}</span>
-                  <span class="text-[12px] font-[600] text-slate-700">Vade: <strong class="${!isPaid && isToday ? 'text-red-700 font-bold' : 'text-slate-900'}">${c.date}</strong></span>
-                  ${hasCheckNo ? `<span class="text-[10.5px] font-mono font-[700] text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">#${c.no}</span>` : ''}
-                </div>
-                <h4 class="text-[13.5px] font-[800] text-slate-900 tracking-tight mt-1 cursor-pointer hover:text-kt-primary truncate" onclick="openCariDetailByName('${String(c.supplier || c.debtor).replace(/'/g, "\\'")}')">${c.supplier || c.debtor}</h4>
-              </div>
-              <div class="text-right shrink-0">
-                <span class="text-[14.5px] font-[800] tracking-tight ${isPaid ? 'text-emerald-700' : (isToday ? 'text-red-700' : (c.isIcTakas ? 'text-rose-600' : 'text-slate-900'))}">${formatNumber(c.amount)} TL</span>
-                <span class="text-[10px] text-slate-400 block font-medium">Kayıt: ${c.regDate || '-'}</span>
-              </div>
-            </div>
-
-            <div class="flex justify-between items-center text-[11.5px] text-slate-500 pt-1.5 border-t border-slate-100 gap-2">
-              <div class="flex items-center gap-1.5 min-w-0 truncate">
-                <span class="truncate">Asıl Borçlu / Banka: <strong class="text-slate-800 font-[700]">${c.debtor || c.bank}</strong>${kesilenNoteClean ? ` • <span class="text-slate-500">${kesilenNoteClean}</span>` : ''}</span>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                ${badgeHtml}
-                <span class="px-2 py-0.5 rounded-full font-[700] text-[10px] ${statusPillClass}">${dispSt}</span>
-                <button onclick="openCheckActionModal('${c.id}')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded-lg font-[700] text-slate-700 text-[11px] transition-colors">İşlem</button>
-              </div>
-            </div>
-          </div>
+          <tr onclick="openCheckActionModal('${c.id}')" class="${rowBg} cursor-pointer h-[29px]">
+            <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${isPaid ? '✓ ' : ''}${escapeMobileHtml(partyDisp)}</td>
+            <td class="px-1.5 py-1 text-[10px] font-[600] text-slate-600 uppercase truncate">${escapeMobileHtml(bankDisp)}</td>
+            <td class="px-1.5 py-1 text-[10px] ${dateCls} truncate">${escapeMobileHtml(shortDue)}</td>
+            <td class="px-2 py-1 text-right font-[700] ${amtCls} truncate">${formatCompactTableAmount(c.amount)}</td>
+          </tr>
         `;
       }).join('');
 
       let moreBtn = '';
       if (visible < list.length) {
         moreBtn = `
-          <div class="pt-2 pb-4 text-center">
-            <button onclick="loadMoreCheckList()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-[700] rounded-xl transition-all border border-slate-200">
+          <div class="pt-1 text-center">
+            <button onclick="loadMoreCheckList()" class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-[700] rounded-lg transition-all border border-slate-200">
               Daha Fazla Göster (${list.length - visible} Evrak Kaldı)
             </button>
           </div>
         `;
       }
 
-      const nextCheckListHtml = headerSummary + itemsHtml + moreBtn;
+      const mixedFooterRow = (activeInList.length > 0 && paidInList.length > 0) ? `
+        <tr class="bg-slate-50/70 border-t border-slate-200 text-[10px] font-[700] text-slate-600">
+          <td colspan="2" class="px-2 py-1">Aktif (${activeInList.length}): <span class="text-slate-900">${formatCompactTableAmount(activeSumInList)}</span></td>
+          <td colspan="2" class="px-2 py-1 text-right">${checkListActiveType === 'alinan' ? 'Tahsil' : 'Ödenen'} (${paidInList.length}): <span class="text-emerald-700">${formatCompactTableAmount(paidSumInList)}</span></td>
+        </tr>
+      ` : '';
+
+      const nextCheckListHtml = `
+        <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+          <div class="flex justify-between items-center gap-2">
+            <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider truncate">${escapeMobileHtml(summaryHeading)}</h4>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${list.length} Adet • ${formatCompactTableAmount(total)} TL</span>
+          </div>
+          <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+            <table class="w-full table-fixed text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                  <th class="px-2 py-1.5 w-[39%]">${checkListActiveType === 'alinan' ? 'Keşideci / Ciro' : 'Alacaklı / Cari'}</th>
+                  <th class="px-1.5 py-1.5 w-[21%]">Banka</th>
+                  <th class="px-1.5 py-1.5 w-[16%]">Vade</th>
+                  <th class="px-2 py-1.5 w-[24%] text-right">Tutar</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${rowsHtml}
+              </tbody>
+              <tfoot>
+                ${mixedFooterRow}
+                <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
+                  <td colspan="3" class="px-2 py-1.5 text-right text-slate-600">Toplam (${list.length} Evrak)</td>
+                  <td class="px-2 py-1.5 text-right text-black">${formatCompactTableAmount(total)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          ${buildGenelToplamBoxHtml('GENEL TOPLAM', formatCompactTableAmount(total))}
+          ${moreBtn}
+        </div>
+      `;
       if (container._lastRenderedHtml !== nextCheckListHtml) {
         container.innerHTML = nextCheckListHtml;
         container._lastRenderedHtml = nextCheckListHtml;
@@ -64827,28 +64849,55 @@ function toggleSubTab(tabIndex) {
           return;
         }
 
-        container.innerHTML = filteredRaw.map(r => {
-          const tot = Number(r.total_amount || 0);
-          const pd = Number(r.paid_amount || 0);
-          const isPayment = pd > 0 && tot === 0;
-          const sup = cleanTurkishText(r.supplier || '-');
-          return `
-            <div class="kt-card p-3.5 bg-white border-l-4 ${isPayment ? 'border-l-emerald-500' : 'border-l-kt-primary'} space-y-1.5 shadow-2xs">
-              <div class="flex justify-between items-start">
-                <div>
-                  <span class="text-[9.5px] font-[700] px-2 py-0.5 rounded ${isPayment ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-kt-primary'}">${isPayment ? 'ÖDEME / TAHSİLAT' : 'ÇEKTEN ALIM / BORÇ'}</span>
-                  <h4 class="text-[13px] font-[700] text-slate-900 mt-1">${sup}</h4>
-                  <p class="text-[11px] text-slate-400">Tarih: <strong>${formatISOToTR(r.date)}</strong> • Vade: <strong>${cleanTurkishText(r.due_date || 'CARİ')}</strong></p>
-                </div>
-                <div class="text-right">
-                  ${tot > 0 ? `<span class="text-[13px] font-[800] text-rose-600 block">+${formatNumber(tot)} TL Borç</span>` : ''}
-                  ${pd > 0 ? `<span class="text-[13px] font-[800] text-emerald-600 block">-${formatNumber(pd)} TL Ödenen</span>` : ''}
-                </div>
-              </div>
-              ${r.notes ? `<p class="text-[11px] text-slate-500 bg-slate-50 px-2.5 py-1.5 rounded-lg">${cleanTurkishText(r.notes)}</p>` : ''}
+        const histTotAlim = filteredRaw.reduce((s, r) => s + (Number(r.total_amount) || 0), 0);
+        const histTotPaid = filteredRaw.reduce((s, r) => s + (Number(r.paid_amount) || 0), 0);
+        const histNetRem = filteredRaw.reduce((s, r) => s + (r.remaining_amount != null ? Number(r.remaining_amount) : ((Number(r.total_amount) || 0) - (Number(r.paid_amount) || 0))), 0);
+
+        container.innerHTML = `
+          <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+            <div class="flex justify-between items-center gap-2">
+              <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">ÇEKTEN İŞLEM GEÇMİŞİ</h4>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${filteredRaw.length} İşlem</span>
             </div>
-          `;
-        }).join('');
+            <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+              <table class="w-full table-fixed text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                    <th class="px-2 py-1.5 w-[19%]">Tarih</th>
+                    <th class="px-1.5 py-1.5 w-[39%]">Tedarikçi</th>
+                    <th class="px-1.5 py-1.5 w-[16%]">Tür</th>
+                    <th class="px-2 py-1.5 w-[26%] text-right">Tutar</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${filteredRaw.map(r => {
+                    const tot = Number(r.total_amount || 0);
+                    const pd = Number(r.paid_amount || 0);
+                    const isPayment = pd > 0 && tot === 0;
+                    const sup = cleanTurkishText(r.supplier || '-');
+                    const safeSup = String(sup).replace(/'/g, "\\'");
+                    const dispAmt = isPayment ? pd : (tot || pd);
+                    return `
+                      <tr onclick="openCektenSupplierDetailModal('${safeSup}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
+                        <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(formatISOToTR(r.date)))}</td>
+                        <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(sup)}</td>
+                        <td class="px-1.5 py-1 text-[10px] font-[700] ${isPayment ? 'text-emerald-700' : 'text-rose-600'} truncate">${isPayment ? 'Ödeme' : 'Alım'}</td>
+                        <td class="px-2 py-1 text-right font-[700] ${isPayment ? 'text-emerald-700' : 'text-slate-900'} truncate">${isPayment ? '-' : ''}${formatCompactTableAmount(dispAmt)}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+                <tfoot>
+                  <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900 text-[10.5px]">
+                    <td colspan="2" class="px-2 py-1.5 text-slate-600">Alım: <span class="text-slate-900">${formatCompactTableAmount(histTotAlim)}</span></td>
+                    <td colspan="2" class="px-2 py-1.5 text-right text-emerald-700">Ödenen: ${formatCompactTableAmount(histTotPaid)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            ${buildGenelToplamBoxHtml('KALAN NET BORÇ', formatCompactTableAmount(histNetRem))}
+          </div>
+        `;
         return;
       }
 
@@ -64871,39 +64920,51 @@ function toggleSubTab(tabIndex) {
         return;
       }
 
-      container.innerHTML = filteredSuppliers.map(r => {
-        const safeSup = String(r.supplier || '').replace(/'/g, "\\'");
-        const hasDebt = (Number(r.remain) || 0) > 0.01;
-        return `
-          <div class="kt-card p-4 space-y-2.5 border-l-4 ${hasDebt ? 'border-l-rose-500 bg-rose-50/10' : 'border-l-emerald-500 bg-white'} cursor-pointer hover:border-blue-400 transition-all shadow-xs" onclick="openCektenSupplierDetailModal('${safeSup}')">
-            <div class="flex justify-between items-start">
-              <div>
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[10px] font-[700] text-kt-primary bg-blue-50 px-2 py-0.5 rounded-md">ÇEKTEN Carisi</span>
-                  ${r.recordCount ? `<span class="text-[10px] font-[600] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">${r.recordCount} İşlem</span>` : ''}
-                </div>
-                <h4 class="text-[13.5px] font-[800] text-slate-900 tracking-tight mt-1">${r.supplier}</h4>
-                <p class="text-[11px] text-slate-400 font-[500] mt-0.5">Son İşlem: <strong class="text-slate-700">${r.date}</strong> • Vade: <strong class="text-slate-700">${r.dueDate || 'CARİ'}</strong></p>
-                ${r.notes ? `<p class="text-[10.5px] text-slate-500 mt-0.5 truncate max-w-[210px]">${r.notes}</p>` : ''}
-              </div>
-              <div class="text-right shrink-0">
-                <span class="text-[14px] font-[800] tracking-tight ${hasDebt ? 'text-rose-600' : 'text-emerald-700'} block">${formatNumber(r.remain)} TL Kalan</span>
-                <p class="text-[10.5px] text-slate-500 font-[500] mt-0.5">Alım: ${formatNumber(r.total)} TL</p>
-                <p class="text-[10.5px] text-emerald-600 font-[600]">Ödenen: ${formatNumber(r.paid)} TL</p>
-              </div>
-            </div>
-            <div class="pt-2 border-t border-slate-100 flex justify-between items-center text-[12px]" onclick="event.stopPropagation()">
-              <button onclick="openCektenSupplierDetailModal('${safeSup}')" class="font-[600] text-kt-primary flex items-center gap-0.5 hover:underline">
-                <span>Hesap Ekstresi & Detay</span>
-                <span class="text-[10px]">&gt;</span>
-              </button>
-              <div class="flex items-center gap-1.5">
-                <button onclick="openCektenPaymentModal('${r.id}')" class="px-3 py-1 bg-blue-50 text-kt-primary font-[700] rounded-lg hover:bg-blue-100 text-[11.5px]">Ödeme Yap</button>
-              </div>
-            </div>
+      const supTotAlim = filteredSuppliers.reduce((s, r) => s + (Number(r.total) || 0), 0);
+      const supTotRem = filteredSuppliers.reduce((s, r) => s + (Number(r.remain) || 0), 0);
+
+      container.innerHTML = `
+        <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+          <div class="flex justify-between items-center gap-2">
+            <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">ÇEKTEN TEDARİKÇİ LİSTESİ</h4>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${filteredSuppliers.length} Cari • ${formatCompactTableAmount(supTotRem)} TL</span>
           </div>
-        `;
-      }).join('');
+          <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+            <table class="w-full table-fixed text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                  <th class="px-2 py-1.5 w-[40%]">Tedarikçi</th>
+                  <th class="px-1.5 py-1.5 w-[16%]">Vade</th>
+                  <th class="px-1.5 py-1.5 w-[22%] text-right">Alım</th>
+                  <th class="px-2 py-1.5 w-[22%] text-right">Kalan</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${filteredSuppliers.map(r => {
+                  const safeSup = String(r.supplier || '').replace(/'/g, "\\'");
+                  const hasDebt = (Number(r.remain) || 0) > 0.01;
+                  return `
+                    <tr onclick="openCektenSupplierDetailModal('${safeSup}')" class="${hasDebt ? 'bg-white hover:bg-rose-50/40' : 'bg-emerald-50/25 hover:bg-emerald-50/50'} cursor-pointer h-[29px]">
+                      <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(r.supplier || '-')}</td>
+                      <td class="px-1.5 py-1 text-[10px] font-[600] text-slate-600 uppercase truncate">${escapeMobileHtml(formatShortTableDate(r.dueDate || 'CARİ'))}</td>
+                      <td class="px-1.5 py-1 text-right font-[600] text-slate-700 truncate">${formatCompactTableAmount(r.total)}</td>
+                      <td class="px-2 py-1 text-right font-[700] ${hasDebt ? 'text-rose-600' : 'text-emerald-700'} truncate">${formatCompactTableAmount(r.remain)}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+              <tfoot>
+                <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
+                  <td colspan="2" class="px-2 py-1.5 text-right text-slate-600">Toplam</td>
+                  <td class="px-1.5 py-1.5 text-right text-slate-800">${formatCompactTableAmount(supTotAlim)}</td>
+                  <td class="px-2 py-1.5 text-right text-black">${formatCompactTableAmount(supTotRem)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          ${buildGenelToplamBoxHtml('GENEL TOPLAM KALAN', formatCompactTableAmount(supTotRem))}
+        </div>
+      `;
     }
 
     function openCektenSupplierDetailModal(supplierName) {
@@ -64931,37 +64992,48 @@ function toggleSubTab(tabIndex) {
         <div class="grid grid-cols-3 gap-2 text-center py-2">
           <div class="p-2 bg-slate-50 rounded-xl">
             <span class="text-[9px] font-bold text-slate-400 block">TOPLAM ALIM</span>
-            <span class="text-xs font-black text-slate-900">${formatNumber(rec.total)} TL</span>
+            <span class="text-xs font-black text-slate-900">${formatCompactTableAmount(rec.total)} TL</span>
           </div>
           <div class="p-2 bg-emerald-50 rounded-xl">
             <span class="text-[9px] font-bold text-emerald-700 block">ÖDENEN</span>
-            <span class="text-xs font-black text-emerald-700">${formatNumber(rec.paid)} TL</span>
+            <span class="text-xs font-black text-emerald-700">${formatCompactTableAmount(rec.paid)} TL</span>
           </div>
           <div class="p-2 bg-rose-50 rounded-xl">
             <span class="text-[9px] font-bold text-rose-700 block">KALAN BORÇ</span>
-            <span class="text-xs font-black text-rose-700">${formatNumber(rec.remain)} TL</span>
+            <span class="text-xs font-black text-rose-700">${formatCompactTableAmount(rec.remain)} TL</span>
           </div>
         </div>
 
-        <div class="space-y-2 max-h-[260px] overflow-y-auto no-scrollbar py-1">
-          ${movements.length > 0 ? movements.map(m => {
-            const tot = Number(m.total_amount || 0);
-            const pd = Number(m.paid_amount || 0);
-            const rem = m.remaining_amount != null ? Number(m.remaining_amount) : (tot - pd);
-            return `
-              <div class="p-2.5 bg-slate-50 border border-slate-200/80 rounded-xl text-xs space-y-1">
-                <div class="flex justify-between items-center">
-                  <span class="font-[700] text-slate-800">📅 ${formatISOToTR(m.date)} (${cleanTurkishText(m.due_date || 'CARİ')})</span>
-                  <span class="font-[800] ${rem > 0 ? 'text-rose-600' : 'text-emerald-700'}">Fark: ${formatNumber(rem)} TL</span>
-                </div>
-                <div class="flex justify-between text-[11px] text-slate-500">
-                  <span>Alım: <strong>${formatNumber(tot)} TL</strong></span>
-                  <span>Ödenen: <strong class="text-emerald-700">${formatNumber(pd)} TL</strong></span>
-                </div>
-                ${m.notes ? `<p class="text-[10.5px] text-slate-500 italic">${cleanTurkishText(m.notes)}</p>` : ''}
-              </div>
-            `;
-          }).join('') : `<p class="text-xs text-slate-400 text-center py-4">Hareket detayı bulunamadı.</p>`}
+        <div class="max-h-[260px] overflow-y-auto no-scrollbar py-1">
+          ${movements.length > 0 ? `
+            <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+              <table class="w-full table-fixed text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                    <th class="px-2 py-1.5 w-[24%]">Tarih</th>
+                    <th class="px-1.5 py-1.5 w-[25%] text-right">Alım</th>
+                    <th class="px-1.5 py-1.5 w-[25%] text-right">Ödenen</th>
+                    <th class="px-2 py-1.5 w-[26%] text-right">Fark</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${movements.map(m => {
+                    const tot = Number(m.total_amount || 0);
+                    const pd = Number(m.paid_amount || 0);
+                    const rem = m.remaining_amount != null ? Number(m.remaining_amount) : (tot - pd);
+                    return `
+                      <tr class="bg-white h-[28px]">
+                        <td class="px-2 py-1 text-[10px] font-[600] text-slate-700 truncate">${escapeMobileHtml(formatShortTableDate(formatISOToTR(m.date)))}</td>
+                        <td class="px-1.5 py-1 text-right font-[600] text-slate-800 truncate">${formatCompactTableAmount(tot)}</td>
+                        <td class="px-1.5 py-1 text-right font-[600] text-emerald-700 truncate">${formatCompactTableAmount(pd)}</td>
+                        <td class="px-2 py-1 text-right font-[700] ${rem > 0 ? 'text-rose-600' : 'text-emerald-700'} truncate">${formatCompactTableAmount(rem)}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : `<p class="text-xs text-slate-400 text-center py-4">Hareket detayı bulunamadı.</p>`}
         </div>
 
         <div class="grid grid-cols-2 gap-2 pt-2">
@@ -65503,68 +65575,124 @@ function toggleSubTab(tabIndex) {
           </button>
         </div>
 
-        <!-- Bill Cards List -->
-        <div class="space-y-2.5">
-          ${filtered.map(b => {
-            const isDueToday = b.status !== 'odendi' && Number(b.daysLeft) <= 0;
-            const isDueSoon = b.status !== 'odendi' && Number(b.daysLeft) > 0 && Number(b.daysLeft) <= 3;
-            const daysBadgeText = b.status === 'odendi'
-              ? 'ÖDENDİ'
-              : (Number(b.daysLeft) <= 0 ? '🚨 BUGÜN SON GÜN' : (Number(b.daysLeft) === 1 ? '⚠️ YARIN SON GÜN' : (b.daysLeft + ' Gün Kaldı')));
-            const daysBadgeClass = b.status === 'odendi'
-              ? 'bg-emerald-100 text-emerald-800'
-              : (isDueToday ? 'bg-rose-100 text-rose-700' : (isDueSoon ? 'bg-amber-100 text-amber-800' : 'bg-blue-50 text-[#002D59]'));
-            const safeBillId = escapeMobileHtml(String(b.id));
-            return `
-            <div class="kt-card p-3.5 bg-white border ${isDueToday ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200/90'} rounded-2xl space-y-2 shadow-2xs">
-              <div class="flex justify-between items-start gap-2">
-                <div class="space-y-0.5 min-w-0">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                      b.category === 'elektrik' ? 'bg-amber-100 text-amber-800' :
-                      b.category === 'su' ? 'bg-cyan-100 text-cyan-800' :
-                      b.category === 'dogalgaz' ? 'bg-orange-100 text-orange-800' : 'bg-indigo-100 text-indigo-800'
-                    }">${getBillCategoryLabelMobile(b.category)}</span>
-                    <span class="text-[11px] text-slate-500 font-mono">Abone: ${escapeMobileHtml(b.subscriberNo)}</span>
-                  </div>
-                  <h4 class="font-bold text-[13px] text-slate-900 truncate">${escapeMobileHtml(b.name)}</h4>
-                </div>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${daysBadgeClass}">${daysBadgeText}</span>
+        <!-- Kurumsal Faturalar Kompakt Tablo -->
+        ${(() => {
+          const filteredBillTotal = filtered.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+          const filteredUnpaidTotal = filtered.filter(x => x.status !== 'odendi').reduce((s, x) => s + (Number(x.amount) || 0), 0);
+          return `
+            <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+              <div class="flex justify-between items-center gap-2">
+                <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">KURUMSAL FATURALAR</h4>
+                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${filtered.length} Fatura • ${formatCompactTableAmount(filteredBillTotal)} TL</span>
               </div>
-
-              <div class="flex justify-between items-end pt-1.5 border-t border-slate-100 gap-2">
-                <div class="text-[11px] text-slate-500 space-y-0.5">
-                  <span class="block">Son Ödeme: <strong class="text-slate-800">${b.dueDateTR}</strong> <span class="text-[10px] text-slate-400">(Her ayın ${b.nominalDay}. günü • 09:00)</span></span>
-                  ${b.autoPayment ? `<span class="block text-[10px] text-emerald-600 font-bold">✓ Otomatik Ödeme${b.bank && b.bank !== '-' ? ': ' + escapeMobileHtml(b.bank) : ''}</span>` : ''}
-                  ${b.notes ? `<span class="block text-[10px] text-slate-500">📌 Not: ${escapeMobileHtml(b.notes)}</span>` : ''}
-                </div>
-                <div class="text-right shrink-0 flex flex-col items-end gap-1">
-                  <span class="text-[14px] font-black text-slate-900 font-mono">${Number(b.amount) > 0 ? (formatNumber(b.amount) + ' TL') : 'Tutarsız'}</span>
-                  <button onclick="toggleMobileBillStatus('${safeBillId}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${b.status === 'odendi' ? 'bg-slate-100 text-slate-600' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
-                    ${b.status === 'odendi' ? 'Ödenecek Yap' : '✓ Ödendi İşaretle'}
-                  </button>
-                </div>
+              <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+                <table class="w-full table-fixed text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                      <th class="px-2 py-1.5 w-[41%]">Kurum / Abonelik</th>
+                      <th class="px-1.5 py-1.5 w-[21%]">Son Ödeme</th>
+                      <th class="px-1.5 py-1.5 w-[16%]">Durum</th>
+                      <th class="px-2 py-1.5 w-[22%] text-right">Tutar</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200">
+                    ${filtered.length > 0 ? filtered.map(b => {
+                      const isPaid = b.status === 'odendi';
+                      const dLeft = Number(b.daysLeft);
+                      const isUrgent = !isPaid && dLeft <= 2;
+                      const safeBillId = escapeMobileHtml(String(b.id));
+                      const shortDueBase = String(b.dueDateTR || '').slice(0, 5) || formatShortTableDate(b.dueDateTR);
+                      const dueDisp = isPaid
+                        ? shortDueBase
+                        : (dLeft <= 0 ? `${shortDueBase} (Bugün)` : (dLeft === 1 ? `${shortDueBase} (Yarın)` : `${shortDueBase} (${dLeft}g)`));
+                      const statusDisp = isPaid ? '✓ Ödendi' : (b.autoPayment ? 'Otomatik' : 'Bekliyor');
+                      const statusCls = isPaid ? 'text-emerald-700 font-[700]' : (isUrgent ? 'text-rose-700 font-[800]' : 'text-slate-600 font-[600]');
+                      const rowBg = isPaid
+                        ? 'bg-emerald-50/30 hover:bg-emerald-50/60'
+                        : (isUrgent ? 'bg-rose-50/80 hover:bg-rose-100/70' : 'bg-white hover:bg-slate-50');
+                      return `
+                        <tr onclick="openMobileBillActionSheet('${safeBillId}')" class="${rowBg} cursor-pointer h-[29px]">
+                          <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${b.filePath ? '📄 ' : ''}${escapeMobileHtml(b.name)}</td>
+                          <td class="px-1.5 py-1 text-[10px] ${isUrgent ? 'text-rose-700 font-[800]' : 'text-slate-600 font-[600]'} truncate">${escapeMobileHtml(dueDisp)}</td>
+                          <td class="px-1.5 py-1 text-[10px] ${statusCls} truncate">${statusDisp}</td>
+                          <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${Number(b.amount) > 0 ? formatCompactTableAmount(b.amount) : '-'}</td>
+                        </tr>
+                      `;
+                    }).join('') : `
+                      <tr><td colspan="4" class="px-3 py-3 text-center text-slate-400 text-[11px]">Seçili filtrede kurumsal fatura bulunamadı.</td></tr>
+                    `}
+                  </tbody>
+                  <tfoot>
+                    ${filteredUnpaidTotal !== filteredBillTotal ? `
+                      <tr class="bg-slate-50/70 border-t border-slate-200 text-[10px] font-[700] text-slate-600">
+                        <td colspan="3" class="px-2 py-1 text-right">Ödenecek Kalan</td>
+                        <td class="px-2 py-1 text-right text-rose-700">${formatCompactTableAmount(filteredUnpaidTotal)}</td>
+                      </tr>
+                    ` : ''}
+                    <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
+                      <td colspan="3" class="px-2 py-1.5 text-right text-slate-600">Toplam</td>
+                      <td class="px-2 py-1.5 text-right text-black">${formatCompactTableAmount(filteredBillTotal)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
               </div>
-
-              <!-- Fatura PDF / Dekont Görseli Önizleme & Yükleme Satırı -->
-              <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                ${b.filePath ? `
-                  <button type="button" onclick="openMobileUtilityBillDoc('${safeBillId}')" class="flex-1 py-1.5 px-2.5 rounded-xl bg-blue-50 text-[#002D59] border border-blue-200 text-[11px] font-bold flex items-center justify-center gap-1 truncate">
-                    <span>📄</span><span class="truncate">${escapeMobileHtml(b.fileName || 'Fatura Belgesini Aç')}</span>
-                  </button>
-                  <button type="button" onclick="openMobileUtilityBillUpload('${safeBillId}')" class="py-1.5 px-2.5 rounded-xl bg-slate-100 text-slate-700 text-[10.5px] font-semibold shrink-0">Değiştir</button>
-                ` : `
-                  <span class="text-[10.5px] text-slate-400">Ekli fatura PDF/dekont yok</span>
-                  <button type="button" onclick="openMobileUtilityBillUpload('${safeBillId}')" class="py-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-blue-50 text-[#002D59] text-[10.5px] font-bold flex items-center gap-1 shrink-0">
-                    <span>📎</span><span>PDF / Görsel Ekle</span>
-                  </button>
-                `}
-              </div>
+              ${buildGenelToplamBoxHtml('GENEL TOPLAM', formatCompactTableAmount(filteredBillTotal))}
             </div>
           `;
-          }).join('')}
+        })()}
+      `;
+    }
+
+    function openMobileBillActionSheet(billId) {
+      const b = (mockBillsData || []).find(x => String(x.id) === String(billId));
+      if (!b) return;
+      const safeBillId = escapeMobileHtml(String(b.id));
+      const isPaid = b.status === 'odendi';
+      const content = document.getElementById('bottom-sheet-content');
+      content.innerHTML = `
+        <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+          <div class="min-w-0 pr-2">
+            <span class="text-[10px] font-bold text-kt-primary bg-blue-50 px-2 py-0.5 rounded uppercase">${escapeMobileHtml(getBillCategoryLabelMobile(b.category))}</span>
+            <h3 class="text-sm font-black text-slate-900 mt-0.5 truncate">${escapeMobileHtml(b.name)}</h3>
+          </div>
+          <button onclick="closeBottomSheet()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold shrink-0">✕</button>
+        </div>
+        <div class="space-y-2.5 text-xs pt-1">
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70">
+              <span class="text-[10px] text-slate-400 block">Abone No</span>
+              <strong class="text-slate-800 font-mono">${escapeMobileHtml(b.subscriberNo || '-')}</strong>
+            </div>
+            <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70">
+              <span class="text-[10px] text-slate-400 block">Son Ödeme Tarihi</span>
+              <strong class="text-slate-800">${escapeMobileHtml(b.dueDateTR || '-')} ${!isPaid ? `(${b.daysLeft}g)` : ''}</strong>
+            </div>
+          </div>
+          <div class="p-3 bg-blue-50/70 border border-blue-200/70 rounded-xl flex justify-between items-center">
+            <div>
+              <span class="text-[10px] text-slate-500 block uppercase font-bold">Fatura Tutarı</span>
+              <span class="text-base font-black text-slate-900">${Number(b.amount) > 0 ? (formatCompactTableAmount(b.amount) + ' TL') : 'Tutarsız'}</span>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10.5px] font-bold ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${isPaid ? '✓ ÖDENDİ' : 'ÖDENECEK'}</span>
+          </div>
+          ${b.autoPayment ? `<div class="text-[11px] text-emerald-700 font-bold px-1">✓ Otomatik Ödeme Talimatlı${b.bank && b.bank !== '-' ? ': ' + escapeMobileHtml(b.bank) : ''}</div>` : ''}
+          ${b.notes ? `<div class="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg">📌 Not: ${escapeMobileHtml(b.notes)}</div>` : ''}
+          <div class="space-y-2 pt-1">
+            <button type="button" onclick="toggleMobileBillStatus('${safeBillId}'); closeBottomSheet();" class="w-full py-2.5 rounded-xl font-bold text-xs ${isPaid ? 'bg-slate-200 text-slate-800' : 'bg-emerald-600 text-white'}">
+              ${isPaid ? '↩ Ödenecek Olarak Geri Al' : '✓ Ödendi Olarak İşaretle'}
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              ${b.filePath ? `
+                <button type="button" onclick="closeBottomSheet(); openMobileUtilityBillDoc('${safeBillId}');" class="py-2.5 px-2 rounded-xl bg-[#002D59] text-white font-bold text-xs truncate">📄 Fatura PDF Aç</button>
+                <button type="button" onclick="closeBottomSheet(); openMobileUtilityBillUpload('${safeBillId}');" class="py-2.5 px-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">📎 Belge Değiştir</button>
+              ` : `
+                <button type="button" onclick="closeBottomSheet(); openMobileUtilityBillUpload('${safeBillId}');" class="col-span-2 py-2.5 px-3 rounded-xl bg-[#002D59] text-white font-bold text-xs">📎 Fatura PDF / Dekont Görseli Yükle</button>
+              `}
+            </div>
+          </div>
         </div>
       `;
+      document.getElementById('action-bottom-sheet').classList.remove('hidden');
     }
 
     function openMobileUtilityBillDoc(billId) {
@@ -67571,84 +67699,164 @@ function toggleSubTab(tabIndex) {
         </div>
       `;
 
-      container.innerHTML = notifBanner + statementsArchiveBar + sortedCards.map(c => {
-        const hasLimit = (Number(c.limit) || 0) > 1;
-        const isUrgent = hasLimit && c.daysLeft <= 2;
-        const urgentLabel = c.daysLeft <= 0 ? 'BUGÜN SON GÜN!' : (c.daysLeft === 1 ? 'YARIN SON GÜN!' : 'SON 2 GÜN!');
-        return `
-        <div class="kt-card p-4 space-y-3.5 border-l-4 ${
-          !hasLimit ? 'border-l-slate-300 opacity-80 bg-slate-50/50'
-            : isUrgent ? 'border-l-rose-600 ring-1 ring-rose-100 bg-white' 
-            : c.daysLeft <= 7 
-              ? 'border-l-amber-500' 
-              : 'border-l-kt-primary'
-        } shadow-xs">
-          <!-- Header & Blinking Approaching Badge -->
-          <div class="flex justify-between items-start">
-            <div>
-              <div class="flex items-center gap-1.5">
-                <span class="text-[11px] uppercase font-[600] text-kt-primary tracking-wider">${c.bank}</span>
-                <span class="text-slate-300">•</span>
-                <span class="text-[11px] text-slate-400 font-[400]">${c.no || c.cardNo || 'Ticari Kart'}</span>
-              </div>
-              <h3 class="text-[14px] font-[600] text-slate-900 mt-0.5 tracking-tight">${c.name}</h3>
-            </div>
-            
-            ${!hasLimit ? `
-              <div class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 font-[500] text-[10.5px] flex items-center gap-1">
-                <span>Ek Kart • Bildirim Dışı</span>
-              </div>
-            ` : isUrgent ? `
-              <div class="px-2.5 py-1 rounded-full bg-rose-100 border border-rose-400 text-rose-700 font-[600] text-[11px] animate-pulse flex items-center gap-1 shadow-2xs">
-                <span>🚨</span>
-                <span class="tracking-wide uppercase">${urgentLabel}</span>
-              </div>
-            ` : c.daysLeft <= 7 ? `
-              <div class="px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-800 font-[500] text-[11px] flex items-center gap-1">
-                <span>⚠️</span>
-                <span>${c.daysLeft} Gün Kaldı</span>
-              </div>
-            ` : `
-              <div class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-[500] text-[11px] flex items-center gap-1">
-                <span>📅</span>
-                <span>${c.daysLeft} Gün Kaldı</span>
-              </div>
-            `}
-          </div>
+      const activeByNearestDue = [...activeLimitCards].sort((a, b) => {
+        const dA = (a.daysLeft !== undefined && a.daysLeft !== null) ? Number(a.daysLeft) : 999;
+        const dB = (b.daysLeft !== undefined && b.daysLeft !== null) ? Number(b.daysLeft) : 999;
+        if (dA !== dB) return dA - dB;
+        const uDiff = (Number(b.used) || 0) - (Number(a.used) || 0);
+        if (uDiff !== 0) return uDiff;
+        return String(a.bank || '').localeCompare(String(b.bank || ''), 'tr-TR');
+      });
+      const extraNoLimitCards = sortedCards.filter(c => (Number(c.limit) || 0) <= 1);
+      const cardIdsWithPdf = new Set(stmtsWithFiles.map(s => String(s.card_id || '')));
 
-          <!-- Balances Grid -->
-          <div class="grid grid-cols-2 gap-2 text-xs pt-1">
-            <div class="p-2.5 bg-slate-50 border border-slate-100 rounded-xl">
-              <span class="text-[10px] text-slate-400 font-[500] block uppercase">Kalan Borç</span>
-              <span class="font-[700] text-slate-900 text-[14.5px]">${formatNumber(c.used)} TL</span>
-            </div>
-            <div class="p-2.5 bg-blue-50/70 border border-blue-100 rounded-xl">
-              <span class="text-[10px] text-blue-700 font-[500] block uppercase">Kullanılabilir Limit</span>
-              <span class="font-[600] text-kt-primary text-[14.5px]">${formatNumber(Math.max(0, (Number(c.limit) || 0) - (Number(c.used) || 0)))} TL</span>
-            </div>
+      const activeCardsTableHtml = `
+        <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+          <div class="flex justify-between items-center gap-2">
+            <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">AKTİF KREDİ KARTLARI</h4>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${activeByNearestDue.length} Kart • ${formatCompactTableAmount(totalUsd)} TL</span>
           </div>
+          <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+            <table class="w-full table-fixed text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                  <th class="px-2 py-1.5 w-[47%]">Banka / Kart</th>
+                  <th class="px-1.5 py-1.5 w-[25%]">Son Ödeme</th>
+                  <th class="px-2 py-1.5 w-[28%] text-right">Güncel Borç</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${activeByNearestDue.length > 0 ? activeByNearestDue.map(c => {
+                  const dLeft = (c.daysLeft !== undefined && c.daysLeft !== null) ? Number(c.daysLeft) : 99;
+                  const isUrgent = dLeft <= 2;
+                  const isSoon = dLeft > 2 && dLeft <= 7;
+                  const cardKey = escapeMobileHtml(String(c.rawId || c.id || ''));
+                  const hasPdf = c.rawId && cardIdsWithPdf.has(String(c.rawId));
+                  const shortDue = String(c.dueDate || '').slice(0, 5) || formatShortTableDate(c.dueDate);
+                  const dueLabel = dLeft <= 0 ? `${shortDue} (Bugün)` : (dLeft === 1 ? `${shortDue} (Yarın)` : `${shortDue} (${dLeft}g)`);
+                  const rowBg = isUrgent ? 'bg-rose-50/85 hover:bg-rose-100/75' : 'bg-white hover:bg-slate-50';
+                  const dueCls = isUrgent ? 'text-rose-700 font-[800]' : (isSoon ? 'text-amber-700 font-[700]' : 'text-slate-600 font-[600]');
+                  const bankAndCard = `${c.bank || ''} • ${c.name || ''}`.replace(/^\s*•\s*|\s*•\s*$/g, '');
+                  return `
+                    <tr onclick="openMobileCreditCardActionSheet('${cardKey}')" class="${rowBg} cursor-pointer h-[30px]">
+                      <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${hasPdf ? '📕 ' : ''}${escapeMobileHtml(bankAndCard)}</td>
+                      <td class="px-1.5 py-1 text-[10px] ${dueCls} truncate">${escapeMobileHtml(dueLabel)}</td>
+                      <td class="px-2 py-1 text-right font-[700] ${isUrgent ? 'text-rose-700' : 'text-slate-900'} truncate">${formatCompactTableAmount(c.used)}</td>
+                    </tr>
+                  `;
+                }).join('') : `
+                  <tr><td colspan="3" class="px-3 py-3 text-center text-slate-400 text-[11px]">Aktif limitli kredi kartı bulunamadı.</td></tr>
+                `}
+              </tbody>
+              <tfoot>
+                <tr class="bg-blue-50/40 border-t border-slate-200 text-[10px] font-[700] text-kt-primary">
+                  <td colspan="2" class="px-2 py-1 text-right">Kullanılabilir Limit</td>
+                  <td class="px-2 py-1 text-right">${formatCompactTableAmount(totalAvl)}</td>
+                </tr>
+                <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
+                  <td colspan="2" class="px-2 py-1.5 text-right text-slate-600">Toplam Borç</td>
+                  <td class="px-2 py-1.5 text-right text-black">${formatCompactTableAmount(totalUsd)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          ${buildGenelToplamBoxHtml('GENEL TOPLAM BORÇ', formatCompactTableAmount(totalUsd))}
+        </div>
+      `;
 
-          <!-- Prominent Son Ödeme Tarihi & Pay + PDF Ekstre Strip -->
-          <div class="p-3 ${isUrgent ? 'bg-rose-100/60 border border-rose-200' : 'bg-slate-50 border border-gray-100'} rounded-xl flex justify-between items-center gap-2 text-xs">
-            <div>
-              <span class="text-[10px] font-[500] ${isUrgent ? 'text-rose-700 font-[600]' : 'text-slate-400'} block uppercase">Son Ödeme Tarihi</span>
-              <div class="flex items-baseline gap-1.5 mt-0.5">
-                <span class="text-[14px] font-[600] ${isUrgent ? 'text-rose-700' : 'text-slate-900'}">${c.dueDate}</span>
-                <span class="text-[11px] text-slate-400 font-[400]">(Asgari: ${formatNumber(c.minPay)} TL)</span>
+      const extraCardsTableHtml = extraNoLimitCards.length > 0 ? `
+        <div class="kt-card p-3 space-y-2 bg-white border border-slate-200 shadow-xs">
+          <div class="flex justify-between items-center gap-2">
+            <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">EK KARTLAR / LİMİTSİZ KARTLAR</h4>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${extraNoLimitCards.length} Adet</span>
+          </div>
+          <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+            <table class="w-full table-fixed text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                  <th class="px-2 py-1.5 w-[52%]">Banka / Ek Kart</th>
+                  <th class="px-1.5 py-1.5 w-[26%]">Kart No</th>
+                  <th class="px-2 py-1.5 w-[22%] text-right">Durum</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${extraNoLimitCards.map(c => {
+                  const cardKey = escapeMobileHtml(String(c.rawId || c.id || ''));
+                  const bankAndCard = `${c.bank || ''} • ${c.name || ''}`.replace(/^\s*•\s*|\s*•\s*$/g, '');
+                  return `
+                    <tr onclick="openMobileCreditCardActionSheet('${cardKey}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[28px]">
+                      <td class="px-2 py-1 font-[600] text-slate-700 uppercase truncate">${escapeMobileHtml(bankAndCard)}</td>
+                      <td class="px-1.5 py-1 text-[10px] font-mono text-slate-500 truncate">${escapeMobileHtml(c.no || c.cardNo || '-')}</td>
+                      <td class="px-2 py-1 text-right text-[10px] font-[700] text-slate-500 truncate">Ek Kart</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ` : '';
+
+      container.innerHTML = notifBanner + statementsArchiveBar + activeCardsTableHtml + extraCardsTableHtml;
+    }
+
+    function openMobileCreditCardActionSheet(cardKey) {
+      const c = (mockCreditCards || []).find(x => String(x.rawId) === String(cardKey) || String(x.id) === String(cardKey));
+      if (!c) return;
+      const hasLimit = (Number(c.limit) || 0) > 1;
+      const avail = Math.max(0, (Number(c.limit) || 0) - (Number(c.used) || 0));
+      const rawOrId = escapeMobileHtml(String(c.rawId || c.id || ''));
+      const safeName = String(c.name || '').replace(/'/g, "\\'");
+      const matchingPdfs = (liveCardStatements || []).filter(s => s && s.file_path && c.rawId && String(s.card_id) === String(c.rawId));
+
+      const content = document.getElementById('bottom-sheet-content');
+      content.innerHTML = `
+        <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+          <div class="min-w-0 pr-2">
+            <span class="text-[10px] font-bold text-kt-primary bg-blue-50 px-2 py-0.5 rounded uppercase">${escapeMobileHtml(c.bank || 'BANKA KARTI')} • ${escapeMobileHtml(c.no || c.cardNo || 'Ticari')}</span>
+            <h3 class="text-sm font-black text-slate-900 mt-0.5 truncate">${escapeMobileHtml(c.name || '')}</h3>
+          </div>
+          <button onclick="closeBottomSheet()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold shrink-0">✕</button>
+        </div>
+        <div class="space-y-2.5 text-xs pt-1">
+          ${hasLimit ? `
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="p-2 bg-slate-50 rounded-xl border border-slate-200/70">
+                <span class="text-[9.5px] text-slate-400 block uppercase font-bold">Limit</span>
+                <strong class="text-slate-800">${formatCompactTableAmount(c.limit)} TL</strong>
+              </div>
+              <div class="p-2 bg-rose-50 rounded-xl border border-rose-200/70">
+                <span class="text-[9.5px] text-rose-700 block uppercase font-bold">Güncel Borç</span>
+                <strong class="text-rose-700">${formatCompactTableAmount(c.used)} TL</strong>
+              </div>
+              <div class="p-2 bg-blue-50 rounded-xl border border-blue-200/70">
+                <span class="text-[9.5px] text-kt-primary block uppercase font-bold">Kullanılabilir</span>
+                <strong class="text-kt-primary">${formatCompactTableAmount(avail)} TL</strong>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="openMobileCardStatementsSheet('${escapeMobileHtml(String(c.rawId || c.id || ''))}')" class="bg-white border border-slate-200 text-[#002D59] font-[700] py-1.5 px-2.5 rounded-xl text-[11.5px] shadow-2xs flex items-center gap-1">
-                <span>📕</span><span>Ekstre PDF</span>
-              </button>
-              <button type="button" onclick="openCardPayModal('${escapeMobileHtml(c.name)}', ${Number(c.used) || 0})" class="bg-kt-primary hover:opacity-90 text-white font-[600] py-1.5 px-3 rounded-xl text-[11.5px] shadow-xs transition-all">
-                Öde
-              </button>
+            <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70 flex justify-between items-center">
+              <div>
+                <span class="text-[10px] text-slate-400 block uppercase font-bold">Son Ödeme Tarihi</span>
+                <strong class="text-slate-900">${escapeMobileHtml(c.dueDate || '-')} (${c.daysLeft} Gün)</strong>
+              </div>
+              <div class="text-right">
+                <span class="text-[10px] text-slate-400 block uppercase font-bold">Asgari Ödeme</span>
+                <strong class="text-slate-800">${formatCompactTableAmount(c.minPay)} TL</strong>
+              </div>
             </div>
+          ` : `
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-slate-600 font-medium">
+              Bu kart ana karta bağlı <strong>Ek Kart / Limitsiz Kart</strong> statüsündedir ve sabah 09:00 ödeme bildirimlerine dahil edilmez.
+            </div>
+          `}
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <button type="button" onclick="closeBottomSheet(); openMobileCardStatementsSheet('${rawOrId}');" class="py-2.5 px-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs">📕 Ekstre (${matchingPdfs.length})</button>
+            <button type="button" onclick="closeBottomSheet(); openMobileCardStatementUpload('${rawOrId}');" class="py-2.5 px-2 rounded-xl bg-slate-100 text-slate-800 font-bold text-xs">+ PDF Yükle</button>
+            <button type="button" onclick="openCardPayModal('${safeName}', ${Number(c.used) || 0});" class="py-2.5 px-2 rounded-xl bg-kt-primary text-white font-bold text-xs">💳 Borç Öde</button>
           </div>
         </div>
       `;
-      }).join('');
+      document.getElementById('action-bottom-sheet').classList.remove('hidden');
     }
 
     function openMobileCardStatementsSheet(cardRawId) {
@@ -68038,36 +68246,52 @@ function toggleSubTab(tabIndex) {
         return;
       }
 
-      container.innerHTML = buildModuleDocsQuickStripHtml('bank_accounts', 'Banka Makbuzları & Dekontlar') + filtered.map(a => {
-        const balFormatted = isBankBalanceHidden ? '•••••• TL' : formatNumber(a.balance) + ' TL';
-
-        return `
-          <div class="kt-card p-4 space-y-2.5 cursor-pointer hover:border-blue-400 transition-all shadow-xs border border-slate-200/80 rounded-2xl bg-white" onclick="openBankAccountDetailModal(${a.id})">
-            <div class="flex justify-between items-start">
-              <div>
-                <span class="text-[10px] font-[700] text-kt-primary bg-blue-50 px-2 py-0.5 rounded-md">${a.bank || 'BANKA'}</span>
-                <h4 class="text-[14px] font-[700] text-slate-900 mt-1 tracking-tight">${a.accountName || a.name}</h4>
-                <p class="text-[11px] text-slate-400 font-[500] mt-0.5">${a.branch || 'Merkez Şube'} • ${a.no || 'Hesap'}</p>
-              </div>
-              <div class="text-right flex flex-col items-end">
-                <!-- Hesap Tutarının Solunda Büyük Göz İkonu -->
-                <div class="flex items-center gap-2">
-                  <button onclick="event.stopPropagation(); toggleBankBalanceMask();" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all flex items-center justify-center shrink-0 shadow-2xs" title="Bakiyeyi Göster / Gizle">
-                    ${eyeSvgHtml}
-                  </button>
-                  <span class="text-[15px] font-[800] text-slate-900 tracking-tight ${isBankBalanceHidden ? 'tracking-widest text-slate-500 font-mono text-[14px]' : ''}">${balFormatted}</span>
-                </div>
-                <span class="text-[11px] block text-kt-primary font-[600] mt-1 hover:underline">Hareketler &gt;</span>
-              </div>
-            </div>
-            
-            <div class="p-2.5 bg-slate-50 border border-slate-100 rounded-xl flex justify-between items-center text-[11.5px] text-slate-600 font-[500]" onclick="event.stopPropagation()">
-              <span class="font-mono text-slate-700 font-[600] text-[11px]">${a.iban}</span>
-              <button onclick="navigator.clipboard.writeText('${a.iban}'); showToast('IBAN Kopyalandı!');" class="text-kt-primary font-[700] hover:underline px-2 py-0.5 rounded bg-blue-50/80 text-[11px]">Kopyala</button>
+      container.innerHTML = buildModuleDocsQuickStripHtml('bank_accounts', 'Banka Makbuzları & Dekontlar') + `
+        <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+          <div class="flex justify-between items-center gap-2">
+            <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider truncate">BANKA HESAPLARI & BAKİYELER</h4>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="toggleBankBalanceMask()" class="p-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center" title="Bakiyeyi Göster / Gizle">
+                ${eyeSvgHtml}
+              </button>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700]">${filtered.length} Hesap</span>
             </div>
           </div>
-        `;
-      }).join('');
+          <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+            <table class="w-full table-fixed text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                  <th class="px-2 py-1.5 w-[47%]">Banka / Hesap</th>
+                  <th class="px-1.5 py-1.5 w-[24%]">Şube / IBAN</th>
+                  <th class="px-2 py-1.5 w-[29%] text-right">Bakiye</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${filtered.map(a => {
+                  const balCell = isBankBalanceHidden ? '••••••' : formatCompactTableAmount(a.balance);
+                  const ibanCompact = String(a.iban || '').replace(/\s+/g, '');
+                  const ibanShort = ibanCompact.length >= 6 ? ('..' + ibanCompact.slice(-6)) : (a.no || '-');
+                  const bankAndAcc = `${a.bank || 'BANKA'} • ${a.accountName || a.name || ''}`.replace(/^\s*•\s*|\s*•\s*$/g, '');
+                  return `
+                    <tr onclick="openBankAccountDetailModal(${a.id})" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
+                      <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(bankAndAcc)}</td>
+                      <td class="px-1.5 py-1 text-[10px] font-mono text-slate-500 truncate">${escapeMobileHtml(ibanShort)}</td>
+                      <td class="px-2 py-1 text-right font-[700] ${isBankBalanceHidden ? 'text-slate-500 tracking-wider font-mono' : 'text-slate-900'} truncate">${balCell}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+              <tfoot>
+                <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
+                  <td colspan="2" class="px-2 py-1.5 text-right text-slate-600">Toplam</td>
+                  <td class="px-2 py-1.5 text-right text-black">${isBankBalanceHidden ? '••••••' : formatCompactTableAmount(totalBalance)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          ${buildGenelToplamBoxHtml('GENEL TOPLAM BAKİYE', isBankBalanceHidden ? '••••••' : formatCompactTableAmount(totalBalance))}
+        </div>
+      `;
     }
 
     function openBankAccountDetailModal(bankId) {
@@ -68078,6 +68302,7 @@ function toggleSubTab(tabIndex) {
       const movements = a.movements || [];
       const totalIn = movements.filter(m => m.type === 'in').reduce((acc, m) => acc + (m.amount || m.debit || 0), 0);
       const totalOut = movements.filter(m => m.type === 'out').reduce((acc, m) => acc + (m.amount || m.credit || 0), 0);
+      const safeIban = String(a.iban || '').replace(/'/g, "\\'");
 
       content.innerHTML = `
         <div class="flex justify-between items-center border-b border-gray-100 pb-3">
@@ -68096,14 +68321,14 @@ function toggleSubTab(tabIndex) {
                 <p class="text-[10px] text-teal-200">Hesap No: <strong class="text-white font-mono">${a.no}</strong></p>
                 <p class="text-[10px] text-teal-200 font-mono mt-0.5">${a.iban}</p>
               </div>
-              <button onclick="showToast('IBAN kopyalandı!')" class="px-2 py-1 bg-white/20 hover:bg-white/30 text-white font-bold rounded-lg text-[10px]">
+              <button onclick="if(navigator.clipboard){navigator.clipboard.writeText('${safeIban}');} showToast('IBAN kopyalandı!')" class="px-2 py-1 bg-white/20 hover:bg-white/30 text-white font-bold rounded-lg text-[10px]">
                 Kopyala
               </button>
             </div>
             <div class="pt-2 border-t border-white/10 flex justify-between items-end">
               <div>
                 <span class="text-[10px] text-teal-200 block">Kullanılabilir Bakiye:</span>
-                <span class="text-xl font-black text-white">${formatNumber(a.balance)} TL</span>
+                <span class="text-xl font-black text-white">${isBankBalanceHidden ? '•••••• TL' : (formatCompactTableAmount(a.balance) + ' TL')}</span>
               </div>
               <span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-400/20 text-blue-300 font-bold">Aktif Ticari</span>
             </div>
@@ -68113,11 +68338,11 @@ function toggleSubTab(tabIndex) {
           <div class="grid grid-cols-2 gap-2 text-center">
             <div class="p-2.5 bg-blue-50 rounded-xl border border-blue-100">
               <span class="text-[9px] text-slate-400 font-bold block">Toplam Giriş (POS / EFT)</span>
-              <span class="text-xs font-black text-kt-primary">+${formatNumber(totalIn)} TL</span>
+              <span class="text-xs font-black text-kt-primary">+${formatCompactTableAmount(totalIn)} TL</span>
             </div>
             <div class="p-2.5 bg-rose-50 rounded-xl border border-rose-100">
               <span class="text-[9px] text-slate-400 font-bold block">Toplam Çıkış (Çek / FAST)</span>
-              <span class="text-xs font-black text-rose-600">-${formatNumber(totalOut)} TL</span>
+              <span class="text-xs font-black text-rose-600">-${formatCompactTableAmount(totalOut)} TL</span>
             </div>
           </div>
 
@@ -68131,30 +68356,34 @@ function toggleSubTab(tabIndex) {
             </button>
           </div>
 
-          <!-- Detailed Transaction Statement List -->
+          <!-- Detailed Transaction Statement Compact Table -->
           <div class="space-y-2 pt-1">
-            <div class="flex justify-between items-center px-1">
-              <h4 class="text-xs font-black text-slate-900">Hesap Hareketleri & Dekontlar</h4>
-              <span class="text-[10px] font-bold text-slate-400">${movements.length} İşlem</span>
+            <div class="flex justify-between items-center">
+              <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">HESAP HAREKETLERİ</h4>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700]">${movements.length} İşlem</span>
             </div>
-
-            ${movements.map(m => `
-              <div class="p-3 bg-slate-50 border border-slate-100 rounded-xl space-y-1 hover:bg-slate-100 transition-colors">
-                <div class="flex justify-between items-start">
-                  <div>
-                    <span class="text-[9px] font-mono text-slate-400 font-bold">${m.docNo} • ${m.date}</span>
-                    <h5 class="text-xs font-bold text-slate-800 leading-snug">${m.title}</h5>
-                  </div>
-                  <span class="text-xs font-black shrink-0 ${m.type === 'in' ? 'text-kt-primary' : 'text-rose-600'}">
-                    ${m.type === 'in' ? '+' : '-'}${formatNumber(m.amount)} TL
-                  </span>
-                </div>
-                <div class="flex justify-between items-center text-[10px] text-slate-500 pt-1 border-t border-slate-200/60">
-                  <span class="truncate max-w-[200px]">${m.desc}</span>
-                  <span>Bakiye: <strong>${formatNumber(m.balance)} TL</strong></span>
-                </div>
-              </div>
-            `).join('')}
+            <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+              <table class="w-full table-fixed text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                    <th class="px-2 py-1.5 w-[20%]">Tarih</th>
+                    <th class="px-1.5 py-1.5 w-[48%]">Açıklama</th>
+                    <th class="px-2 py-1.5 w-[32%] text-right">Tutar</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${movements.length > 0 ? movements.map(m => `
+                    <tr class="bg-white h-[28px]">
+                      <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(m.date))}</td>
+                      <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(m.title || m.desc || '-')}</td>
+                      <td class="px-2 py-1 text-right font-[700] ${m.type === 'in' ? 'text-emerald-700' : 'text-rose-600'} truncate">${m.type === 'in' ? '+' : '-'}${formatCompactTableAmount(m.amount)}</td>
+                    </tr>
+                  `).join('') : `
+                    <tr><td colspan="3" class="px-2 py-2.5 text-center text-slate-400">Hareket kaydı bulunmuyor.</td></tr>
+                  `}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       `;
@@ -68164,29 +68393,56 @@ function toggleSubTab(tabIndex) {
     function renderTransactions() {
       const container = document.getElementById('transactions-list-container');
       if (!container) return;
-      container.innerHTML = mockTransactions.map(t => {
-        const isTahsilat = t.type === 'in' || Number(t.amount) > 0;
-        const absAmt = Math.abs(Number(t.amount) || 0);
-        const targetArg = (t.cariCode || t.title || '').replace(/'/g, "\\'");
-        return `
-        <div class="kt-card p-3.5 flex justify-between items-center cursor-pointer hover:border-blue-300 transition-all border-l-4 ${isTahsilat ? 'border-l-emerald-500' : 'border-l-rose-500'}" onclick="openCariDetailByName('${targetArg}')">
-          <div class="min-w-0 pr-2">
-            <div class="flex items-center gap-1.5">
-              <span class="text-[9.5px] font-mono font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">${t.cariCode || 'VEGA'}</span>
-              <span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded ${isTahsilat ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${t.category || (isTahsilat ? 'Tahsilat' : 'Borç/Fatura')}</span>
-            </div>
-            <h4 class="text-xs font-bold text-slate-800 truncate mt-1">${t.title}</h4>
-            <p class="text-[10px] text-slate-400 mt-0.5 truncate">${t.desc} • ${t.date}</p>
+      const list = Array.isArray(mockTransactions) ? mockTransactions : [];
+      const sumIn = list.reduce((s, t) => ((t.type === 'in' || Number(t.amount) > 0) ? s + Math.abs(Number(t.amount) || 0) : s), 0);
+      const sumOut = list.reduce((s, t) => (!(t.type === 'in' || Number(t.amount) > 0) ? s + Math.abs(Number(t.amount) || 0) : s), 0);
+      const totalVol = sumIn + sumOut;
+
+      container.innerHTML = `
+        <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+          <div class="flex justify-between items-center gap-2">
+            <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">SON FİNANSAL İŞLEMLER</h4>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${list.length} İşlem</span>
           </div>
-          <div class="text-right shrink-0">
-            <span class="text-xs font-black ${isTahsilat ? 'text-emerald-600' : 'text-rose-600'}">
-              ${formatNumber(absAmt)} TL
-            </span>
-            <span class="text-[9px] block text-kt-primary font-bold mt-0.5">Cari Ekstre &gt;</span>
+          <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+            <table class="w-full table-fixed text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                  <th class="px-2 py-1.5 w-[18%]">Tarih</th>
+                  <th class="px-1.5 py-1.5 w-[42%]">Cari / Açıklama</th>
+                  <th class="px-1.5 py-1.5 w-[16%]">Tür</th>
+                  <th class="px-2 py-1.5 w-[24%] text-right">Tutar</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${list.length > 0 ? list.map(t => {
+                  const isTahsilat = t.type === 'in' || Number(t.amount) > 0;
+                  const absAmt = Math.abs(Number(t.amount) || 0);
+                  const targetArg = (t.cariCode || t.title || '').replace(/'/g, "\\'");
+                  const typeShort = isTahsilat ? 'Tahsilat' : 'Borç/Öd.';
+                  return `
+                    <tr onclick="openCariDetailByName('${targetArg}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
+                      <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(t.date))}</td>
+                      <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(t.title || t.desc || '-')}</td>
+                      <td class="px-1.5 py-1 text-[10px] font-[700] ${isTahsilat ? 'text-emerald-700' : 'text-rose-600'} truncate">${typeShort}</td>
+                      <td class="px-2 py-1 text-right font-[700] ${isTahsilat ? 'text-emerald-700' : 'text-rose-600'} truncate">${formatCompactTableAmount(absAmt)}</td>
+                    </tr>
+                  `;
+                }).join('') : `
+                  <tr><td colspan="4" class="px-3 py-3 text-center text-slate-400">İşlem kaydı bulunamadı.</td></tr>
+                `}
+              </tbody>
+              <tfoot>
+                <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-[10.5px] text-slate-900">
+                  <td colspan="2" class="px-2 py-1.5 text-emerald-700">Giriş: ${formatCompactTableAmount(sumIn)}</td>
+                  <td colspan="2" class="px-2 py-1.5 text-right text-rose-600">Çıkış: ${formatCompactTableAmount(sumOut)}</td>
+                </tr>
+              </tfoot>
+            </table>
           </div>
+          ${buildGenelToplamBoxHtml('TOPLAM İŞLEM HACMİ', formatCompactTableAmount(totalVol))}
         </div>
       `;
-      }).join('');
     }
 
     // ==================== 7. CARİ KARTLAR & DETAYLI HAREKETLER ====================
@@ -68322,8 +68578,11 @@ function toggleSubTab(tabIndex) {
       openCariDetail(cari.id);
     }
 
+    let cariMobilePageLimit = 150;
+
     function filterCariType(type, btn) {
       selectedCariType = type;
+      cariMobilePageLimit = 150;
       document.querySelectorAll('.cari-filter-pill').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
       renderCaris(getFilteredCarisListMobile());
@@ -68344,56 +68603,76 @@ function toggleSubTab(tabIndex) {
         return;
       }
 
-      const nextCarisHtml = source.slice(0, 150).map(c => {
+      const totBorclu = source.reduce((s, c) => {
+        const v = getSignedCariBalanceMobile(c);
+        return v > 0 ? s + v : s;
+      }, 0);
+      const totAlacakli = source.reduce((s, c) => {
+        const v = getSignedCariBalanceMobile(c);
+        return v < 0 ? s + Math.abs(v) : s;
+      }, 0);
+      const netSigned = totBorclu - totAlacakli;
+      const netSuffix = netSigned > 0 ? ' (B)' : (netSigned < 0 ? ' (A)' : '');
+      const visibleCaris = source.slice(0, cariMobilePageLimit);
+
+      const rowsHtml = visibleCaris.map(c => {
         const signedBal = getSignedCariBalanceMobile(c);
         const absBal = Math.abs(signedBal);
         const isBorclu = signedBal > 0;
         const isAlacakli = signedBal < 0;
         const cat = getCariCategoryMobile(c);
-        const catBadge = cat === 'musteri'
-          ? '<span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-[600] text-[10px]">Müşteri</span>'
-          : '<span class="px-2 py-0.5 rounded bg-purple-50 text-purple-700 font-[600] text-[10px]">Tedarikçi</span>';
-        const bakiyeTipBadge = isBorclu
-          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-[700] text-[10px]">B (Borçlu)</span>'
-          : (isAlacakli
-              ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-[700] text-[10px]">A (Alacaklı)</span>'
-              : '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-[600] text-[10px]">Kapalı</span>');
-        const balColor = isBorclu ? 'text-emerald-700' : (isAlacakli ? 'text-rose-600' : 'text-slate-500');
-        const borderClass = isBorclu ? 'border-l-emerald-500' : (isAlacakli ? 'border-l-rose-500' : 'border-l-slate-300');
-        const lastDateStr = c.lastDate ? formatISOToTR(c.lastDate) : '-';
-
+        const catShort = cat === 'musteri' ? 'M' : 'T';
+        const balColor = isBorclu ? 'text-emerald-700' : (isAlacakli ? 'text-rose-600' : 'text-slate-400');
+        const sideTag = isBorclu ? ' B' : (isAlacakli ? ' A' : '');
         return `
-        <div class="kt-card p-3.5 space-y-2.5 cursor-pointer hover:border-blue-300 transition-all border-l-4 ${borderClass} shadow-xs" onclick="openCariDetail(${c.id})">
-          <div class="flex justify-between items-start gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-[10.5px] font-mono font-[700] text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">${c.code}</span>
-                ${catBadge}
-                ${bakiyeTipBadge}
-              </div>
-              <h4 class="text-[13px] font-[700] text-slate-900 leading-snug mt-1 tracking-tight">${c.name}</h4>
-              <p class="text-[11px] text-slate-400 font-[500] mt-0.5">📍 ${c.city || 'Amasya'} • Son İşlem: ${lastDateStr}</p>
-            </div>
-            <div class="text-right shrink-0">
-              <span class="text-[14px] font-[800] tracking-tight ${balColor}">${formatNumber(absBal)} TL</span>
-              <span class="text-[10px] block font-[600] ${isBorclu ? 'text-emerald-600' : (isAlacakli ? 'text-rose-500' : 'text-slate-400')}">
-                ${isBorclu ? 'Bize Borçlu (B)' : (isAlacakli ? 'Alacaklı (A)' : 'Bakiye Yok')}
-              </span>
-            </div>
-          </div>
+          <tr onclick="openCariDetail(${c.id})" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
+            <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(c.name || '-')}</td>
+            <td class="px-1.5 py-1 text-[10px] font-mono text-slate-500 truncate">${escapeMobileHtml(c.code || '-')} (${catShort})</td>
+            <td class="px-2 py-1 text-right font-[700] ${balColor} truncate">${formatCompactTableAmount(absBal)}${sideTag}</td>
+          </tr>
+        `;
+      }).join('');
 
-          <div class="border-t border-slate-100 pt-2 flex justify-between items-center text-[11.5px] text-slate-500">
-            <span>Güncel Bakiye: <strong class="text-slate-800 font-[700]">${formatNumber(absBal)} TL ${isBorclu ? '(B)' : (isAlacakli ? '(A)' : '')}</strong></span>
-            <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
-              <button onclick="openCariDetail(${c.id})" class="px-3 py-1 bg-kt-primary text-white rounded-lg font-[600] text-[11px] hover:opacity-90 flex items-center gap-1">
-                <span>Ekstre & Detay</span>
-                <span class="text-[10px]">&gt;</span>
-              </button>
-            </div>
+      const moreCariBtn = source.length > visibleCaris.length ? `
+        <button type="button" onclick="cariMobilePageLimit += 150; renderCaris();" class="w-full py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-[700] border border-slate-200">
+          Daha Fazla Göster (${source.length - visibleCaris.length} Cari Kaldı)
+        </button>
+      ` : '';
+
+      const nextCarisHtml = `
+        <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+          <div class="flex justify-between items-center gap-2">
+            <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">CARİ KART LİSTESİ</h4>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${source.length} Cari</span>
           </div>
+          <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+            <table class="w-full table-fixed text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                  <th class="px-2 py-1.5 w-[50%]">Cari Ünvanı</th>
+                  <th class="px-1.5 py-1.5 w-[20%]">Kod / Tip</th>
+                  <th class="px-2 py-1.5 w-[30%] text-right">Bakiye (B/A)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${rowsHtml}
+              </tbody>
+              <tfoot>
+                <tr class="bg-emerald-50/40 border-t border-slate-200 text-[10px] font-[700] text-emerald-800">
+                  <td colspan="2" class="px-2 py-1 text-right">Bize Borçlu Toplam (B)</td>
+                  <td class="px-2 py-1 text-right">${formatCompactTableAmount(totBorclu)} B</td>
+                </tr>
+                <tr class="bg-rose-50/40 border-t border-slate-200 text-[10px] font-[700] text-rose-700">
+                  <td colspan="2" class="px-2 py-1 text-right">Alacaklı Toplam (A)</td>
+                  <td class="px-2 py-1 text-right">${formatCompactTableAmount(totAlacakli)} A</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          ${buildGenelToplamBoxHtml('NET CARİ BAKİYE', formatCompactTableAmount(Math.abs(netSigned)) + netSuffix)}
+          ${moreCariBtn}
         </div>
       `;
-      }).join('');
       if (container._lastRenderedHtml !== nextCarisHtml) {
         container.innerHTML = nextCarisHtml;
         container._lastRenderedHtml = nextCarisHtml;
@@ -68678,53 +68957,56 @@ function toggleSubTab(tabIndex) {
           <button onclick="filterCariDetailMovement('cek', this)" class="cari-mov-filter-pill kt-pill ${activeCariMovementFilter === 'cek' ? 'active' : ''}">🪙 Çek & Senet</button>
         </div>
 
-        <!-- Detailed Movements Ledger Timeline -->
-        <div class="space-y-2.5">
-          <div class="flex justify-between items-center px-1">
-            <h4 class="text-xs font-black text-slate-800">Vega Cari Hesap Ekstresi</h4>
-            <span class="text-[10px] font-bold text-slate-400">${cari.isLoadingMovements ? 'Canlı ekstre yükleniyor...' : (movements.length + ' Hareket')}</span>
+        <!-- Detailed Movements Ledger Compact Table -->
+        <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+          <div class="flex justify-between items-center gap-2">
+            <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">VEGA CARİ HESAP EKSTRESİ</h4>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${cari.isLoadingMovements ? 'Yükleniyor...' : (movements.length + ' Hareket')}</span>
           </div>
 
           ${cari.isLoadingMovements && movements.length === 0 ? `
-            <div class="kt-card p-6 text-center text-xs text-slate-500 font-semibold animate-pulse">
+            <div class="p-6 text-center text-xs text-slate-500 font-semibold animate-pulse bg-slate-50 rounded-lg border border-slate-200">
               🔄 Vega ERP canlı cari hesap ekstresi çekiliyor...
             </div>
-          ` : ''}
-
-          ${!cari.isLoadingMovements && movements.length === 0 ? `
-            <div class="kt-card p-5 text-center text-xs text-slate-400">
-              Bu filtrede görüntülenecek cari hareket kaydı bulunmuyor.
+          ` : `
+            <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+              <table class="w-full table-fixed text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                    <th class="px-2 py-1.5 w-[18%]">Tarih</th>
+                    <th class="px-1.5 py-1.5 w-[36%]">İzahat / Belge</th>
+                    <th class="px-1.5 py-1.5 w-[23%] text-right">Borç/Alacak</th>
+                    <th class="px-2 py-1.5 w-[23%] text-right">Bakiye</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${movements.length > 0 ? movements.slice(0, 180).map(m => {
+                    const isDebit = Number(m.debit) > 0;
+                    const movAmt = isDebit ? Number(m.debit) : Number(m.credit);
+                    const movLabel = `${m.typeLabel || ''}${m.desc && m.desc !== m.typeLabel ? ' • ' + m.desc : ''}` || m.docNo || '-';
+                    const balSide = (m.signedBalance ?? 0) >= 0 ? 'B' : 'A';
+                    return `
+                      <tr onclick="openMovementDetailModal(${cari.id}, '${String(m.id).replace(/'/g, "\\'")}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
+                        <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(m.date))}</td>
+                        <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(movLabel)}</td>
+                        <td class="px-1.5 py-1 text-right font-[700] ${isDebit ? 'text-emerald-700' : 'text-rose-600'} truncate">${formatCompactTableAmount(movAmt)} ${isDebit ? 'B' : 'A'}</td>
+                        <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(m.balance)} ${balSide}</td>
+                      </tr>
+                    `;
+                  }).join('') : `
+                    <tr><td colspan="4" class="px-3 py-3 text-center text-slate-400">Bu filtrede görüntülenecek cari hareket kaydı bulunmuyor.</td></tr>
+                  `}
+                </tbody>
+                <tfoot>
+                  <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-[10.5px] text-slate-900">
+                    <td colspan="2" class="px-2 py-1.5 text-emerald-700">Borç: ${formatCompactTableAmount(totBorc)}</td>
+                    <td colspan="2" class="px-2 py-1.5 text-right text-rose-600">Alacak: ${formatCompactTableAmount(totAlacak)}</td>
+                  </tr>
+                </tfoot>
+              </table>
             </div>
-          ` : ''}
-
-          ${movements.slice(0, 120).map(m => `
-            <div class="kt-card p-3.5 space-y-2 cursor-pointer hover:bg-slate-50 transition-all border-l-4 ${
-              m.debit > 0 ? 'border-l-emerald-500 bg-emerald-50/10' : 'border-l-rose-500 bg-rose-50/10'
-            }" onclick="openMovementDetailModal(${cari.id}, '${String(m.id).replace(/'/g, "\\'")}')">
-              <div class="flex justify-between items-start gap-2">
-                <div class="space-y-0.5 min-w-0">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-[10px] font-bold text-slate-500">${m.date}</span>
-                    <span class="text-[10px] font-mono font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">${m.docNo}</span>
-                  </div>
-                  <h5 class="text-xs font-black text-slate-900 mt-0.5 truncate">${m.typeLabel}</h5>
-                </div>
-                <div class="text-right shrink-0">
-                  <span class="text-xs font-black ${m.debit > 0 ? 'text-emerald-700' : 'text-rose-600'}">
-                    ${m.debit > 0 ? ('Borç: ' + formatNumber(m.debit)) : ('Alacak: ' + formatNumber(m.credit))} TL
-                  </span>
-                  <span class="text-[9.5px] block text-slate-500 font-semibold">Bakiye: ${formatNumber(m.balance)} TL ${(m.signedBalance ?? 0) >= 0 ? '(B)' : '(A)'}</span>
-                </div>
-              </div>
-
-              <p class="text-[11px] text-slate-600 leading-snug">${m.desc}</p>
-
-              <div class="pt-1.5 flex justify-between items-center text-[10px] text-slate-400 border-t border-gray-100/80">
-                <span class="text-slate-500 font-medium">${m.productName ? ('📦 ' + m.productName) : 'Belge Detayı'}</span>
-                <span class="text-kt-primary font-bold">Detay İncele &gt;</span>
-              </div>
-            </div>
-          `).join('')}
+          `}
+          ${buildGenelToplamBoxHtml('GÜNCEL NET BAKİYE', `${formatCompactTableAmount(absBal)} (${isBorclu ? 'B' : 'A'})`)}
         </div>
       `;
     }
@@ -68963,37 +69245,64 @@ function toggleSubTab(tabIndex) {
         String(p.city || '').toLocaleLowerCase('tr-TR').includes(q)
       );
 
-      container.innerHTML = list.map(p => {
-        const rawBal = typeof p.rawBalance === 'number' ? p.rawBalance : (Number(p.remain ?? p.salary) || 0);
-        const absBal = Math.abs(rawBal);
-        const isBorclu = rawBal > 0;
-        const isAlacakli = rawBal < 0;
-        const codeStr = p.rawCode || p.code || ('P' + String(p.id).padStart(3, '0'));
-        return `
-        <div class="kt-card p-3.5 space-y-2 shadow-xs border-l-4 ${isBorclu ? 'border-l-amber-500' : (isAlacakli ? 'border-l-emerald-500' : 'border-l-slate-300')} cursor-pointer hover:border-blue-300 transition-all" onclick="openCariDetailByName('${codeStr}')">
-          <div class="flex justify-between items-start gap-2">
-            <div>
-              <div class="flex items-center gap-1.5">
-                <span class="text-[10px] font-mono font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">${codeStr}</span>
-                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${isBorclu ? 'bg-amber-50 text-amber-700' : (isAlacakli ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500')}">
-                  ${isBorclu ? 'Avans / Borçlu' : (isAlacakli ? 'Hakediş / Alacaklı' : 'Bakiye Kapalı')}
-                </span>
-              </div>
-              <h4 class="text-[13px] font-[700] text-slate-900 tracking-tight mt-1">${p.name}</h4>
-              <p class="text-[11px] text-slate-400 font-[500] mt-0.5">${p.role || 'Personel Cari'} • ${p.city || 'Amasya'}</p>
-            </div>
-            <div class="text-right shrink-0">
-              <span class="text-[14px] font-[800] ${isBorclu ? 'text-amber-700' : (isAlacakli ? 'text-emerald-700' : 'text-slate-500')} tracking-tight">${formatNumber(absBal)} TL</span>
-              <span class="text-[10px] block font-semibold text-slate-400">${p.lastDate ? ('Son: ' + formatISOToTR(p.lastDate)) : 'Güncel Bakiye'}</span>
-            </div>
+      const persBorcluSum = list.reduce((s, p) => {
+        const v = typeof p.rawBalance === 'number' ? p.rawBalance : (Number(p.remain ?? p.salary) || 0);
+        return v > 0 ? s + v : s;
+      }, 0);
+      const persAlacakliSum = list.reduce((s, p) => {
+        const v = typeof p.rawBalance === 'number' ? p.rawBalance : (Number(p.remain ?? p.salary) || 0);
+        return v < 0 ? s + Math.abs(v) : s;
+      }, 0);
+      const persNet = persBorcluSum - persAlacakliSum;
+      const persNetSuffix = persNet > 0 ? ' (B)' : (persNet < 0 ? ' (A)' : '');
+
+      container.innerHTML = `
+        <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+          <div class="flex justify-between items-center gap-2">
+            <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">PERSONEL CARİ LİSTESİ</h4>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${list.length} Personel</span>
           </div>
-          <div class="pt-2 border-t border-slate-100 flex justify-between items-center text-[11.5px]">
-            <span class="text-slate-500">Durum: <strong class="text-slate-700">${isBorclu ? 'Personel Borçlu (B)' : (isAlacakli ? 'Personel Alacaklı (A)' : '0,00 TL')}</strong></span>
-            <span class="text-kt-primary font-[600]">Personel Ekstre &gt;</span>
+          <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+            <table class="w-full table-fixed text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                  <th class="px-2 py-1.5 w-[47%]">Personel Adı</th>
+                  <th class="px-1.5 py-1.5 w-[25%]">Kod / Durum</th>
+                  <th class="px-2 py-1.5 w-[28%] text-right">Bakiye</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${list.length > 0 ? list.map(p => {
+                  const rawBal = typeof p.rawBalance === 'number' ? p.rawBalance : (Number(p.remain ?? p.salary) || 0);
+                  const absBal = Math.abs(rawBal);
+                  const isBorclu = rawBal > 0;
+                  const isAlacakli = rawBal < 0;
+                  const codeStr = p.rawCode || p.code || ('P' + String(p.id).padStart(3, '0'));
+                  const safeCode = String(codeStr).replace(/'/g, "\\'");
+                  const statusShort = isBorclu ? 'Avans (B)' : (isAlacakli ? 'Hakediş (A)' : 'Kapalı');
+                  const balCls = isBorclu ? 'text-amber-700' : (isAlacakli ? 'text-emerald-700' : 'text-slate-400');
+                  return `
+                    <tr onclick="openCariDetailByName('${safeCode}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
+                      <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(p.name || '-')}</td>
+                      <td class="px-1.5 py-1 text-[10px] font-[600] text-slate-500 truncate">${escapeMobileHtml(statusShort)}</td>
+                      <td class="px-2 py-1 text-right font-[700] ${balCls} truncate">${formatCompactTableAmount(absBal)}${isBorclu ? ' B' : (isAlacakli ? ' A' : '')}</td>
+                    </tr>
+                  `;
+                }).join('') : `
+                  <tr><td colspan="3" class="px-3 py-3 text-center text-slate-400">Aramanıza uygun personel bulunamadı.</td></tr>
+                `}
+              </tbody>
+              <tfoot>
+                <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-[10.5px] text-slate-900">
+                  <td colspan="2" class="px-2 py-1.5 text-amber-700">Avans (B): ${formatCompactTableAmount(persBorcluSum)}</td>
+                  <td class="px-2 py-1.5 text-right text-emerald-700">Alacak (A): ${formatCompactTableAmount(persAlacakliSum)}</td>
+                </tr>
+              </tfoot>
+            </table>
           </div>
+          ${buildGenelToplamBoxHtml('NET PERSONEL BAKİYE', formatCompactTableAmount(Math.abs(persNet)) + persNetSuffix)}
         </div>
       `;
-      }).join('');
     }
 
     // ==================== 9. STOCKS ====================
@@ -69258,54 +69567,56 @@ function toggleSubTab(tabIndex) {
           ` : ''}
         </div>
 
-        <!-- Invoice Cards -->
-        <div class="space-y-2.5">
-          ${visibleSlice.length === 0 ? `
-            <div class="kt-card p-6 bg-white border border-slate-200 rounded-2xl text-center text-xs text-slate-400">
-              Seçili filtreye uygun resmi e-Fatura / e-Arşiv belgesi bulunamadı.
-            </div>
-          ` : visibleSlice.map(inv => {
-            const isUsed = usedSet.has(inv.invoiceNo);
-            const encNo = escapeMobileHtml(inv.invoiceNo);
-            return `
-              <div class="kt-card p-3.5 bg-white border ${isUsed ? 'border-emerald-200 bg-emerald-50/15' : 'border-slate-200/90'} rounded-2xl space-y-2 shadow-2xs">
-                <div class="flex justify-between items-start gap-2 cursor-pointer" onclick="openMobileEfaturaViewer('${encNo}', 'pdf')">
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="px-2 py-0.5 rounded bg-blue-50 text-[#002D59] text-[10px] font-bold font-mono">${encNo}</span>
-                      <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9.5px] font-semibold">${escapeMobileHtml(inv.type)}</span>
-                      <span class="text-[10.5px] text-slate-400">${escapeMobileHtml(inv.date)}</span>
-                    </div>
-                    <h4 class="text-[13px] font-bold text-slate-900 mt-1 leading-snug break-words">${escapeMobileHtml(inv.cariName)}</h4>
-                    ${inv.vkn ? `<span class="text-[10px] text-slate-400 font-mono">VKN/TCKN: ${escapeMobileHtml(inv.vkn)}</span>` : ''}
-                  </div>
-                  <div class="text-right shrink-0">
-                    <span class="text-[14px] font-bold text-slate-900 font-mono block">${formatNumber(inv.amount)} TL</span>
-                    <span class="text-[9.5px] text-slate-400 font-mono block">KDV: ${formatNumber(inv.kdv)} TL</span>
-                  </div>
-                </div>
-
-                <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1.5">
-                    ${inv.direction === 'giden' ? `
-                      <button type="button" onclick="toggleMobileEfaturaUsed('${encNo}')" class="px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition-colors ${isUsed ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-slate-50 text-slate-600 border-slate-200'}">
-                        ${isUsed ? '✓ Kullanıldı' : 'Kullanıldı İşaretle'}
-                      </button>
-                    ` : `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold">${escapeMobileHtml(inv.status)}</span>`}
-                  </div>
-                  <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="openMobileEfaturaViewer('${encNo}', 'table')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[10.5px] font-semibold">Kalemler</button>
-                    <button type="button" onclick="openMobileEfaturaViewer('${encNo}', 'pdf')" class="px-3 py-1.5 rounded-xl bg-[#002D59] text-white text-[11px] font-bold flex items-center gap-1 shadow-2xs active:scale-95">
-                      <span>📄</span><span>Resmi PDF Aç</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            `;
-          }).join('')}
-
+        <!-- E-Faturalar Kompakt Tablo -->
+        <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+          <div class="flex justify-between items-center gap-2">
+            <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider truncate">${activeMobileInvoiceCompany === 'etik' ? 'ETİK' : 'MARİF'} ${activeMobileInvoiceDirection === 'giden' ? 'GİDEN' : 'GELEN'} E-FATURALAR</h4>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${filtered.length} Adet • ${formatCompactTableAmount(totals.amount)} TL</span>
+          </div>
+          <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+            <table class="w-full table-fixed text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                  <th class="px-2 py-1.5 w-[16%]">Tarih</th>
+                  <th class="px-1.5 py-1.5 w-[38%]">Cari Ünvanı</th>
+                  <th class="px-1.5 py-1.5 w-[17%]">Fatura No</th>
+                  <th class="px-2 py-1.5 w-[29%] text-right">Tutar</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${visibleSlice.length === 0 ? `
+                  <tr><td colspan="4" class="px-3 py-4 text-center text-slate-400 text-[11px]">Seçili filtreye uygun resmi e-Fatura / e-Arşiv belgesi bulunamadı.</td></tr>
+                ` : visibleSlice.map(inv => {
+                  const isUsed = usedSet.has(inv.invoiceNo);
+                  const encNo = escapeMobileHtml(inv.invoiceNo);
+                  const rawNo = String(inv.invoiceNo || '');
+                  const shortNo = rawNo.length > 9 ? `${rawNo.slice(0, 3)}..${rawNo.slice(-4)}` : rawNo;
+                  const rowBg = isUsed ? 'bg-emerald-50/45 hover:bg-emerald-50/80' : 'bg-white hover:bg-slate-50';
+                  return `
+                    <tr onclick="openMobileEfaturaViewer('${encNo}', 'pdf')" class="${rowBg} cursor-pointer h-[29px]">
+                      <td class="px-2 py-1 text-[10px] font-[600] ${isUsed ? 'text-emerald-700' : 'text-slate-600'} truncate">${isUsed ? '✓ ' : ''}${escapeMobileHtml(formatShortTableDate(inv.date))}</td>
+                      <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(inv.cariName || '-')}</td>
+                      <td class="px-1.5 py-1 text-[9.5px] font-mono font-[700] text-[#002D59] truncate">${escapeMobileHtml(shortNo)}</td>
+                      <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(inv.amount)}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+              <tfoot>
+                <tr class="bg-slate-50/70 border-t border-slate-200 text-[10px] font-[700] text-slate-600">
+                  <td colspan="2" class="px-2 py-1 text-right">KDV Toplamı</td>
+                  <td colspan="2" class="px-2 py-1 text-right text-slate-800 truncate">${formatCompactTableAmount(totals.kdv)}</td>
+                </tr>
+                <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
+                  <td colspan="2" class="px-2 py-1.5 text-slate-600 truncate">Toplam (${filtered.length} Belge)</td>
+                  <td colspan="2" class="px-2 py-1.5 text-right text-black truncate">${formatCompactTableAmount(totals.amount)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          ${buildGenelToplamBoxHtml('GENEL TOPLAM', formatCompactTableAmount(totals.amount))}
           ${filtered.length > visibleSlice.length ? `
-            <button type="button" onclick="mobileInvoicePageLimit += 50; renderInvoices();" class="w-full py-2.5 rounded-xl bg-white border border-slate-200 text-[#002D59] text-xs font-bold shadow-2xs">
+            <button type="button" onclick="mobileInvoicePageLimit += 50; renderInvoices();" class="w-full py-2 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[#002D59] text-xs font-bold">
               Daha Fazla Göster (${filtered.length - visibleSlice.length} fatura daha)
             </button>
           ` : ''}
@@ -69684,58 +69995,191 @@ function toggleSubTab(tabIndex) {
 
     function renderVehicles() {
       const container = document.getElementById('vehicles-list-container');
+      if (!container) return;
       const docMod = activeVehTab === 'ceza' ? 'traffic_fines' : (activeVehTab === 'sofor' ? 'drivers' : 'vehicles');
       const docLbl = activeVehTab === 'ceza' ? 'Trafik Cezası Makbuzları' : (activeVehTab === 'sofor' ? 'Şoför Ehliyet & SRC Belgeleri' : 'Araç Ruhsat, Muayene & Sigorta PDF');
       const stripHtml = buildModuleDocsQuickStripHtml(docMod, docLbl);
       if (activeVehTab === 'filo') {
-        container.innerHTML = stripHtml + mockVehicles.map(v => `
-          <div class="kt-card p-4 space-y-2.5 border-l-4 ${v.isCrit ? 'border-l-rose-500' : 'border-l-kt-primary'} shadow-xs">
-            <div class="flex justify-between items-center">
-              <span class="text-[11.5px] font-[600] px-2 py-0.5 bg-slate-900 text-white rounded-md">${v.plate}</span>
-              <span class="text-[11.5px] font-[500] ${v.isCrit ? 'text-rose-600 animate-pulse' : 'text-slate-500'}">Muayene: ${v.daysLeft} Gün Kaldı</span>
+        const critCount = (mockVehicles || []).filter(v => v.isCrit).length;
+        container.innerHTML = stripHtml + `
+          <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+            <div class="flex justify-between items-center gap-2">
+              <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">ARAÇ FİLO LİSTESİ</h4>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${mockVehicles.length} Araç${critCount > 0 ? ` • ${critCount} Kritik` : ''}</span>
             </div>
-            <h4 class="text-[13.5px] font-[600] text-slate-800 tracking-tight">${v.model}</h4>
-            <div class="pt-2 border-t border-slate-100 flex justify-between text-[11.5px] text-slate-500 font-[400]">
-              <span>Şoför: <strong class="text-slate-700 font-[600]">${v.driver}</strong></span>
-              <span>Kasko: <strong class="text-slate-700 font-[600]">${v.insDate}</strong></span>
+            <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+              <table class="w-full table-fixed text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                    <th class="px-2 py-1.5 w-[45%]">Plaka / Model</th>
+                    <th class="px-1.5 py-1.5 w-[29%]">Şoför</th>
+                    <th class="px-2 py-1.5 w-[26%] text-right">Muayene</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${mockVehicles.map((v, idx) => `
+                    <tr onclick="openMobileVehicleDetailSheet(${idx})" class="${v.isCrit ? 'bg-rose-50/75 hover:bg-rose-100/70' : 'bg-white hover:bg-slate-50'} cursor-pointer h-[29px]">
+                      <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(v.plate)} • ${escapeMobileHtml(v.model)}</td>
+                      <td class="px-1.5 py-1 text-[10px] font-[600] text-slate-600 uppercase truncate">${escapeMobileHtml(v.driver || '-')}</td>
+                      <td class="px-2 py-1 text-right text-[10px] font-[700] ${v.isCrit ? 'text-rose-700' : 'text-slate-700'} truncate">${v.daysLeft} Gün</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
             </div>
+            ${buildGenelToplamBoxHtml('TOPLAM AKTİF FİLO', `${mockVehicles.length} ARAÇ`)}
           </div>
-        `).join('');
+        `;
       } else if (activeVehTab === 'ceza') {
-        container.innerHTML = stripHtml + mockVehicleFines.map(f => `
-          <div class="kt-card p-4 space-y-2.5 border-l-4 border-l-rose-500 shadow-xs">
-            <div class="flex justify-between items-center">
-              <span class="text-[12px] font-[500] text-slate-700">${f.plate} • ${f.date}</span>
-              <span class="text-[14.5px] font-[600] text-rose-600 tracking-tight">${formatNumber(f.amount)} TL</span>
+        const fineTotal = (mockVehicleFines || []).reduce((s, f) => s + (Number(f.amount) || 0), 0);
+        const discTotal = (mockVehicleFines || []).reduce((s, f) => s + (Number(f.discAmount) || 0), 0);
+        container.innerHTML = stripHtml + `
+          <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+            <div class="flex justify-between items-center gap-2">
+              <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">TRAFİK CEZALARI</h4>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${mockVehicleFines.length} Ceza • ${formatCompactTableAmount(fineTotal)} TL</span>
             </div>
-            <h5 class="text-[13px] font-[500] text-slate-800">${f.reason}</h5>
-            <div class="pt-2 border-t border-slate-100 flex justify-between items-center text-[11.5px] text-slate-500">
-              <span>İndirimli: <strong class="text-slate-700 font-[600]">${formatNumber(f.discAmount)} TL</strong></span>
-              <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-[500] text-[11px]">${f.status}</span>
+            <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+              <table class="w-full table-fixed text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                    <th class="px-2 py-1.5 w-[19%]">Tarih</th>
+                    <th class="px-1.5 py-1.5 w-[43%]">Plaka / İhlal</th>
+                    <th class="px-1.5 py-1.5 w-[16%]">Durum</th>
+                    <th class="px-2 py-1.5 w-[22%] text-right">Tutar</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${mockVehicleFines.map(f => `
+                    <tr onclick="openMobileDocumentsFolder('traffic_fines')" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
+                      <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(f.date))}</td>
+                      <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(f.plate)} • ${escapeMobileHtml(f.reason)}</td>
+                      <td class="px-1.5 py-1 text-[10px] font-[700] text-rose-700 truncate">${escapeMobileHtml(f.status || '-')}</td>
+                      <td class="px-2 py-1 text-right font-[700] text-rose-600 truncate">${formatCompactTableAmount(f.amount)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+                <tfoot>
+                  <tr class="bg-slate-50/70 border-t border-slate-200 text-[10px] font-[700] text-slate-600">
+                    <td colspan="3" class="px-2 py-1 text-right">İndirimli Toplam</td>
+                    <td class="px-2 py-1 text-right text-emerald-700">${formatCompactTableAmount(discTotal)}</td>
+                  </tr>
+                  <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
+                    <td colspan="3" class="px-2 py-1.5 text-right text-slate-600">Toplam</td>
+                    <td class="px-2 py-1.5 text-right text-black">${formatCompactTableAmount(fineTotal)}</td>
+                  </tr>
+                </tfoot>
+              </table>
             </div>
+            ${buildGenelToplamBoxHtml('GENEL TOPLAM CEZA', formatCompactTableAmount(fineTotal))}
           </div>
-        `).join('');
+        `;
       } else if (activeVehTab === 'hgs') {
-        container.innerHTML = mockHgsPassages.map(h => `
-          <div class="kt-card p-4 flex justify-between items-center text-xs shadow-xs">
-            <div>
-              <span class="text-[11px] text-slate-400 font-[400]">${h.plate} • ${h.date}</span>
-              <h5 class="font-[600] text-[13px] text-slate-900 mt-0.5 tracking-tight">${h.plaza}</h5>
+        const hgsTotal = (mockHgsPassages || []).reduce((s, h) => s + (Number(h.fee) || 0), 0);
+        container.innerHTML = `
+          <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+            <div class="flex justify-between items-center gap-2">
+              <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">HGS & OTOYOL GEÇİŞLERİ</h4>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${mockHgsPassages.length} Geçiş • ${formatCompactTableAmount(hgsTotal)} TL</span>
             </div>
-            <span class="text-[14px] font-[600] text-slate-900 tracking-tight">-${formatNumber(h.fee)} TL</span>
+            <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+              <table class="w-full table-fixed text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                    <th class="px-2 py-1.5 w-[20%]">Tarih</th>
+                    <th class="px-1.5 py-1.5 w-[23%]">Plaka</th>
+                    <th class="px-1.5 py-1.5 w-[35%]">Gişe / Otoyol</th>
+                    <th class="px-2 py-1.5 w-[22%] text-right">Ücret</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${mockHgsPassages.map(h => `
+                    <tr class="bg-white hover:bg-slate-50 h-[29px]">
+                      <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(String(h.date || '').split(' ')[0]))}</td>
+                      <td class="px-1.5 py-1 font-[700] text-slate-800 uppercase truncate">${escapeMobileHtml(h.plate)}</td>
+                      <td class="px-1.5 py-1 text-[10px] font-[600] text-slate-600 uppercase truncate">${escapeMobileHtml(h.plaza)}</td>
+                      <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(h.fee)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+                <tfoot>
+                  <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
+                    <td colspan="3" class="px-2 py-1.5 text-right text-slate-600">Toplam</td>
+                    <td class="px-2 py-1.5 text-right text-black">${formatCompactTableAmount(hgsTotal)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            ${buildGenelToplamBoxHtml('GENEL TOPLAM HGS', formatCompactTableAmount(hgsTotal))}
           </div>
-        `).join('');
+        `;
       } else {
-        container.innerHTML = stripHtml + mockVehicles.map(v => `
-          <div class="kt-card p-4 flex justify-between items-center shadow-xs">
-            <div>
-              <h4 class="text-[13.5px] font-[600] text-slate-900 tracking-tight">${v.driver}</h4>
-              <p class="text-[11.5px] text-slate-400 font-[400] mt-0.5">Zimmet: ${v.plate} • ${v.model}</p>
+        container.innerHTML = stripHtml + `
+          <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+            <div class="flex justify-between items-center gap-2">
+              <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">ŞOFÖR & ARAÇ ZİMMET LİSTESİ</h4>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${mockVehicles.length} Şoför</span>
             </div>
-            <button onclick="showToast('${v.driver} aranıyor...')" class="px-3 py-1 bg-blue-50 text-kt-primary font-[600] text-[11.5px] rounded-xl hover:bg-blue-100 transition-colors">Ara</button>
+            <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+              <table class="w-full table-fixed text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                    <th class="px-2 py-1.5 w-[42%]">Şoför Adı</th>
+                    <th class="px-1.5 py-1.5 w-[24%]">Zimmet Plaka</th>
+                    <th class="px-2 py-1.5 w-[34%] text-right">Araç Modeli</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${mockVehicles.map((v, idx) => `
+                    <tr onclick="openMobileVehicleDetailSheet(${idx})" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
+                      <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(v.driver || '-')}</td>
+                      <td class="px-1.5 py-1 text-[10px] font-mono font-[700] text-[#002D59] truncate">${escapeMobileHtml(v.plate)}</td>
+                      <td class="px-2 py-1 text-right text-[10px] font-[600] text-slate-600 uppercase truncate">${escapeMobileHtml(v.model)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            ${buildGenelToplamBoxHtml('TOPLAM AKTİF ŞOFÖR', `${mockVehicles.length} KİŞİ`)}
           </div>
-        `).join('');
+        `;
       }
+    }
+
+    function openMobileVehicleDetailSheet(vehIdx) {
+      const v = (mockVehicles || [])[vehIdx];
+      if (!v) return;
+      const content = document.getElementById('bottom-sheet-content');
+      content.innerHTML = `
+        <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+          <div>
+            <span class="text-[10px] font-bold bg-slate-900 text-white px-2 py-0.5 rounded">${escapeMobileHtml(v.plate)}</span>
+            <h3 class="text-sm font-black text-slate-900 mt-1">${escapeMobileHtml(v.model)}</h3>
+          </div>
+          <button onclick="closeBottomSheet()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
+        </div>
+        <div class="space-y-2.5 text-xs pt-1">
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70">
+              <span class="text-[10px] text-slate-400 block">Zimmetli Şoför</span>
+              <strong class="text-slate-800">${escapeMobileHtml(v.driver || '-')}</strong>
+            </div>
+            <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70">
+              <span class="text-[10px] text-slate-400 block">Muayene Kalan</span>
+              <strong class="${v.isCrit ? 'text-rose-600' : 'text-slate-800'}">${v.daysLeft} Gün</strong>
+            </div>
+          </div>
+          <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70 flex justify-between items-center">
+            <span class="text-slate-500">Kasko / Sigorta Tarihi</span>
+            <strong class="text-slate-800">${escapeMobileHtml(v.insDate || '-')}</strong>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" onclick="showToast('${String(v.driver || '').replace(/'/g, "\\'")} aranıyor...'); closeBottomSheet();" class="py-2.5 rounded-xl bg-kt-primary text-white font-bold text-xs">📞 Şoförü Ara</button>
+            <button type="button" onclick="closeBottomSheet(); openMobileDocumentsFolder('vehicles');" class="py-2.5 rounded-xl bg-slate-100 text-slate-800 font-bold text-xs">📁 Ruhsat & PDF</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('action-bottom-sheet').classList.remove('hidden');
     }
 
     // ==================== 12. SLAUGHTERS (KESİM LİSTESİ, KESİM CARİ, AÇIK MAL) ====================
@@ -69827,28 +70271,46 @@ function toggleSubTab(tabIndex) {
           'Kalan Borç', `${formatNumber(totKalan)} TL`
         );
 
-        const nextAcikHtml = records.map(r => `
-          <div class="kt-card p-3.5 space-y-2 border-l-4 ${r.remain > 0 ? 'border-l-rose-500' : 'border-l-emerald-500'} cursor-pointer hover:border-blue-300 transition-all shadow-xs" onclick="openCariDetailByName('${(r.supplier || '').replace(/'/g, "\\'")}')">
-            <div class="flex justify-between items-start gap-2">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">${r.date}</span>
-                  <span class="text-[10px] px-2 py-0.5 rounded font-[700] ${r.remain > 0 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${r.remain > 0 ? 'Açık Mal' : 'Ödendi'}</span>
-                </div>
-                <h4 class="text-[13px] font-[700] text-slate-900 mt-1 tracking-tight truncate">${r.supplier}</h4>
-                <p class="text-[11px] text-slate-500 font-[500] mt-0.5">${r.desc || 'Kesim Açık Mal Kaydı'}</p>
-              </div>
-              <div class="text-right shrink-0">
-                <span class="text-[13.5px] font-[800] ${r.remain > 0 ? 'text-rose-600' : 'text-emerald-600'} tracking-tight">${formatNumber(r.remain)} TL</span>
-                <span class="text-[9.5px] block text-slate-400 font-[600]">Kalan Ödeme</span>
-              </div>
+        const nextAcikHtml = `
+          <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+            <div class="flex justify-between items-center gap-2">
+              <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">AÇIK MAL KESİM LİSTESİ</h4>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${records.length} Kayıt • ${formatCompactTableAmount(totKalan)} TL</span>
             </div>
-            <div class="border-t border-slate-100 pt-2 flex justify-between items-center text-[11px] text-slate-500">
-              <span>Toplam: <strong class="text-slate-800">${formatNumber(r.total)} TL</strong> • Ödenen: <strong class="text-emerald-700">${formatNumber(r.paid)} TL</strong></span>
-              <span class="text-kt-primary font-[700]">Cari Detay &gt;</span>
+            <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+              <table class="w-full table-fixed text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                    <th class="px-2 py-1.5 w-[18%]">Tarih</th>
+                    <th class="px-1.5 py-1.5 w-[38%]">Müstahsil</th>
+                    <th class="px-1.5 py-1.5 w-[22%] text-right">Toplam</th>
+                    <th class="px-2 py-1.5 w-[22%] text-right">Kalan</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${records.length > 0 ? records.map(r => `
+                    <tr onclick="openCariDetailByName('${(r.supplier || '').replace(/'/g, "\\'")}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
+                      <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(r.date))}</td>
+                      <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(r.supplier || '-')}</td>
+                      <td class="px-1.5 py-1 text-right font-[600] text-slate-700 truncate">${formatCompactTableAmount(r.total)}</td>
+                      <td class="px-2 py-1 text-right font-[700] ${r.remain > 0 ? 'text-rose-600' : 'text-emerald-700'} truncate">${formatCompactTableAmount(r.remain)}</td>
+                    </tr>
+                  `).join('') : `
+                    <tr><td colspan="4" class="px-3 py-3 text-center text-slate-400">Açık mal kaydı bulunamadı.</td></tr>
+                  `}
+                </tbody>
+                <tfoot>
+                  <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
+                    <td colspan="2" class="px-2 py-1.5 text-right text-slate-600">Toplam</td>
+                    <td class="px-1.5 py-1.5 text-right text-slate-800">${formatCompactTableAmount(totBorc)}</td>
+                    <td class="px-2 py-1.5 text-right text-black">${formatCompactTableAmount(totKalan)}</td>
+                  </tr>
+                </tfoot>
+              </table>
             </div>
+            ${buildGenelToplamBoxHtml('KALAN AÇIK MAL BORCU', formatCompactTableAmount(totKalan))}
           </div>
-        `).join('');
+        `;
         if (container._lastRenderedHtml !== nextAcikHtml) {
           container.innerHTML = nextAcikHtml;
           container._lastRenderedHtml = nextAcikHtml;
@@ -69901,27 +70363,43 @@ function toggleSubTab(tabIndex) {
           'Toplam Tutar', `${formatNumber(sumAmount)} TL`
         );
 
-        const nextKesimCariHtml = groups.map(g => {
-          const avgPrice = g.totalWeight > 0 ? (g.totalAmount / g.totalWeight) : 0;
-          return `
-          <div class="kt-card p-3.5 space-y-2 border-l-4 border-l-kt-primary cursor-pointer hover:border-blue-300 transition-all shadow-xs" onclick="openKesimCariSupplierModal('${g.supplier.replace(/'/g, "\\'")}')">
-            <div class="flex justify-between items-start gap-2">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[10px] font-bold text-kt-primary bg-blue-50 px-2 py-0.5 rounded">${g.cuttingCount} Kesim</span>
-                  <span class="text-[10px] font-semibold text-slate-500">Son: ${g.lastDate}</span>
-                </div>
-                <h4 class="text-[13px] font-[700] text-slate-900 mt-1 tracking-tight truncate">${g.supplier}</h4>
-                <p class="text-[11px] text-slate-500 font-[500] mt-0.5">${formatNumber(g.totalHeads)} Baş • ${formatNumber(Math.round(g.totalWeight))} Kg • Ort: ${formatNumber(avgPrice)} TL/Kg</p>
-              </div>
-              <div class="text-right shrink-0">
-                <span class="text-[13.5px] font-[800] text-slate-900 tracking-tight">${formatNumber(g.totalAmount)} TL</span>
-                <span class="text-[9.5px] block text-kt-primary font-[700]">Kesim Özeti &gt;</span>
-              </div>
+        const nextKesimCariHtml = `
+          <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+            <div class="flex justify-between items-center gap-2">
+              <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">KESİM CARİ (MÜSTAHSİL)</h4>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${groups.length} Cari • ${formatCompactTableAmount(sumHeads)} Baş</span>
             </div>
+            <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+              <table class="w-full table-fixed text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                    <th class="px-2 py-1.5 w-[44%]">Müstahsil / Tedarikçi</th>
+                    <th class="px-1.5 py-1.5 w-[28%] text-right">Baş / Karkas</th>
+                    <th class="px-2 py-1.5 w-[28%] text-right">Toplam Tutar</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${groups.length > 0 ? groups.map(g => `
+                    <tr onclick="openKesimCariSupplierModal('${g.supplier.replace(/'/g, "\\'")}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
+                      <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(g.supplier)}</td>
+                      <td class="px-1.5 py-1 text-right text-[10px] font-[600] text-slate-600 truncate">${formatCompactTableAmount(g.totalHeads)}B / ${formatCompactTableAmount(Math.round(g.totalWeight))}Kg</td>
+                      <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(g.totalAmount)}</td>
+                    </tr>
+                  `).join('') : `
+                    <tr><td colspan="3" class="px-3 py-3 text-center text-slate-400">Müstahsil kaydı bulunamadı.</td></tr>
+                  `}
+                </tbody>
+                <tfoot>
+                  <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900 text-[10.5px]">
+                    <td class="px-2 py-1.5 text-slate-600 truncate">Toplam (${formatCompactTableAmount(sumHeads)}B / ${formatCompactTableAmount(Math.round(sumWeight))}Kg)</td>
+                    <td colspan="2" class="px-2 py-1.5 text-right text-black truncate">${formatCompactTableAmount(sumAmount)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            ${buildGenelToplamBoxHtml('GENEL TOPLAM', formatCompactTableAmount(sumAmount))}
           </div>
         `;
-        }).join('');
         if (container._lastRenderedHtml !== nextKesimCariHtml) {
           container.innerHTML = nextKesimCariHtml;
           container._lastRenderedHtml = nextKesimCariHtml;
@@ -69983,45 +70461,126 @@ function toggleSubTab(tabIndex) {
         `${formatNumber(statObj.remaining)} TL`
       );
 
-      const nextSlaughtersHtml = list.slice(0, 200).map(s => {
-        const uPrice = Number(s.unitPrice) || 0;
-        const totAmt = Number(s.amount) || 0;
-        const pesinat = Number(s.pesinat) || 0;
-        const kalan = s.kalanTutar !== undefined ? Number(s.kalanTutar) : (totAmt - pesinat);
-        const payDate = s.paymentDate || 'CARİ';
-        const hasZeroPrice = uPrice === 0 && totAmt === 0;
-        return `
-        <div class="kt-card p-3.5 space-y-2 shadow-xs border-l-4 ${s.animalType === 'KUZU' || s.animalType === 'KOYUN' ? 'border-l-amber-500' : 'border-l-kt-primary'} cursor-pointer hover:border-blue-300 transition-all" onclick="openCariDetailByName('${(s.supplier || '').replace(/'/g, "\\'")}')">
-          <div class="flex justify-between items-center">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-[11px] font-bold text-slate-700">${s.date}</span>
-              ${s.cuttingNo ? `<span class="text-[10px] font-mono font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">#${s.cuttingNo}</span>` : ''}
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${s.animalType === 'KUZU' || s.animalType === 'KOYUN' ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'}">${s.animalType || 'DANA'}</span>
-              <span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${payDate}</span>
-            </div>
-            <span class="text-[13.5px] font-[800] ${hasZeroPrice ? 'text-amber-600' : 'text-slate-900'} tracking-tight">${hasZeroPrice ? 'Fiyat Bekliyor' : (formatNumber(totAmt) + ' TL')}</span>
-          </div>
+      const sltHeading = activeSlaughterPeriod === 'month'
+        ? 'BU AY KESİM LİSTESİ'
+        : (activeSlaughterPeriod === 'year' ? `${curYearPrefix} YILI KESİM LİSTESİ` : 'TÜM KESİM LİSTESİ');
+
+      const visibleSlaughters = list.slice(0, 250);
+      const nextSlaughtersHtml = `
+        <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
           <div class="flex justify-between items-center gap-2">
-            <h4 class="text-[13px] font-[700] text-slate-800 tracking-tight truncate">${s.supplier}</h4>
-            <span class="text-[11px] font-[600] text-slate-500 shrink-0">${uPrice > 0 ? (formatNumber(uPrice) + ' TL/Kg') : '0 TL/Kg'}</span>
+            <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider truncate">${sltHeading}</h4>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${statObj.records} Kesim • ${formatCompactTableAmount(statObj.heads)} Baş</span>
           </div>
-          <div class="flex justify-between items-center text-[11.5px] text-slate-500 pt-2 border-t border-slate-100">
-            <span><strong>${s.heads} Baş</strong> • <strong>${formatNumber(s.weight)} Kg</strong>${pesinat > 0 ? ` • Peşinat: <strong class="text-emerald-700">${formatNumber(pesinat)} TL</strong>` : ''}${!hasZeroPrice && kalan > 0 ? ` • Kalan: <strong class="text-rose-600">${formatNumber(kalan)} TL</strong>` : ''}</span>
-            <span class="text-kt-primary font-[600] hover:underline shrink-0" onclick="event.stopPropagation(); openEarTagModal('${String(s.id).replace(/'/g, "\\'")}')">Detay &gt;</span>
+          <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+            <table class="w-full table-fixed text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                  <th class="px-2 py-1.5 w-[18%]">Tarih</th>
+                  <th class="px-1.5 py-1.5 w-[35%]">Müstahsil</th>
+                  <th class="px-1.5 py-1.5 w-[23%] text-right">Baş / Kg</th>
+                  <th class="px-2 py-1.5 w-[24%] text-right">Tutar</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${visibleSlaughters.length > 0 ? visibleSlaughters.map(s => {
+                  const uPrice = Number(s.unitPrice) || 0;
+                  const totAmt = Number(s.amount) || 0;
+                  const hasZeroPrice = uPrice === 0 && totAmt === 0;
+                  const headsVal = Number(s.heads || s.count) || 0;
+                  const weightRound = Math.round(Number(s.weight) || 0);
+                  const safeId = String(s.id).replace(/'/g, "\\'");
+                  return `
+                    <tr onclick="openMobileSlaughterDetailSheet('${safeId}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
+                      <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(s.date))}</td>
+                      <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(s.supplier || '-')}</td>
+                      <td class="px-1.5 py-1 text-right text-[10px] font-[600] text-slate-700 truncate">${headsVal}B / ${formatCompactTableAmount(weightRound)}</td>
+                      <td class="px-2 py-1 text-right font-[700] ${hasZeroPrice ? 'text-amber-600' : 'text-slate-900'} truncate">${hasZeroPrice ? 'Bekliyor' : formatCompactTableAmount(totAmt)}</td>
+                    </tr>
+                  `;
+                }).join('') : `
+                  <tr><td colspan="4" class="px-3 py-3 text-center text-slate-400">Seçili dönemde kesim kaydı bulunamadı.</td></tr>
+                `}
+              </tbody>
+              <tfoot>
+                <tr class="bg-slate-50/70 border-t border-slate-200 text-[10px] font-[700] text-slate-700">
+                  <td colspan="2" class="px-2 py-1 truncate">Toplam Baş: <span class="text-slate-900">${formatCompactTableAmount(statObj.heads)} Baş</span></td>
+                  <td colspan="2" class="px-2 py-1 text-right truncate">Toplam Kg: <span class="text-slate-900">${formatCompactTableAmount(Math.round(statObj.weight))} Kg</span></td>
+                </tr>
+                <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
+                  <td colspan="2" class="px-2 py-1.5 text-slate-600 truncate">Toplam (${statObj.records} Kesim)</td>
+                  <td colspan="2" class="px-2 py-1.5 text-right text-black truncate">${formatCompactTableAmount(statObj.amount)}</td>
+                </tr>
+              </tfoot>
+            </table>
           </div>
+          ${buildGenelToplamBoxHtml('GENEL TOPLAM', formatCompactTableAmount(statObj.amount))}
         </div>
       `;
-      }).join('');
       if (container._lastRenderedHtml !== nextSlaughtersHtml) {
         container.innerHTML = nextSlaughtersHtml;
         container._lastRenderedHtml = nextSlaughtersHtml;
       }
     }
 
-    function openEarTagModal(recordId) {
+    function openMobileSlaughterDetailSheet(recordId) {
       const rec = (mockSlaughters || []).find(s => String(s.id) === String(recordId));
       if (!rec) return;
-      openKesimCariSupplierModal(rec.supplier || '');
+      const totAmt = Number(rec.amount) || 0;
+      const pesinat = Number(rec.pesinat) || 0;
+      const kalan = rec.kalanTutar !== undefined ? Number(rec.kalanTutar) : (totAmt - pesinat);
+      const uPrice = Number(rec.unitPrice) || 0;
+      const safeSup = String(rec.supplier || '').replace(/'/g, "\\'");
+      const content = document.getElementById('bottom-sheet-content');
+      content.innerHTML = `
+        <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+          <div class="min-w-0 pr-2">
+            <span class="text-[10px] font-bold text-kt-primary bg-blue-50 px-2 py-0.5 rounded uppercase">KESİM KAYDI DETAYI ${rec.cuttingNo ? ('• #' + escapeMobileHtml(rec.cuttingNo)) : ''}</span>
+            <h3 class="text-sm font-black text-slate-900 mt-0.5 truncate">${escapeMobileHtml(rec.supplier || '-')}</h3>
+          </div>
+          <button onclick="closeBottomSheet()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold shrink-0">✕</button>
+        </div>
+        <div class="space-y-2.5 text-xs pt-1">
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-2 bg-slate-50 rounded-xl border border-slate-200/70">
+              <span class="text-[9.5px] text-slate-400 block uppercase font-bold">Tarih / Tür</span>
+              <strong class="text-slate-800">${escapeMobileHtml(rec.date || '-')} (${escapeMobileHtml(rec.animalType || 'DANA')})</strong>
+            </div>
+            <div class="p-2 bg-slate-50 rounded-xl border border-slate-200/70">
+              <span class="text-[9.5px] text-slate-400 block uppercase font-bold">Baş / Karkas</span>
+              <strong class="text-slate-800">${formatCompactTableAmount(rec.heads || rec.count || 0)} Baş • ${formatCompactTableAmount(rec.weight || 0)} Kg</strong>
+            </div>
+            <div class="p-2 bg-blue-50 rounded-xl border border-blue-200/70">
+              <span class="text-[9.5px] text-kt-primary block uppercase font-bold">Birim Fiyat</span>
+              <strong class="text-kt-primary">${uPrice > 0 ? (formatCompactTableAmount(uPrice) + ' TL/Kg') : 'Bekliyor'}</strong>
+            </div>
+          </div>
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 grid grid-cols-3 gap-2 text-center">
+            <div>
+              <span class="text-[9.5px] text-slate-400 block uppercase font-bold">Toplam Tutar</span>
+              <strong class="text-slate-900">${formatCompactTableAmount(totAmt)} TL</strong>
+            </div>
+            <div>
+              <span class="text-[9.5px] text-emerald-700 block uppercase font-bold">Peşinat</span>
+              <strong class="text-emerald-700">${formatCompactTableAmount(pesinat)} TL</strong>
+            </div>
+            <div>
+              <span class="text-[9.5px] text-rose-700 block uppercase font-bold">Kalan (${escapeMobileHtml(rec.paymentDate || 'CARİ')})</span>
+              <strong class="text-rose-700">${formatCompactTableAmount(kalan)} TL</strong>
+            </div>
+          </div>
+          ${rec.note ? `<div class="p-2 bg-amber-50/60 border border-amber-200/70 rounded-lg text-[11px] text-slate-700">📝 ${escapeMobileHtml(rec.note)}</div>` : ''}
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" onclick="openKesimCariSupplierModal('${safeSup}')" class="py-2.5 rounded-xl bg-slate-100 text-slate-800 font-bold text-xs">📋 Tüm Kesimleri</button>
+            <button type="button" onclick="closeBottomSheet(); openCariDetailByName('${safeSup}');" class="py-2.5 rounded-xl bg-kt-primary text-white font-bold text-xs">📄 Cari Ekstresi</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('action-bottom-sheet').classList.remove('hidden');
+    }
+
+    function openEarTagModal(recordId) {
+      openMobileSlaughterDetailSheet(recordId);
     }
 
     function openKesimCariSupplierModal(supplierName) {
@@ -70039,20 +70598,33 @@ function toggleSubTab(tabIndex) {
           <button onclick="closeBottomSheet()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
         </div>
         <div class="grid grid-cols-3 gap-2 text-center text-xs my-2">
-          <div class="p-2 bg-slate-50 rounded-xl"><span class="text-[10px] text-slate-400 block">Toplam Baş</span><strong class="text-slate-800">${formatNumber(totHeads)} Baş</strong></div>
-          <div class="p-2 bg-slate-50 rounded-xl"><span class="text-[10px] text-slate-400 block">Toplam Kg</span><strong class="text-slate-800">${formatNumber(Math.round(totWeight))} Kg</strong></div>
-          <div class="p-2 bg-blue-50 rounded-xl"><span class="text-[10px] text-blue-600 block">Toplam Tutar</span><strong class="text-kt-primary">${formatNumber(totAmount)} TL</strong></div>
+          <div class="p-2 bg-slate-50 rounded-xl"><span class="text-[10px] text-slate-400 block">Toplam Baş</span><strong class="text-slate-800">${formatCompactTableAmount(totHeads)} Baş</strong></div>
+          <div class="p-2 bg-slate-50 rounded-xl"><span class="text-[10px] text-slate-400 block">Toplam Kg</span><strong class="text-slate-800">${formatCompactTableAmount(Math.round(totWeight))} Kg</strong></div>
+          <div class="p-2 bg-blue-50 rounded-xl"><span class="text-[10px] text-blue-600 block">Toplam Tutar</span><strong class="text-kt-primary">${formatCompactTableAmount(totAmount)} TL</strong></div>
         </div>
-        <div class="max-h-[45vh] overflow-y-auto space-y-2 pr-1">
-          ${records.map(r => `
-            <div class="p-2.5 bg-slate-50 rounded-xl flex justify-between items-center text-xs border border-slate-200/70">
-              <div>
-                <span class="font-bold text-slate-800">${r.date} ${r.cuttingNo ? ('• #' + r.cuttingNo) : ''}</span>
-                <span class="block text-[10.5px] text-slate-500">${r.heads} Baş (${r.animalType || 'DANA'}) • ${formatNumber(r.weight)} Kg × ${formatNumber(r.unitPrice)} TL</span>
-              </div>
-              <strong class="text-slate-900">${formatNumber(r.amount)} TL</strong>
-            </div>
-          `).join('')}
+        <div class="max-h-[45vh] overflow-y-auto no-scrollbar">
+          <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+            <table class="w-full table-fixed text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                  <th class="px-2 py-1.5 w-[22%]">Tarih</th>
+                  <th class="px-1.5 py-1.5 w-[24%]">Tür / Baş</th>
+                  <th class="px-1.5 py-1.5 w-[26%] text-right">Karkas Kg</th>
+                  <th class="px-2 py-1.5 w-[28%] text-right">Tutar</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${records.map(r => `
+                  <tr class="bg-white h-[28px]">
+                    <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(r.date))}</td>
+                    <td class="px-1.5 py-1 text-[10px] font-[600] text-slate-700 truncate">${escapeMobileHtml(r.animalType || 'DANA')} (${r.heads}B)</td>
+                    <td class="px-1.5 py-1 text-right font-[600] text-slate-700 truncate">${formatCompactTableAmount(r.weight)} Kg</td>
+                    <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(r.amount)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
         </div>
         <button onclick="closeBottomSheet(); openCariDetailByName('${supplierName.replace(/'/g, "\\'")}');" class="w-full mt-3 py-2.5 bg-kt-primary text-white font-bold rounded-xl text-xs shadow-xs">
           📄 Vega Cari Hesap Ekstresine Git
