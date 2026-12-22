@@ -68744,6 +68744,55 @@ function toggleSubTab(tabIndex) {
       }
     }
 
+    function resolveVegaMovementDisplayMobile(m) {
+      const rawType = cleanTurkishText(String(m?.izahatCode ?? m?.typeLabel ?? m?.izahat ?? '')).trim();
+      const isNumericCode = /^\d+$/.test(rawType);
+      const debit = Number(m?.debit ?? m?.borc ?? 0);
+      const credit = Number(m?.credit ?? m?.alacak ?? 0);
+
+      let prod = cleanTurkishText(String(m?.productName ?? m?.urunAdi ?? '')).trim();
+      if (prod.toUpperCase() === 'DEVIR') prod = 'DEVİR';
+
+      let cleanDesc = cleanTurkishText(String(m?.desc ?? m?.description ?? m?.aciklama ?? '')).trim();
+      if (/^\d+$/.test(cleanDesc)) cleanDesc = '';
+      cleanDesc = cleanDesc.replace(/^\d+\s*[•\-–—:]\s*/, '').trim();
+      if (cleanDesc.toUpperCase().startsWith('DEVIR ')) {
+        cleanDesc = 'DEVİR ' + cleanDesc.slice(6);
+      } else if (cleanDesc.toUpperCase() === 'DEVIR') {
+        cleanDesc = 'DEVİR';
+      }
+
+      let codeMeaning = '';
+      if (isNumericCode) {
+        if (rawType === '103' || rawType === '104') {
+          codeMeaning = prod === 'DEVİR' ? 'Devir Kaydı' : (rawType === '103' ? 'Hesaba Havale Gelen' : 'Hesaba Havale Giden');
+        } else if (rawType === '83') {
+          codeMeaning = 'Hesaba Havale Gelen';
+        } else if (rawType === '84') {
+          codeMeaning = 'Hesaba Havale Giden';
+        } else if (rawType === '32') {
+          codeMeaning = prod ? 'Alış / Stok Girişi' : 'Devir';
+        } else if (rawType === '33') {
+          codeMeaning = prod ? 'Satış / Stok Çıkışı' : (debit > 0 ? 'Satış Faturası' : 'Nakit Tahsilat');
+        } else if (rawType === '34') {
+          codeMeaning = 'Nakit Ödeme';
+        } else if (rawType === '11' || rawType === '12' || rawType === '13' || rawType === '14' || rawType === '18' || rawType === '19' || rawType === '20') {
+          codeMeaning = debit > 0 ? 'Borç Dekontu' : 'Tahsilat / Dekont';
+        } else {
+          codeMeaning = debit > 0 ? 'Borç Hareketi' : (credit > 0 ? 'Alacak Hareketi' : 'Cari Hareket');
+        }
+      }
+
+      const humanType = isNumericCode
+        ? codeMeaning
+        : (rawType || (debit > 0 ? 'Borç Hareketi' : 'Tahsilat / Ödeme'));
+
+      const rowLabel = prod || cleanDesc || codeMeaning || (!isNumericCode && rawType ? rawType : '') || m?.docNo || 'Cari Hareket';
+      const detailDesc = cleanDesc || prod || humanType || '-';
+
+      return { rowLabel, humanType, detailDesc, prod };
+    }
+
     function mapRawVegaMovementsMobile(rows, cari) {
       // Vega /api/cariler/:code/hareketler returns chronological or reverse-chronological rows:
       // { id, date, invoiceNo, izahat, description, quantity, unitPrice, lineTutar, productName, unitName, borc, alacak, vade, altnot, type, amount }
@@ -68783,15 +68832,25 @@ function toggleSubTab(tabIndex) {
         }
 
         const rawDateStr = String(m.date || m.tarih || getTodayISOString()).slice(0, 10);
+        const resolvedDisp = resolveVegaMovementDisplayMobile({
+          izahatCode: rawIzahat,
+          typeLabel: rawIzahat,
+          productName: prodName,
+          desc: fullDesc,
+          debit,
+          credit,
+          docNo: m.invoiceNo || m.evrakNo || m.belgeNo
+        });
         return {
           id: m.id || (idx + 1),
           date: formatISOToTR(rawDateStr),
           dateISO: rawDateStr,
           docNo: cleanTurkishText(m.invoiceNo || m.evrakNo || m.belgeNo || ('EVR-' + (m.id || idx + 1))),
           type: typeKey,
-          typeLabel: rawIzahat,
-          desc: fullDesc,
-          productName: prodName,
+          izahatCode: rawIzahat,
+          typeLabel: resolvedDisp.humanType,
+          desc: resolvedDisp.detailDesc,
+          productName: resolvedDisp.prod,
           quantity: qty,
           unitPrice: unitPrice,
           unitName: unitName,
@@ -68991,12 +69050,12 @@ function toggleSubTab(tabIndex) {
                   ${movements.length > 0 ? movements.slice(0, 180).map(m => {
                     const isDebit = Number(m.debit) > 0;
                     const movAmt = isDebit ? Number(m.debit) : Number(m.credit);
-                    const movLabel = `${m.typeLabel || ''}${m.desc && m.desc !== m.typeLabel ? ' • ' + m.desc : ''}` || m.docNo || '-';
+                    const disp = resolveVegaMovementDisplayMobile(m);
                     const balSide = (m.signedBalance ?? 0) >= 0 ? 'B' : 'A';
                     return `
                       <tr onclick="openMovementDetailModal(${cari.id}, '${String(m.id).replace(/'/g, "\\'")}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
                         <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(m.date))}</td>
-                        <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(movLabel)}</td>
+                        <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(disp.rowLabel)}</td>
                         <td class="px-1.5 py-1 text-right font-[700] ${isDebit ? 'text-emerald-700' : 'text-rose-600'} truncate">${formatCompactTableAmount(movAmt)} ${isDebit ? 'B' : 'A'}</td>
                         <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(m.balance)} ${balSide}</td>
                       </tr>
@@ -69024,14 +69083,21 @@ function toggleSubTab(tabIndex) {
       const m = (cari?.movements || []).find(x => String(x.id) === String(movementId));
       if (!m) return;
 
+      const disp = resolveVegaMovementDisplayMobile(m);
+      const qtyNum = Number(m.quantity) || 0;
+      const uPriceNum = Number(m.unitPrice) || 0;
+      const prodMetaStr = qtyNum > 0
+        ? ` (${formatCompactTableAmount(qtyNum)} ${m.unitName || 'KG'}${uPriceNum > 0 ? ' × ' + formatCompactTableAmount(uPriceNum) + ' TL' : ''})`
+        : (uPriceNum > 0 ? ` (Birim: ${formatCompactTableAmount(uPriceNum)} TL)` : '');
+
       const content = document.getElementById('bottom-sheet-content');
       content.innerHTML = `
         <div class="flex justify-between items-center border-b border-gray-100 pb-3">
-          <div>
+          <div class="min-w-0 pr-2">
             <span class="text-[10px] font-mono text-kt-primary font-bold">${m.docNo} • ${m.date}</span>
-            <h3 class="text-sm font-black text-slate-900">${m.typeLabel}</h3>
+            <h3 class="text-sm font-black text-slate-900 truncate">${escapeMobileHtml(disp.rowLabel)}</h3>
           </div>
-          <button onclick="closeBottomSheet()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
+          <button onclick="closeBottomSheet()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold shrink-0">✕</button>
         </div>
 
         <div class="space-y-3 text-xs">
@@ -69041,18 +69107,18 @@ function toggleSubTab(tabIndex) {
               <strong class="text-slate-900 text-right max-w-[200px] truncate">${cari.name} (${cari.code})</strong>
             </div>
             <div class="flex justify-between font-medium text-slate-600">
-              <span>İşlem Türü / İzahat:</span>
-              <span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 font-bold text-[10px]">${m.typeLabel}</span>
+              <span>İşlem Türü:</span>
+              <span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 font-bold text-[10px]">${escapeMobileHtml(disp.humanType)}</span>
             </div>
-            ${m.productName ? `
+            ${disp.prod ? `
             <div class="flex justify-between font-medium text-slate-600">
               <span>Ürün / Kalem:</span>
-              <span class="font-bold text-slate-800 text-right max-w-[200px]">${m.productName} (${formatNumber(m.quantity || 0)} ${m.unitName || 'KG'} × ${formatNumber(m.unitPrice || 0)} TL)</span>
+              <span class="font-bold text-slate-800 text-right max-w-[200px]">${escapeMobileHtml(disp.prod)}${escapeMobileHtml(prodMetaStr)}</span>
             </div>
             ` : ''}
             <div class="flex justify-between font-medium text-slate-600">
               <span>Açıklama:</span>
-              <span class="font-bold text-slate-800 text-right max-w-[200px]">${m.desc}</span>
+              <span class="font-bold text-slate-800 text-right max-w-[200px]">${escapeMobileHtml(disp.detailDesc)}</span>
             </div>
             <div class="flex justify-between border-t border-slate-200 pt-1.5 text-sm font-black">
               <span>${m.debit > 0 ? 'Borç Tutarı:' : 'Alacak Tutarı:'}</span>
@@ -69171,17 +69237,23 @@ function toggleSubTab(tabIndex) {
       const cari = mockCaris.find(c => c.id === activeCariDetailId) || mockCaris[0];
       if (!cari) return;
       const movs = Array.isArray(cari.movements) ? cari.movements : [];
-      const rowsHtml = movs.map((m, idx) => `
+      const rowsHtml = movs.map((m, idx) => {
+        const disp = resolveVegaMovementDisplayMobile(m);
+        const pdfDescText = disp.detailDesc && disp.detailDesc !== disp.rowLabel
+          ? `${disp.rowLabel} — ${disp.detailDesc}`
+          : disp.rowLabel;
+        return `
         <tr>
           <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${idx + 1}</td>
           <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${escapeMobileHtml(m.date || '—')}</td>
           <td style="border:1px solid #cbd5e1;padding:5px;font-family:monospace;">${escapeMobileHtml(m.docNo || '—')}</td>
-          <td style="border:1px solid #cbd5e1;padding:5px;">${escapeMobileHtml(m.typeLabel || '')}${m.desc ? (' — ' + escapeMobileHtml(m.desc)) : ''}</td>
+          <td style="border:1px solid #cbd5e1;padding:5px;">${escapeMobileHtml(pdfDescText)}</td>
           <td style="border:1px solid #cbd5e1;padding:5px;text-align:right;color:#be123c;">${Number(m.debit) > 0 ? (formatNumber(m.debit) + ' TL') : '—'}</td>
           <td style="border:1px solid #cbd5e1;padding:5px;text-align:right;color:#047857;">${Number(m.credit) > 0 ? (formatNumber(m.credit) + ' TL') : '—'}</td>
           <td style="border:1px solid #cbd5e1;padding:5px;text-align:right;font-weight:700;">${formatNumber(m.balance || 0)} TL</td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
 
       const netBal = Number(cari.balance) || 0;
       const balSide = cari.type === 'BORCLU' ? 'Borçlu (B)' : 'Alacaklı (A)';
