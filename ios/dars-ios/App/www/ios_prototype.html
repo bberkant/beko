@@ -62216,6 +62216,18 @@ function toggleSubTab(tabIndex) {
       return s;
     }
 
+    function formatFullTableDate(dateStr) {
+      const s = String(dateStr || '').trim();
+      if (!s || s === '-') return '-';
+      const m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+      if (m) return `${m[1]}.${m[2]}.${m[3]}`;
+      const m2 = s.match(/^(\d{2})\.(\d{2})\.(\d{2})$/);
+      if (m2) return `${m2[1]}.${m2[2]}.20${m2[3]}`;
+      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) return `${iso[3]}.${iso[2]}.${iso[1]}`;
+      return s;
+    }
+
     function buildGenelToplamBoxHtml(label, valueText) {
       return `
         <div class="flex border-2 border-black h-[36px] items-center text-center font-[800] rounded-sm overflow-hidden">
@@ -65589,10 +65601,10 @@ function toggleSubTab(tabIndex) {
                 <table class="w-full table-fixed text-left border-collapse">
                   <thead>
                     <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
-                      <th class="px-2 py-1.5 w-[41%]">Kurum / Abonelik</th>
-                      <th class="px-1.5 py-1.5 w-[21%]">Son Ödeme</th>
-                      <th class="px-1.5 py-1.5 w-[16%]">Durum</th>
-                      <th class="px-2 py-1.5 w-[22%] text-right">Tutar</th>
+                      <th class="px-1.5 py-1.5 w-[29%]">Kurum</th>
+                      <th class="px-1 py-1.5 w-[37%]">Son Ödeme</th>
+                      <th class="px-1 py-1.5 w-[14%]">Durum</th>
+                      <th class="px-1.5 py-1.5 w-[20%] text-right">Tutar</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-200">
@@ -65601,10 +65613,10 @@ function toggleSubTab(tabIndex) {
                       const dLeft = Number(b.daysLeft);
                       const isUrgent = !isPaid && dLeft <= 2;
                       const safeBillId = escapeMobileHtml(String(b.id));
-                      const shortDueBase = String(b.dueDateTR || '').slice(0, 5) || formatShortTableDate(b.dueDateTR);
+                      const fullDueBase = formatFullTableDate(b.dueDateTR);
                       const dueDisp = isPaid
-                        ? shortDueBase
-                        : (dLeft <= 0 ? `${shortDueBase} (Bugün)` : (dLeft === 1 ? `${shortDueBase} (Yarın)` : `${shortDueBase} (${dLeft}g)`));
+                        ? fullDueBase
+                        : (dLeft <= 0 ? `${fullDueBase} (Bugün)` : (dLeft === 1 ? `${fullDueBase} (Yarın)` : `${fullDueBase} (${dLeft} Gün)`));
                       const statusDisp = isPaid ? '✓ Ödendi' : (b.autoPayment ? 'Otomatik' : 'Bekliyor');
                       const statusCls = isPaid ? 'text-emerald-700 font-[700]' : (isUrgent ? 'text-rose-700 font-[800]' : 'text-slate-600 font-[600]');
                       const rowBg = isPaid
@@ -65612,10 +65624,10 @@ function toggleSubTab(tabIndex) {
                         : (isUrgent ? 'bg-rose-50/80 hover:bg-rose-100/70' : 'bg-white hover:bg-slate-50');
                       return `
                         <tr onclick="openMobileBillActionSheet('${safeBillId}')" class="${rowBg} cursor-pointer h-[29px]">
-                          <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${b.filePath ? '📄 ' : ''}${escapeMobileHtml(b.name)}</td>
-                          <td class="px-1.5 py-1 text-[10px] ${isUrgent ? 'text-rose-700 font-[800]' : 'text-slate-600 font-[600]'} truncate">${escapeMobileHtml(dueDisp)}</td>
-                          <td class="px-1.5 py-1 text-[10px] ${statusCls} truncate">${statusDisp}</td>
-                          <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${Number(b.amount) > 0 ? formatCompactTableAmount(b.amount) : '-'}</td>
+                          <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${b.filePath ? '📄 ' : ''}${escapeMobileHtml(b.name)}</td>
+                          <td class="px-1 py-1 text-[9.5px] ${isUrgent ? 'text-rose-700 font-[800]' : 'text-slate-600 font-[600]'} whitespace-nowrap truncate">${escapeMobileHtml(dueDisp)}</td>
+                          <td class="px-1 py-1 text-[9.5px] ${statusCls} truncate">${statusDisp}</td>
+                          <td class="px-1.5 py-1 text-right font-[700] text-slate-900 truncate">${Number(b.amount) > 0 ? formatCompactTableAmount(b.amount) : '-'}</td>
                         </tr>
                       `;
                     }).join('') : `
@@ -65665,7 +65677,7 @@ function toggleSubTab(tabIndex) {
             </div>
             <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70">
               <span class="text-[10px] text-slate-400 block">Son Ödeme Tarihi</span>
-              <strong class="text-slate-800">${escapeMobileHtml(b.dueDateTR || '-')} ${!isPaid ? `(${b.daysLeft}g)` : ''}</strong>
+              <strong class="text-slate-800">${escapeMobileHtml(formatFullTableDate(b.dueDateTR))} ${!isPaid ? `(${b.daysLeft <= 0 ? 'Bugün' : (b.daysLeft === 1 ? 'Yarın' : (b.daysLeft + ' Gün'))})` : ''}</strong>
             </div>
           </div>
           <div class="p-3 bg-blue-50/70 border border-blue-200/70 rounded-xl flex justify-between items-center">
@@ -67720,9 +67732,9 @@ function toggleSubTab(tabIndex) {
             <table class="w-full table-fixed text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
-                  <th class="px-2 py-1.5 w-[47%]">Banka / Kart</th>
-                  <th class="px-1.5 py-1.5 w-[25%]">Son Ödeme</th>
-                  <th class="px-2 py-1.5 w-[28%] text-right">Güncel Borç</th>
+                  <th class="px-1.5 py-1.5 w-[37%]">Banka / Kart</th>
+                  <th class="px-1 py-1.5 w-[38%]">Son Ödeme</th>
+                  <th class="px-1.5 py-1.5 w-[25%] text-right">Güncel Borç</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200">
@@ -67732,16 +67744,16 @@ function toggleSubTab(tabIndex) {
                   const isSoon = dLeft > 2 && dLeft <= 7;
                   const cardKey = escapeMobileHtml(String(c.rawId || c.id || ''));
                   const hasPdf = c.rawId && cardIdsWithPdf.has(String(c.rawId));
-                  const shortDue = String(c.dueDate || '').slice(0, 5) || formatShortTableDate(c.dueDate);
-                  const dueLabel = dLeft <= 0 ? `${shortDue} (Bugün)` : (dLeft === 1 ? `${shortDue} (Yarın)` : `${shortDue} (${dLeft}g)`);
+                  const fullDue = formatFullTableDate(c.dueDate);
+                  const dueLabel = dLeft <= 0 ? `${fullDue} (Bugün)` : (dLeft === 1 ? `${fullDue} (Yarın)` : `${fullDue} (${dLeft} Gün)`);
                   const rowBg = isUrgent ? 'bg-rose-50/85 hover:bg-rose-100/75' : 'bg-white hover:bg-slate-50';
                   const dueCls = isUrgent ? 'text-rose-700 font-[800]' : (isSoon ? 'text-amber-700 font-[700]' : 'text-slate-600 font-[600]');
                   const bankAndCard = `${c.bank || ''} • ${c.name || ''}`.replace(/^\s*•\s*|\s*•\s*$/g, '');
                   return `
                     <tr onclick="openMobileCreditCardActionSheet('${cardKey}')" class="${rowBg} cursor-pointer h-[30px]">
-                      <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${hasPdf ? '📕 ' : ''}${escapeMobileHtml(bankAndCard)}</td>
-                      <td class="px-1.5 py-1 text-[10px] ${dueCls} truncate">${escapeMobileHtml(dueLabel)}</td>
-                      <td class="px-2 py-1 text-right font-[700] ${isUrgent ? 'text-rose-700' : 'text-slate-900'} truncate">${formatCompactTableAmount(c.used)}</td>
+                      <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${hasPdf ? '📕 ' : ''}${escapeMobileHtml(bankAndCard)}</td>
+                      <td class="px-1 py-1 text-[9.5px] ${dueCls} whitespace-nowrap">${escapeMobileHtml(dueLabel)}</td>
+                      <td class="px-1.5 py-1 text-right font-[700] ${isUrgent ? 'text-rose-700' : 'text-slate-900'} truncate">${formatCompactTableAmount(c.used)}</td>
                     </tr>
                   `;
                 }).join('') : `
@@ -67750,12 +67762,12 @@ function toggleSubTab(tabIndex) {
               </tbody>
               <tfoot>
                 <tr class="bg-blue-50/40 border-t border-slate-200 text-[10px] font-[700] text-kt-primary">
-                  <td colspan="2" class="px-2 py-1 text-right">Kullanılabilir Limit</td>
-                  <td class="px-2 py-1 text-right">${formatCompactTableAmount(totalAvl)}</td>
+                  <td colspan="2" class="px-1.5 py-1 text-right">Kullanılabilir Limit</td>
+                  <td class="px-1.5 py-1 text-right whitespace-nowrap">${formatCompactTableAmount(totalAvl)}</td>
                 </tr>
                 <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
-                  <td colspan="2" class="px-2 py-1.5 text-right text-slate-600">Toplam Borç</td>
-                  <td class="px-2 py-1.5 text-right text-black">${formatCompactTableAmount(totalUsd)}</td>
+                  <td colspan="2" class="px-1.5 py-1.5 text-right text-slate-600">Toplam Borç</td>
+                  <td class="px-1.5 py-1.5 text-right text-black whitespace-nowrap">${formatCompactTableAmount(totalUsd)}</td>
                 </tr>
               </tfoot>
             </table>
@@ -70382,7 +70394,7 @@ function toggleSubTab(tabIndex) {
                     return `
                       <tr onclick="openKesimCariSupplierModal('${g.supplier.replace(/'/g, "\\'")}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
                         <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(g.supplier)}</td>
-                        <td class="px-1 py-1 text-right text-[10px] font-[600] text-slate-600 truncate">${formatCompactTableAmount(g.totalHeads)}B / ${formatCompactTableAmount(Math.round(g.totalWeight))}</td>
+                        <td class="px-1 py-1 text-right text-[10px] font-[600] text-slate-600 truncate">${formatCompactTableAmount(g.totalHeads)} / ${formatCompactTableAmount(Math.round(g.totalWeight))}</td>
                         <td class="px-1 py-1 text-right text-[10px] font-[700] text-kt-primary truncate">${gAvgPrice > 0 ? formatCompactTableAmount(gAvgPrice) : '-'}</td>
                         <td class="px-1.5 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(g.totalAmount)}</td>
                       </tr>
@@ -70393,7 +70405,7 @@ function toggleSubTab(tabIndex) {
                 </tbody>
                 <tfoot>
                   <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900 text-[10.5px]">
-                    <td colspan="2" class="px-1.5 py-1.5 text-slate-600 truncate">Toplam (${formatCompactTableAmount(sumHeads)}B / ${formatCompactTableAmount(Math.round(sumWeight))}Kg)</td>
+                    <td colspan="2" class="px-1.5 py-1.5 text-slate-600 truncate">Toplam (${formatCompactTableAmount(sumHeads)} Baş / ${formatCompactTableAmount(Math.round(sumWeight))} Kg)</td>
                     <td class="px-1 py-1.5 text-right text-[10px] text-kt-primary truncate">${sumAvgPrice > 0 ? formatCompactTableAmount(Math.round(sumAvgPrice)) : '-'}</td>
                     <td class="px-1.5 py-1.5 text-right text-black truncate">${formatCompactTableAmount(sumAmount)}</td>
                   </tr>
@@ -70500,7 +70512,7 @@ function toggleSubTab(tabIndex) {
                     <tr onclick="openMobileSlaughterDetailSheet('${safeId}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
                       <td class="px-1.5 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(s.date))}</td>
                       <td class="px-1 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(s.supplier || '-')}</td>
-                      <td class="px-1 py-1 text-right text-[10px] font-[600] text-slate-700 truncate">${headsVal}B / ${formatCompactTableAmount(weightRound)}</td>
+                      <td class="px-1 py-1 text-right text-[10px] font-[600] text-slate-700 truncate">${headsVal} / ${formatCompactTableAmount(weightRound)}</td>
                       <td class="px-1 py-1 text-right text-[10px] font-[700] ${uPrice > 0 ? 'text-kt-primary' : 'text-slate-400'} truncate">${uPrice > 0 ? formatCompactTableAmount(uPrice) : '-'}</td>
                       <td class="px-1.5 py-1 text-right font-[700] ${hasZeroPrice ? 'text-amber-600' : 'text-slate-900'} truncate">${hasZeroPrice ? 'Bekliyor' : formatCompactTableAmount(totAmt)}</td>
                     </tr>
@@ -70628,7 +70640,7 @@ function toggleSubTab(tabIndex) {
                   return `
                     <tr class="bg-white h-[28px]">
                       <td class="px-1.5 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(r.date))}</td>
-                      <td class="px-1 py-1 text-right text-[10px] font-[600] text-slate-700 truncate">${r.heads}B / ${formatCompactTableAmount(Math.round(rWeight))}</td>
+                      <td class="px-1 py-1 text-right text-[10px] font-[600] text-slate-700 truncate">${r.heads} / ${formatCompactTableAmount(Math.round(rWeight))}</td>
                       <td class="px-1 py-1 text-right text-[10px] font-[700] text-kt-primary truncate">${rPrice > 0 ? formatCompactTableAmount(rPrice) : '-'}</td>
                       <td class="px-1.5 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(rAmt)}</td>
                     </tr>
