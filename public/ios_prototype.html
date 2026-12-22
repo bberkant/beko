@@ -1523,7 +1523,7 @@
       </div>
 
 
-      <!-- KUVEYT TÜRK EXACT BOTTOM TAB BAR (5 Eşit %20 Kolon: Ana Sayfa, Çek & Senet, Takas Çekleri, Cariler, Menü) -->
+      <!-- KUVEYT TÜRK EXACT BOTTOM TAB BAR (5 Eşit %20 Kolon: Ana Sayfa, Çek & Senet, Kredi Kartları, Cariler, Menü) -->
       <!-- ============================================================ -->
       <div id="app-footer" class="hidden bg-white border-t border-[#D5DBE0] grid grid-cols-5 items-center text-center shrink-0 z-30 select-none" style="padding-top: 7px; padding-bottom: max(9px, env(safe-area-inset-bottom));">
         <button onclick="changeScreen('dashboard')" id="tab-dashboard" class="nav-tab active flex flex-col items-center justify-center gap-[3.5px] min-w-0 transition-opacity active:opacity-70">
@@ -1547,14 +1547,14 @@
           <span class="tracking-tight whitespace-nowrap block">Çek & Senet</span>
         </button>
 
-        <button onclick="changeScreen('takas_cekleri')" id="tab-takas" class="nav-tab flex flex-col items-center justify-center gap-[3.5px] min-w-0 transition-opacity active:opacity-70">
+        <button onclick="changeScreen('credit_cards')" id="tab-cards" class="nav-tab flex flex-col items-center justify-center gap-[3.5px] min-w-0 transition-opacity active:opacity-70">
           <div class="w-[22px] h-[22px] flex items-center justify-center mx-auto shrink-0">
             <svg class="w-[22px] h-[22px] fill-none stroke-current shrink-0" stroke-width="1.6" viewBox="0 0 24 24">
-              <rect x="4" y="4" width="16" height="16" rx="1.75" stroke-linecap="round" stroke-linejoin="round" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 16v-4.5M12 16V8.5M15.75 16v-2.75" />
+              <rect x="3.25" y="5.5" width="17.5" height="13" rx="2" stroke-linecap="round" stroke-linejoin="round" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.5 9.75h17M7.25 14.5h3.5M14.75 14.5h2" />
             </svg>
           </div>
-          <span class="tracking-tight whitespace-nowrap block">Takas Çekleri</span>
+          <span class="tracking-tight whitespace-nowrap block">Kredi Kartları</span>
         </button>
 
         <button onclick="changeScreen('caris')" id="tab-transfer" class="nav-tab flex flex-col items-center justify-center gap-[3.5px] min-w-0 transition-opacity active:opacity-70">
@@ -61977,9 +61977,9 @@
       document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
       if (screenId === 'dashboard') document.getElementById('tab-dashboard')?.classList.add('active');
       else if (screenId === 'checks') document.getElementById('tab-cekten')?.classList.add('active');
-      else if (screenId === 'takas_cekleri' || screenId === 'check_valuation' || screenId === 'durumum') document.getElementById('tab-takas')?.classList.add('active');
+      else if (screenId === 'credit_cards') document.getElementById('tab-cards')?.classList.add('active');
       else if (screenId === 'caris' || screenId === 'cari_detail') document.getElementById('tab-transfer')?.classList.add('active');
-      else if (screenId === 'menu' || screenId === 'cekten_hesabi' || screenId === 'transactions_history' || screenId === 'activity_logs') document.getElementById('tab-menu')?.classList.add('active');
+      else if (screenId === 'menu' || screenId === 'takas_cekleri' || screenId === 'check_valuation' || screenId === 'durumum' || screenId === 'cekten_hesabi' || screenId === 'transactions_history' || screenId === 'activity_logs') document.getElementById('tab-menu')?.classList.add('active');
 
       // Trigger screen renderers
       if (screenId === 'menu') renderMenuModules();
