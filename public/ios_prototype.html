@@ -68620,15 +68620,12 @@ function toggleSubTab(tabIndex) {
         const absBal = Math.abs(signedBal);
         const isBorclu = signedBal > 0;
         const isAlacakli = signedBal < 0;
-        const cat = getCariCategoryMobile(c);
-        const catShort = cat === 'musteri' ? 'M' : 'T';
         const balColor = isBorclu ? 'text-emerald-700' : (isAlacakli ? 'text-rose-600' : 'text-slate-400');
         const sideTag = isBorclu ? ' B' : (isAlacakli ? ' A' : '');
         return `
           <tr onclick="openCariDetail(${c.id})" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
-            <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(c.name || '-')}</td>
-            <td class="px-1.5 py-1 text-[10px] font-mono text-slate-500 truncate">${escapeMobileHtml(c.code || '-')} (${catShort})</td>
-            <td class="px-2 py-1 text-right font-[700] ${balColor} truncate">${formatCompactTableAmount(absBal)}${sideTag}</td>
+            <td class="px-2.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(c.name || '-')}</td>
+            <td class="px-2.5 py-1 text-right font-[700] ${balColor} whitespace-nowrap">${formatCompactTableAmount(absBal)}${sideTag}</td>
           </tr>
         `;
       }).join('');
@@ -68649,9 +68646,8 @@ function toggleSubTab(tabIndex) {
             <table class="w-full table-fixed text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
-                  <th class="px-2 py-1.5 w-[50%]">Cari Ünvanı</th>
-                  <th class="px-1.5 py-1.5 w-[20%]">Kod / Tip</th>
-                  <th class="px-2 py-1.5 w-[30%] text-right">Bakiye (B/A)</th>
+                  <th class="px-2.5 py-1.5 w-[62%]">Cari Ünvanı</th>
+                  <th class="px-2.5 py-1.5 w-[38%] text-right">Bakiye (B/A)</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200">
@@ -68659,12 +68655,12 @@ function toggleSubTab(tabIndex) {
               </tbody>
               <tfoot>
                 <tr class="bg-emerald-50/40 border-t border-slate-200 text-[10px] font-[700] text-emerald-800">
-                  <td colspan="2" class="px-2 py-1 text-right">Bize Borçlu Toplam (B)</td>
-                  <td class="px-2 py-1 text-right">${formatCompactTableAmount(totBorclu)} B</td>
+                  <td class="px-2.5 py-1 text-right">Bize Borçlu Toplam (B)</td>
+                  <td class="px-2.5 py-1 text-right whitespace-nowrap">${formatCompactTableAmount(totBorclu)} B</td>
                 </tr>
                 <tr class="bg-rose-50/40 border-t border-slate-200 text-[10px] font-[700] text-rose-700">
-                  <td colspan="2" class="px-2 py-1 text-right">Alacaklı Toplam (A)</td>
-                  <td class="px-2 py-1 text-right">${formatCompactTableAmount(totAlacakli)} A</td>
+                  <td class="px-2.5 py-1 text-right">Alacaklı Toplam (A)</td>
+                  <td class="px-2.5 py-1 text-right whitespace-nowrap">${formatCompactTableAmount(totAlacakli)} A</td>
                 </tr>
               </tfoot>
             </table>
