@@ -298,71 +298,6 @@
     </div>
 
     <!-- ==================== SCREEN CONTAINER ==================== -->
-
-      <!-- ============================================================ -->
-      <!-- 35. FATURALAR EKRANI                                         -->
-      <!-- ============================================================ -->
-      <div id="screen-bills" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F8FAFC] screen-fade">
-        <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
-          <button onclick="goBackScreen()" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Geri</button>
-          <div class="text-center">
-            <h2 class="text-[15px] font-[700] text-slate-900 tracking-tight leading-tight">Faturalar</h2>
-            <p class="text-[10px] text-slate-400 font-medium">Gelen, Giden & Bekleyen Faturalar</p>
-          </div>
-          <button onclick="showToast('Yeni fatura girişi')" class="text-[12.5px] font-[600] text-[#002D59] bg-blue-50 px-3 py-1.5 rounded-full hover:bg-blue-100 transition-all">+ Ekle</button>
-        </div>
-        <div class="p-4 pb-6 space-y-3" id="bills-list-container">
-          <div class="kt-card p-4 space-y-2 bg-white border border-slate-200/90 rounded-2xl">
-            <div class="flex justify-between items-center">
-              <span class="text-xs font-bold text-slate-800">FTR-2026-009182</span>
-              <span class="text-xs font-mono font-bold text-slate-900">₺184.250,00</span>
-            </div>
-            <p class="text-[11.5px] text-slate-500">Etik Et Ürünleri Gıda Tarım Hayvancılık A.Ş.</p>
-            <div class="pt-2 border-t border-slate-100 flex justify-between items-center text-[11px] text-slate-400">
-              <span>Vade: 15.10.2026</span>
-              <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold text-[10px]">Ödeme Bekliyor</span>
-            </div>
-          </div>
-          <div class="kt-card p-4 space-y-2 bg-white border border-slate-200/90 rounded-2xl">
-            <div class="flex justify-between items-center">
-              <span class="text-xs font-bold text-slate-800">FTR-2026-009144</span>
-              <span class="text-xs font-mono font-bold text-slate-900">₺92.100,00</span>
-            </div>
-            <p class="text-[11.5px] text-slate-500">Etaş Et ve Et Ürünleri</p>
-            <div class="pt-2 border-t border-slate-100 flex justify-between items-center text-[11px] text-slate-400">
-              <span>Vade: 28.09.2026</span>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[10px]">Ödendi</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ============================================================ -->
-      <!-- 36. FİNDEKS & RİSK RAPORU EKRANI                             -->
-      <!-- ============================================================ -->
-      <div id="screen-findeks" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F8FAFC] screen-fade">
-        <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
-          <button onclick="goBackScreen()" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Geri</button>
-          <div class="text-center">
-            <h2 class="text-[15px] font-[700] text-slate-900 tracking-tight leading-tight">Findeks Risk Raporu</h2>
-            <p class="text-[10px] text-slate-400 font-medium">Karekodlu Çek & Finansal Skor</p>
-          </div>
-          <button onclick="showToast('Karekod okuyucu açıldı')" class="text-[12.5px] font-[600] text-[#002D59] bg-blue-50 px-3 py-1.5 rounded-full hover:bg-blue-100 transition-all">📷 Tara</button>
-        </div>
-        <div class="p-4 pb-6 space-y-3" id="findeks-list-container">
-          <div class="kt-card p-4 space-y-3 bg-white border border-slate-200/90 rounded-2xl">
-            <div class="flex justify-between items-center">
-              <div>
-                <span class="text-[10px] font-bold text-slate-400 uppercase">Kurumsal Findeks Notu</span>
-                <h3 class="text-2xl font-black text-emerald-600">1.785 <span class="text-xs font-semibold text-slate-500">/ 1.900</span></h3>
-              </div>
-              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">Çok İyi Seviye</span>
-            </div>
-            <p class="text-xs text-slate-500">Çek ödeme endeksi: <strong>%99.4</strong> zamanında ödeme performansı.</p>
-          </div>
-        </div>
-      </div>
-
     <div class="flex-1 flex flex-col overflow-hidden relative">
 
       <!-- ============================================================ -->
@@ -533,15 +468,23 @@
                 <p id="dash-quick-checks-list-sub" class="text-[11px] text-slate-400 font-[400] mt-0.5">Yükleniyor...</p>
               </div>
             </button>
-            <button onclick="changeScreen('credit_cards')" class="col-span-2 kt-card p-3.5 flex items-center gap-3 hover:bg-slate-50 transition-all text-left">
+            <button onclick="changeScreen('credit_cards')" class="kt-card p-3.5 flex items-center gap-3 hover:bg-slate-50 transition-all text-left">
               <div class="w-8 h-8 rounded-xl bg-[#EEF4FF] text-kt-primary flex items-center justify-center shrink-0">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" /></svg>
               </div>
-              <div class="flex-1 min-w-0 truncate">
+              <div class="truncate">
                 <h4 class="text-[13px] font-[600] text-slate-800 tracking-tight">Kredi Kartları</h4>
                 <p id="dash-quick-cards-sub" class="text-[11px] text-slate-400 font-[400] mt-0.5">Ticari Kartlar &amp; Ekstreler</p>
               </div>
-              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
+            </button>
+            <button onclick="navigateFromMenuChild('vehicles', '', 'yakit')" class="kt-card p-3.5 flex items-center gap-3 hover:bg-slate-50 transition-all text-left">
+              <div class="w-8 h-8 rounded-xl bg-[#EEF4FF] text-kt-primary flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 3.75h7.5A2.25 2.25 0 0115.75 6v14.25H3.75V6A2.25 2.25 0 016 3.75zM3 20.25h13.5M6.75 7.5h6v3.75h-6V7.5zM15.75 10.5h1.5a1.5 1.5 0 011.5 1.5v4.5a1.5 1.5 0 003 0V9.75l-2.25-2.25" /></svg>
+              </div>
+              <div class="truncate">
+                <h4 class="text-[13px] font-[600] text-slate-800 tracking-tight">Yakıt Tüketimi</h4>
+                <p id="dash-quick-fuel-sub" class="text-[11px] text-slate-400 font-[400] mt-0.5">Litre &amp; Birim Fiyat</p>
+              </div>
             </button>
           </div>
         </div>
@@ -834,15 +777,15 @@
           </div>
         </div>
 
-        <!-- 1. Vade / Keşide Tarihi Filtre Barı (Web Portal /cekler Birebir: Varsayılan Bugün) -->
+        <!-- 1. Vade / Keşide Tarihi Filtre Barı (Tümü Bugün'ün solunda: Kesilen ve Alınan Çekler ortak) -->
         <div class="px-4 py-1.5 bg-white border-b border-gray-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
           <span class="text-[9.5px] font-bold text-slate-400 uppercase shrink-0">Vade:</span>
+          <button onclick="setCheckListFilter('all', this)" id="chk-pill-all" class="chk-date-pill chk-filter-pill kt-pill">Tümü</button>
           <button onclick="setCheckListFilter('today', this)" id="chk-pill-today" class="chk-date-pill chk-filter-pill kt-pill active">🔥 Bugün</button>
           <button onclick="setCheckListFilter('tomorrow', this)" id="chk-pill-tomorrow" class="chk-date-pill chk-filter-pill kt-pill">⚡ Yarın</button>
           <button onclick="setCheckListFilter('yesterday', this)" id="chk-pill-yesterday" class="chk-date-pill chk-filter-pill kt-pill">Dün</button>
           <button onclick="setCheckListFilter('week', this)" id="chk-pill-week" class="chk-date-pill chk-filter-pill kt-pill">Bu Hafta</button>
           <button onclick="setCheckListFilter('month', this)" id="chk-pill-month" class="chk-date-pill chk-filter-pill kt-pill">Bu Ay</button>
-          <button onclick="setCheckListFilter('all', this)" id="chk-pill-all" class="chk-date-pill chk-filter-pill kt-pill">Tüm Tarihler</button>
           <input type="date" id="chk-custom-date-input" onchange="setCheckListCustomDate(this.value)" class="px-2 py-0.5 text-[10.5px] font-[700] text-slate-700 bg-slate-50 border border-slate-200 rounded-full shrink-0 focus:outline-none focus:border-kt-primary" title="Özel Vade Tarihi Seç" />
         </div>
 
@@ -1297,8 +1240,9 @@
             <button onclick="showToast('Yeni ihale kayıt')" class="text-[13px] font-[600] text-kt-primary bg-blue-50 px-3 py-1.5 rounded-full hover:bg-blue-100 transition-all flex items-center gap-1">+ İhale</button>
           </div>
           <div class="kt-segmented-tab">
-            <button onclick="switchTenderTab('ihale')" id="tnd-tab-ihale" class="kt-segmented-btn active">İhaleler Portföyü</button>
+            <button onclick="switchTenderTab('ihale')" id="tnd-tab-ihale" class="kt-segmented-btn active">İhaleler</button>
             <button onclick="switchTenderTab('dogrudan')" id="tnd-tab-dogrudan" class="kt-segmented-btn">Doğrudan Temin</button>
+            <button onclick="switchTenderTab('mektup')" id="tnd-tab-mektup" class="kt-segmented-btn">Mektup Listesi</button>
           </div>
         </div>
         <div class="p-4 pb-6 space-y-3" id="tenders-list-container"></div>
@@ -1382,6 +1326,22 @@
             <button onclick="switchCashboxTab('rapor')" id="csh-tab-rapor" class="kt-segmented-btn active">Günlük Rapor</button>
             <button onclick="switchCashboxTab('io')" id="csh-tab-io" class="kt-segmented-btn">Giriş Çıkış</button>
             <button onclick="switchCashboxTab('hesap')" id="csh-tab-hesap" class="kt-segmented-btn">Günlük Hesap</button>
+          </div>
+          <!-- Tarih Seçici & Canlı Arama Barı (Ana Kasa Raporu, Giriş Çıkış ve Günlük Hesap Ortak) -->
+          <div class="pt-0.5 space-y-2">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <button type="button" onclick="shiftMobileCashboxDate(-1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0" title="Önceki Gün">◀</button>
+              <input type="date" id="cashbox-date-input" onchange="setMobileCashboxDate(this.value)" class="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11.5px] font-[700] text-slate-800 focus:outline-none focus:border-kt-primary shrink-0" />
+              <button type="button" onclick="shiftMobileCashboxDate(1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0" title="Sonraki Gün">▶</button>
+              <button type="button" id="cashbox-btn-yesterday" onclick="setMobileCashboxQuickDate('yesterday')" class="kt-pill text-[10.5px] py-1 px-2.5 shrink-0">Dün</button>
+              <button type="button" id="cashbox-btn-today" onclick="setMobileCashboxQuickDate('today')" class="kt-pill text-[10.5px] py-1 px-2.5 shrink-0">Bugün</button>
+              <button type="button" id="cashbox-btn-alldates" onclick="setMobileCashboxQuickDate('all')" class="kt-pill text-[10.5px] py-1 px-2.5 shrink-0 hidden">Tümü</button>
+            </div>
+            <div class="relative flex items-center">
+              <input type="search" id="cashbox-search-input" oninput="setMobileCashboxSearch(this.value)" placeholder="Açıklama, cari veya banka ara..." class="w-full bg-slate-50 border border-slate-200 rounded-full py-1.5 pl-8 pr-7 text-[12px] font-[500] text-slate-800 placeholder-slate-400 focus:outline-none focus:border-kt-primary focus:bg-white transition-all" autocomplete="off" />
+              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+              <button type="button" id="cashbox-search-clear" onclick="clearMobileCashboxSearch()" class="hidden absolute right-2.5 text-slate-400 hover:text-slate-600 text-xs font-bold">✕</button>
+            </div>
           </div>
         </div>
         <div class="p-4 pb-6 space-y-3" id="cashbox-container"></div>
@@ -1578,6 +1538,36 @@
         </div>
         <div class="p-3.5 pb-10 space-y-3" id="mobile-activity-logs-root"></div>
         <div id="mobile-activity-modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-3"></div>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- 35. FATURALAR EKRANI                                         -->
+      <!-- ============================================================ -->
+      <div id="screen-bills" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F8FAFC] screen-fade">
+        <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
+          <button onclick="goBackScreen()" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Geri</button>
+          <div class="text-center">
+            <h2 class="text-[15px] font-[700] text-slate-900 tracking-tight leading-tight">Faturalar</h2>
+            <p class="text-[10px] text-slate-400 font-medium">Kurumsal Abonelik &amp; Fatura Takibi</p>
+          </div>
+          <button onclick="syncLiveBills().then(() => renderBillsScreen())" class="text-[12px] font-[600] text-[#002D59] bg-blue-50 px-3 py-1.5 rounded-full hover:bg-blue-100 transition-all">Yenile</button>
+        </div>
+        <div class="p-4 pb-6 space-y-3" id="bills-list-container"></div>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- 36. FİNDEKS & RİSK RAPORU EKRANI                             -->
+      <!-- ============================================================ -->
+      <div id="screen-findeks" class="hidden flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-[#F8FAFC] screen-fade">
+        <div class="px-5 py-3.5 bg-white border-b border-gray-100 flex items-center justify-between shrink-0 select-none">
+          <button onclick="goBackScreen()" class="text-[13px] font-[500] text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full hover:bg-slate-200 transition-all flex items-center gap-1">← Geri</button>
+          <div class="text-center">
+            <h2 class="text-[15px] font-[700] text-slate-900 tracking-tight leading-tight">Findeks Risk Raporu</h2>
+            <p class="text-[10px] text-slate-400 font-medium">Karekodlu Çek &amp; Finansal Skor</p>
+          </div>
+          <button onclick="showToast('Karekod okuyucu açıldı')" class="text-[12.5px] font-[600] text-[#002D59] bg-blue-50 px-3 py-1.5 rounded-full hover:bg-blue-100 transition-all">📷 Tara</button>
+        </div>
+        <div class="p-4 pb-6 space-y-3" id="findeks-list-container"></div>
       </div>
 
 
@@ -41370,307 +41360,15 @@
 ];
 
     let mockTransactions = [
-  {
-    "id": 40574,
-    "date": "28.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -3873.35,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40573,
-    "date": "28.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -6539.75,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40571,
-    "date": "28.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -11211,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40570,
-    "date": "28.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -11749.33,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40569,
-    "date": "28.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -13049.2,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40568,
-    "date": "28.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -5520,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40567,
-    "date": "28.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -80800,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40566,
-    "date": "28.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -2777.5,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40565,
-    "date": "28.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -883750,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40564,
-    "date": "28.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -3600,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40563,
-    "date": "28.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -3850,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40562,
-    "date": "28.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": 0,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40561,
-    "date": "28.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -60384,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40560,
-    "date": "27.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -20000,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40559,
-    "date": "27.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -41000,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40558,
-    "date": "27.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -1352684,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40557,
-    "date": "27.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -100000,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40556,
-    "date": "27.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -200000,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40555,
-    "date": "27.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -0.3,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40554,
-    "date": "27.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -173211,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40553,
-    "date": "27.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -4680,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40552,
-    "date": "27.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -177891.3,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40551,
-    "date": "25.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -350,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40550,
-    "date": "27.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -10000,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40549,
-    "date": "27.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -2600,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40548,
-    "date": "27.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -4000,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40547,
-    "date": "27.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -2000,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40546,
-    "date": "27.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -5500,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40544,
-    "date": "27.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -300,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  },
-  {
-    "id": 40543,
-    "date": "27.10.2026",
-    "cariCode": "",
-    "title": "Cari İşlem",
-    "amount": -6135,
-    "type": "out",
-    "desc": "Borç / Fatura",
-    "category": "Borç / Fatura"
-  }
-];
+      { id: 46742, date: "22.12.2026", cariCode: "", title: "POLATLI ET ENTEGRE SANAYİ TİCARET A.Ş.", amount: -34269.30, type: "out", izahat: "21", evrakNo: "ETS2026000005652", desc: "Satış Faturası", category: "Satış Faturası" },
+      { id: 46741, date: "22.12.2026", cariCode: "", title: "POLATLI ET ENTEGRE SANAYİ TİCARET A.Ş.", amount: 30400.00, type: "in", izahat: "32", evrakNo: "A0003542", desc: "Stok Giriş", category: "Stok Giriş" },
+      { id: 46740, date: "22.12.2026", cariCode: "", title: "POLATLI ET ENTEGRE SANAYİ TİCARET A.Ş.", amount: -353912.64, type: "out", izahat: "21", evrakNo: "ETS2026000005651", desc: "Satış Faturası", category: "Satış Faturası" },
+      { id: 46739, date: "22.12.2026", cariCode: "", title: "ATATÜRK ÜNİVERSİTESİ DÖNER SERMAYE", amount: -245800.00, type: "out", izahat: "21", evrakNo: "ETS2026000005650", desc: "Satış Faturası", category: "Satış Faturası" },
+      { id: 46738, date: "21.12.2026", cariCode: "", title: "HACETTEPE ÜNİVERSİTESİ DÖNER SERMAYE", amount: 531268.00, type: "in", izahat: "12", evrakNo: "THS-2026-884", desc: "Cari Giriş", category: "Cari Giriş" },
+      { id: 46737, date: "21.12.2026", cariCode: "", title: "ABALIOĞLU LEZİTA GIDA SANAYİ A.Ş.", amount: -301358.00, type: "out", izahat: "11", evrakNo: "TED-2026-412", desc: "Cari Çıkış", category: "Cari Çıkış" },
+      { id: 46736, date: "21.12.2026", cariCode: "", title: "ONDOKUZ MAYIS ÜNİVERSİTESİ TIP FAK.", amount: -418900.00, type: "out", izahat: "21", evrakNo: "ETS2026000005648", desc: "Satış Faturası", category: "Satış Faturası" },
+      { id: 46735, date: "20.12.2026", cariCode: "", title: "TNN GIDA TARIM HAYVANCILIK LTD. ŞTİ.", amount: 460000.00, type: "in", izahat: "12", evrakNo: "THS-2026-881", desc: "Cari Giriş", category: "Cari Giriş" }
+    ];
 
     let mockCaris = [
   {
@@ -61326,7 +61024,8 @@
         colorClass: 'bg-purple-50 text-purple-700',
         children: [
           { label: 'İhaleler Portföyü', desc: 'Aktif ve sonuçlanan resmi ihaleler', screen: 'tenders', subKey: 'ihale' },
-          { label: 'Doğrudan Temin', desc: 'Kurum doğrudan alım talepleri', screen: 'tenders', subKey: 'dogrudan' }
+          { label: 'Doğrudan Temin', desc: 'Kurum doğrudan alım talepleri', screen: 'tenders', subKey: 'dogrudan' },
+          { label: 'Mektup Listesi', desc: 'Kesin ve geçici teminat mektupları', screen: 'tenders', subKey: 'mektup' }
         ]
       },
       {
@@ -62153,7 +61852,7 @@
         } else if (screenId === 'bills') {
           void syncLiveBills().then(() => { if (currentScreen === 'bills') renderBillsScreen(); }).catch(() => {});
         } else if (screenId === 'transactions_history') {
-          void syncLiveTransactions().catch(() => {});
+          void syncLiveTransactions().then(() => { if (currentScreen === 'transactions_history') renderTransactions(); }).catch(() => {});
         } else if (screenId === 'vehicles') {
           void syncLiveVehicles().then(() => { if (currentScreen === 'vehicles') renderVehicles(); }).catch(() => {});
         } else if (screenId === 'personnel') {
@@ -62172,6 +61871,8 @@
           }).catch(() => {});
         } else if (screenId === 'whatsapp') {
           void syncLiveWhatsAppMedia().then(() => { if (currentScreen === 'whatsapp') renderWhatsAppHubScreen(); }).catch(() => {});
+        } else if (screenId === 'cashbox') {
+          void syncLiveCashboxData().catch(() => {});
         }
       }
     }
@@ -68400,6 +68101,53 @@ function toggleSubTab(tabIndex) {
       `;
     }
 
+    function formatMobileIbanBlocks(rawIban) {
+      const clean = String(rawIban || '').replace(/\s+/g, '').toUpperCase();
+      if (!clean) return '-';
+      return clean.replace(/(.{4})/g, '$1 ').trim();
+    }
+
+    function copyBankAccountIban(bankId) {
+      const a = mockBankAccounts.find(x => x.id === bankId) || mockBankAccounts[0];
+      if (!a) return;
+      const rawIban = String(a.iban || '').replace(/\s+/g, '').toUpperCase();
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(rawIban).catch(() => {});
+      }
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = rawIban;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (_) {}
+      showToast('IBAN panoya kopyalandı!');
+    }
+
+    function buildBankIbanWhatsAppUrl(a) {
+      const holder = cleanTurkishText(a.accountName || a.name || 'ETAŞ ET VE ET ÜRÜNLERİ GIDA TARIM HAYVANCILIK A.Ş.');
+      const bankLabel = cleanTurkishText(a.bank || 'Ticari Banka Hesabı');
+      const ibanFormatted = formatMobileIbanBlocks(a.iban);
+      const msg = `${holder}\nBanka: ${bankLabel}\nIBAN: ${ibanFormatted}`;
+      return 'https://wa.me/?text=' + encodeURIComponent(msg);
+    }
+
+    function shareBankIbanWhatsApp(bankId) {
+      const a = mockBankAccounts.find(x => x.id === bankId) || mockBankAccounts[0];
+      if (!a) return;
+      const waUrl = buildBankIbanWhatsAppUrl(a);
+      const isNativeWv = Boolean(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.darsNotification);
+      if (isNativeWv) {
+        window.location.href = waUrl;
+      } else {
+        const win = window.open(waUrl, '_blank', 'noopener,noreferrer');
+        if (!win) window.location.href = waUrl;
+      }
+    }
+
     function openBankAccountDetailModal(bankId) {
       const a = mockBankAccounts.find(x => x.id === bankId) || mockBankAccounts[0];
       const sheet = document.getElementById('action-bottom-sheet');
@@ -68408,27 +68156,34 @@ function toggleSubTab(tabIndex) {
       const movements = a.movements || [];
       const totalIn = movements.filter(m => m.type === 'in').reduce((acc, m) => acc + (m.amount || m.debit || 0), 0);
       const totalOut = movements.filter(m => m.type === 'out').reduce((acc, m) => acc + (m.amount || m.credit || 0), 0);
-      const safeIban = String(a.iban || '').replace(/'/g, "\\'");
+      const formattedIban = formatMobileIbanBlocks(a.iban);
+      const waHref = buildBankIbanWhatsAppUrl(a);
+      const isNativeWv = Boolean(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.darsNotification);
 
       content.innerHTML = `
         <div class="flex justify-between items-center border-b border-gray-100 pb-3">
-          <div>
-            <span class="text-[10px] font-bold text-kt-primary uppercase">${a.type} • ${a.branch || 'Merkez'}</span>
-            <h3 class="text-sm font-black text-slate-900">${a.name}</h3>
+          <div class="min-w-0 pr-2">
+            <span class="text-[10px] font-bold text-kt-primary uppercase">${escapeMobileHtml(a.bank || a.type || 'Banka')} • ${escapeMobileHtml(a.branch || 'Merkez')}</span>
+            <h3 class="text-sm font-black text-slate-900 truncate">${escapeMobileHtml(a.accountName || a.name)}</h3>
           </div>
-          <button onclick="closeBottomSheet()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
+          <button onclick="closeBottomSheet()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold shrink-0">✕</button>
         </div>
 
         <div class="space-y-3 text-xs max-h-[75vh] overflow-y-auto no-scrollbar pt-1">
           <!-- Account Info & Balance Card -->
-          <div class="p-4 bg-gradient-to-r from-blue-900 via-indigo-950 to-slate-950 text-white rounded-2xl space-y-2.5 shadow-md">
-            <div class="flex justify-between items-start">
-              <div>
-                <p class="text-[10px] text-teal-200">Hesap No: <strong class="text-white font-mono">${a.no}</strong></p>
-                <p class="text-[10px] text-teal-200 font-mono mt-0.5">${a.iban}</p>
-              </div>
-              <button onclick="if(navigator.clipboard){navigator.clipboard.writeText('${safeIban}');} showToast('IBAN kopyalandı!')" class="px-2 py-1 bg-white/20 hover:bg-white/30 text-white font-bold rounded-lg text-[10px]">
-                Kopyala
+          <div class="p-4 bg-gradient-to-r from-blue-900 via-indigo-950 to-slate-950 text-white rounded-2xl space-y-3 shadow-md">
+            <div>
+              <p class="text-[10px] text-teal-200">Hesap No: <strong class="text-white font-mono">${escapeMobileHtml(a.no)}</strong></p>
+              <p class="text-[11.5px] text-white font-mono font-bold mt-1 tracking-wide break-all">${escapeMobileHtml(formattedIban)}</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <a href="${escapeMobileHtml(waHref)}" ${isNativeWv ? '' : 'target="_blank" rel="noopener noreferrer"'} id="btn-bank-share-whatsapp" class="py-2 px-2.5 bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold rounded-xl text-[11px] flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all no-underline">
+                <span>💬</span>
+                <span>Paylaş</span>
+              </a>
+              <button type="button" id="btn-bank-copy-iban" onclick="copyBankAccountIban(${a.id})" class="py-2 px-2.5 bg-white/20 hover:bg-white/30 text-white font-bold rounded-xl text-[11px] flex items-center justify-center gap-1.5 active:scale-95 transition-all">
+                <span>📋</span>
+                <span>IBAN'ı Kopyala</span>
               </button>
             </div>
             <div class="pt-2 border-t border-white/10 flex justify-between items-end">
@@ -68496,42 +68251,93 @@ function toggleSubTab(tabIndex) {
       sheet.classList.remove('hidden');
     }
 
-    function renderTransactions() {
+    let mobileVegaTxSearchQuery = '';
+    function setMobileVegaTxSearch(val) {
+      mobileVegaTxSearchQuery = val || '';
+      renderTransactions(true);
+    }
+
+    function resolveVegaSonIslemInfoMobile(t) {
+      const iz = String(t.izahat || '').trim();
+      let opLabel = '';
+      if (iz === '21') opLabel = 'Satış Faturası';
+      else if (iz === '32') opLabel = 'Stok Giriş';
+      else if (iz === '33') opLabel = 'Stok Çıkış';
+      else if (iz === '11') opLabel = 'Cari Çıkış';
+      else if (iz === '12' || iz === '13') opLabel = 'Cari Giriş';
+      else if (iz === '103' || iz === '104') opLabel = 'Devir Giriş';
+      else if (t.desc && t.desc !== 'Cari İşlem') opLabel = cleanTurkishText(t.desc);
+      else opLabel = (t.type === 'in' || Number(t.amount) > 0) ? 'Tahsilat' : 'Satış / Borç';
+
+      let rawName = cleanTurkishText(t.companyName || t.cariName || t.cariUnvan || t.unvan || t.title || '');
+      if (t.documentNevi === 'PERSONELCARI' && rawName) {
+        const foundP = (mockPersonnel || []).find(p => String(p.rawCode || p.code || '').trim() === rawName.trim());
+        if (foundP && foundP.name) rawName = foundP.name;
+      }
+      if (!rawName || rawName.toLocaleLowerCase('tr-TR') === 'cari işlem') {
+        const byCode = t.cariCode ? (mockCaris || []).find(c => String(c.rawCode || c.code || '').trim() === String(t.cariCode).trim()) : null;
+        rawName = byCode && byCode.name ? byCode.name : (t.evrakNo ? `EVRAK: ${t.evrakNo}` : 'VEGA CARİ HAREKETİ');
+      }
+      return { cariName: rawName, opLabel };
+    }
+
+    function renderTransactions(preserveFocus = false) {
       const container = document.getElementById('transactions-list-container');
       if (!container) return;
-      const list = Array.isArray(mockTransactions) ? mockTransactions : [];
+      let prevStart = null;
+      let prevEnd = null;
+      if (preserveFocus) {
+        const inp = document.getElementById('mobile-vega-tx-search');
+        if (inp) {
+          prevStart = inp.selectionStart;
+          prevEnd = inp.selectionEnd;
+        }
+      }
+      const allList = Array.isArray(mockTransactions) ? mockTransactions : [];
+      const q = String(mobileVegaTxSearchQuery || '').trim().toLocaleLowerCase('tr-TR');
+      const list = allList.filter(t => {
+        if (!q) return true;
+        const info = resolveVegaSonIslemInfoMobile(t);
+        const hay = `${info.cariName} ${info.opLabel} ${t.evrakNo || ''} ${t.date || ''} ${t.branch || ''}`.toLocaleLowerCase('tr-TR');
+        return hay.includes(q);
+      });
       const sumIn = list.reduce((s, t) => ((t.type === 'in' || Number(t.amount) > 0) ? s + Math.abs(Number(t.amount) || 0) : s), 0);
       const sumOut = list.reduce((s, t) => (!(t.type === 'in' || Number(t.amount) > 0) ? s + Math.abs(Number(t.amount) || 0) : s), 0);
       const totalVol = sumIn + sumOut;
 
       container.innerHTML = `
+        <div class="relative flex items-center">
+          <input type="search" id="mobile-vega-tx-search" value="${escapeMobileHtml(mobileVegaTxSearchQuery)}" oninput="setMobileVegaTxSearch(this.value)" placeholder="Cari adı, işlem türü veya evrak no ara..." class="w-full bg-white border border-slate-200 rounded-full py-2 pl-9 pr-8 text-[12px] font-[500] text-slate-800 placeholder-slate-400 focus:outline-none focus:border-kt-primary shadow-2xs" autocomplete="off" />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+          ${mobileVegaTxSearchQuery ? `<button type="button" onclick="setMobileVegaTxSearch('')" class="absolute right-2.5 text-slate-400 hover:text-slate-600 text-xs font-bold">✕</button>` : ''}
+        </div>
         <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
           <div class="flex justify-between items-center gap-2">
-            <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">SON FİNANSAL İŞLEMLER</h4>
+            <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">VEGA SON İŞLEMLER</h4>
             <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${list.length} İşlem</span>
           </div>
           <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
             <table class="w-full table-fixed text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
-                  <th class="px-2 py-1.5 w-[18%]">Tarih</th>
-                  <th class="px-1.5 py-1.5 w-[42%]">Cari / Açıklama</th>
-                  <th class="px-1.5 py-1.5 w-[16%]">Tür</th>
-                  <th class="px-2 py-1.5 w-[24%] text-right">Tutar</th>
+                  <th class="px-1.5 py-1.5 w-[16%]">Tarih</th>
+                  <th class="px-1.5 py-1.5 w-[40%]">Cari Adı</th>
+                  <th class="px-1 py-1.5 w-[21%]">İşlem</th>
+                  <th class="px-1.5 py-1.5 w-[23%] text-right">Tutar</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200">
                 ${list.length > 0 ? list.map(t => {
+                  const info = resolveVegaSonIslemInfoMobile(t);
                   const isTahsilat = t.type === 'in' || Number(t.amount) > 0;
                   const absAmt = Math.abs(Number(t.amount) || 0);
-                  const targetArg = (t.cariCode || t.title || '').replace(/'/g, "\\'");
-                  const typeShort = isTahsilat ? 'Tahsilat' : 'Borç/Öd.';
+                  const targetArg = (t.cariCode || info.cariName || '').replace(/'/g, "\\'");
                   return `
                     <tr onclick="openCariDetailByName('${targetArg}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
-                      <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(t.date))}</td>
-                      <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(t.title || t.desc || '-')}</td>
-                      <td class="px-1.5 py-1 text-[10px] font-[700] ${isTahsilat ? 'text-emerald-700' : 'text-rose-600'} truncate">${typeShort}</td>
-                      <td class="px-2 py-1 text-right font-[700] ${isTahsilat ? 'text-emerald-700' : 'text-rose-600'} truncate">${formatCompactTableAmount(absAmt)}</td>
+                      <td class="px-1.5 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(t.date))}</td>
+                      <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(info.cariName)}</td>
+                      <td class="px-1 py-1 text-[10px] font-[700] ${isTahsilat ? 'text-emerald-700' : 'text-[#002D59]'} truncate">${escapeMobileHtml(info.opLabel)}</td>
+                      <td class="px-1.5 py-1 text-right font-[700] ${isTahsilat ? 'text-emerald-700' : 'text-rose-600'} truncate">${formatCompactTableAmount(absAmt)}</td>
                     </tr>
                   `;
                 }).join('') : `
@@ -68540,8 +68346,8 @@ function toggleSubTab(tabIndex) {
               </tbody>
               <tfoot>
                 <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-[10.5px] text-slate-900">
-                  <td colspan="2" class="px-2 py-1.5 text-emerald-700">Giriş: ${formatCompactTableAmount(sumIn)}</td>
-                  <td colspan="2" class="px-2 py-1.5 text-right text-rose-600">Çıkış: ${formatCompactTableAmount(sumOut)}</td>
+                  <td colspan="2" class="px-2 py-1.5 text-emerald-700 truncate">Giriş: ${formatCompactTableAmount(sumIn)}</td>
+                  <td colspan="2" class="px-2 py-1.5 text-right text-rose-600 truncate">Çıkış: ${formatCompactTableAmount(sumOut)}</td>
                 </tr>
               </tfoot>
             </table>
@@ -68549,6 +68355,15 @@ function toggleSubTab(tabIndex) {
           ${buildGenelToplamBoxHtml('TOPLAM İŞLEM HACMİ', formatCompactTableAmount(totalVol))}
         </div>
       `;
+      if (preserveFocus) {
+        const nextInp = document.getElementById('mobile-vega-tx-search');
+        if (nextInp) {
+          nextInp.focus();
+          if (prevStart !== null && prevEnd !== null) {
+            try { nextInp.setSelectionRange(prevStart, prevEnd); } catch (_) {}
+          }
+        }
+      }
     }
 
     // ==================== 7. CARİ KARTLAR & DETAYLI HAREKETLER ====================
@@ -71175,31 +70990,230 @@ function toggleSubTab(tabIndex) {
       renderSlaughters();
     }
 
-    // ==================== 13. TENDERS ====================
+    // ==================== 13. TENDERS & MEKTUP LİSTESİ ====================
     let activeMobileTenderTab = 'ihale';
+    let mobileMektupSearchQuery = '';
+    let mobileMektupTypeFilter = 'all';
     const mockDirectProcurements = [
       { no: '22/D-2026-418', date: '21.12.2026', agency: 'AMASYA SABUNCUOĞLU ŞEREFEDDİN EAH', item: '650 KG DANA KIYMA & KUŞBAŞI ALIMI', amount: 357500, status: 'Teklif Verildi' },
       { no: '22/D-2026-409', date: '18.12.2026', agency: 'MERZİFON KARA MUSTAFA PAŞA DH', item: '420 KG KEMİKSİZ DANA ETİ TEMİNİ', amount: 243600, status: 'Onaylandı' },
       { no: '22/D-2026-395', date: '12.12.2026', agency: 'OMÜ SAĞLIK UYGULAMA MERKEZİ', item: '900 KG KARKAS & PARÇA ET ALIMI', amount: 495000, status: 'Teslim Edildi' },
       { no: '22/D-2026-381', date: '05.12.2026', agency: 'AMASYA ÜNİVERSİTESİ YEMEKHANESİ', item: '350 KG ÖZEL ÜRETİM KANGAL SUCUK', amount: 217000, status: 'Faturalandı' }
     ];
+    let mockGuaranteeLetters = [
+      { id: 'gl-01', issue_date: null, institution_name: 'ABALIOĞLU', letter_type: 'KESİN', amount: 500000, bank_name: 'Albaraka Türk', phone_number: null, end_date: null, status: 'aktif' },
+      { id: 'gl-02', issue_date: null, institution_name: 'ABALIOĞLU', letter_type: 'KESİN', amount: 700000, bank_name: 'Albaraka Türk', phone_number: null, end_date: null, status: 'aktif' },
+      { id: 'gl-03', issue_date: '2025-12-04', institution_name: 'AMASYA ÜNİVERSİTESİ (2026)', letter_type: 'KESİN', amount: 909762, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: null, end_date: '2027-02-16', status: 'aktif' },
+      { id: 'gl-04', issue_date: '2025-12-26', institution_name: 'AMASYA ÖĞRETMENEVİ (2026)', letter_type: 'KESİN', amount: 164970, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0358 218 18 45', end_date: '2026-07-31', status: 'aktif' },
+      { id: 'gl-05', issue_date: '2025-12-29', institution_name: 'HACETTEPE ERİŞKİN HASTANESİ (2026)', letter_type: 'KESİN', amount: 3447360, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0312 305 11 05', end_date: '2027-02-05', status: 'aktif' },
+      { id: 'gl-06', issue_date: '2026-02-04', institution_name: 'MERZİFON İRFANLI LİSESİ', letter_type: 'KESİN', amount: 68820, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0358 513 99 00', end_date: '2027-02-03', status: 'aktif' },
+      { id: 'gl-07', issue_date: '2026-03-18', institution_name: 'AMASYA ŞEHİT AHMET ÖZSOY İMAM HATİP LİSESİ', letter_type: 'KESİN', amount: 143880, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0538 218 45 14', end_date: '2026-01-30', status: 'aktif' },
+      { id: 'gl-08', issue_date: '2026-06-10', institution_name: 'HİTİT ÜNİVERSİTESİ', letter_type: 'KESİN', amount: 459450, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0364 219 21 20', end_date: '2027-03-31', status: 'aktif' },
+      { id: 'gl-09', issue_date: '2026-06-10', institution_name: 'AMASYA POLİSEVİ', letter_type: 'KESİN', amount: 359610, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0358 218 10 73', end_date: '2027-02-01', status: 'aktif' },
+      { id: 'gl-10', issue_date: '2026-06-04', institution_name: 'ÇORUM L TİPİ CEZAEVİ', letter_type: 'KESİN', amount: 615951, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0364 254 97 80', end_date: '2027-02-01', status: 'aktif' },
+      { id: 'gl-11', issue_date: '2026-07-02', institution_name: 'ÇORUM GÖĞÜS HASTALIKLARI HASTANESİ', letter_type: 'KESİN', amount: 305276, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0364 225 58 68', end_date: '2027-03-31', status: 'aktif' },
+      { id: 'gl-12', issue_date: '2026-07-10', institution_name: 'ERZURUM İL SAĞLIK', letter_type: 'KESİN', amount: 4800000, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0442 234 39 25', end_date: '2027-01-29', status: 'aktif' },
+      { id: 'gl-13', issue_date: '2026-08-12', institution_name: 'ERZURUM ATATÜRK ÜNİVERSİTESİ', letter_type: 'KESİN', amount: 2412240, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0442 344 76 84', end_date: '2027-06-30', status: 'aktif' },
+      { id: 'gl-14', issue_date: '2026-08-13', institution_name: 'HACETTEPE ÜNİVERSİTESİ MEMUR', letter_type: 'KESİN', amount: 701394, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0312 305 17 79', end_date: '2027-02-26', status: 'aktif' },
+      { id: 'gl-15', issue_date: '2026-08-20', institution_name: 'MERZİFON KIZ İMAM HATİP LİSESİ', letter_type: 'KESİN', amount: 107925, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0358 514 05 54', end_date: '2027-09-30', status: 'aktif' },
+      { id: 'gl-16', issue_date: '2026-08-25', institution_name: 'ONDOKUZ MAYIS TIP YENİ İHALE', letter_type: 'KESİN', amount: 2531700, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0362 312 19 19', end_date: '2027-12-31', status: 'aktif' },
+      { id: 'gl-17', issue_date: '2026-08-25', institution_name: 'HACETTEPE ÜNİVERSİTESİ ÖĞRENCİ', letter_type: 'KESİN', amount: 1321680, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0312 305 10 73', end_date: '2027-03-31', status: 'aktif' },
+      { id: 'gl-18', issue_date: '2026-09-04', institution_name: 'MAMAK BELEDİYESİ', letter_type: 'KESİN', amount: 357120, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0312 550 70 77', end_date: '2026-12-31', status: 'aktif' },
+      { id: 'gl-19', issue_date: '2026-09-04', institution_name: 'ÇORUM HİTİT TURİZM LİSESİ', letter_type: 'KESİN', amount: 236487, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0364 226 50 99', end_date: '2027-03-31', status: 'aktif' },
+      { id: 'gl-20', issue_date: '2026-09-15', institution_name: 'ANADOLU ÜNİVERSİTESİ', letter_type: 'KESİN', amount: 2256000, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0222 320 68 58', end_date: '2027-03-22', status: 'aktif' },
+      { id: 'gl-21', issue_date: '2026-09-17', institution_name: 'VEZİRKÖPRÜ ŞAHİNKAYA LİSESİ', letter_type: 'KESİN', amount: 492480, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0362 646 44 62', end_date: '2027-03-30', status: 'aktif' },
+      { id: 'gl-22', issue_date: '2026-09-22', institution_name: 'ONDOKUZMAYIS ÜNİVERSİTESİ', letter_type: 'KESİN', amount: 1197351, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0362 457 60 67', end_date: '2027-07-30', status: 'aktif' },
+      { id: 'gl-23', issue_date: '2026-09-04', institution_name: 'MERZİFON İMAM HATİP LİSESİ', letter_type: 'GEÇİCİ', amount: 93375, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0358 513 13 13', end_date: '2027-07-30', status: 'aktif' },
+      { id: 'gl-24', issue_date: '2026-08-17', institution_name: 'AMASYA GÜZEL SANATLAR LİSESİ (3. SIRA)', letter_type: 'GEÇİCİ', amount: 60000, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0358 218 05 67', end_date: '2026-11-17', status: 'aktif' },
+      { id: 'gl-25', issue_date: '2026-08-25', institution_name: 'ONDOKUZMAYIS ÜNİVERSİTESİ (1 .SIRA)', letter_type: 'GEÇİCİ', amount: 750000, bank_name: 'Denizbank (Merzifon)', phone_number: '0362 457 60 67', end_date: '2026-12-23', status: 'aktif' },
+      { id: 'gl-26', issue_date: '2026-09-04', institution_name: 'MERZİFON İMAM HATİP LİSESİ (1. SIRA)', letter_type: 'GEÇİCİ', amount: 50000, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0358 513 13 13', end_date: '2027-07-19', status: 'aktif' },
+      { id: 'gl-27', issue_date: '2026-09-07', institution_name: 'AMASYA TURİZM LİSESİ-TAVUK', letter_type: 'GEÇİCİ', amount: 70000, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0358 242 01 01', end_date: '2026-02-22', status: 'aktif' },
+      { id: 'gl-28', issue_date: '2026-09-16', institution_name: 'AMASYA TURİZM LİSESİ-ET-YENİ OTEL (1. SIRA)', letter_type: 'GEÇİCİ', amount: 85000, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0358 242 01 01', end_date: '2027-08-20', status: 'aktif' },
+      { id: 'gl-29', issue_date: '2026-09-25', institution_name: 'AMASYA TURİZM LİSESİ-ET-YENİ -OKUL', letter_type: 'GEÇİCİ', amount: 110000, bank_name: 'Kuveyt Türk (Merzifon)', phone_number: '0358 242 01 01', end_date: '2027-02-24', status: 'aktif' }
+    ];
+    try {
+      const savedGl = JSON.parse(localStorage.getItem('dars_tender_guarantee_letters_13b8da90-27d1-440d-a8f4-eb50dadd6391') || 'null');
+      if (Array.isArray(savedGl) && savedGl.length > 0) {
+        mockGuaranteeLetters = savedGl.map(x => ({ ...x, amount: Number(x.amount) || 0 }));
+      }
+    } catch (_) {}
 
-    function switchTenderTab(tab) {
-      activeMobileTenderTab = tab === 'dogrudan' ? 'dogrudan' : 'ihale';
+    function setMobileMektupSearch(val) {
+      mobileMektupSearchQuery = val || '';
+      renderTenders(true);
+    }
+
+    function setMobileMektupTypeFilter(f) {
+      mobileMektupTypeFilter = f || 'all';
       renderTenders();
     }
 
-    function renderTenders() {
-      const tab = activeMobileTenderTab === 'dogrudan' ? 'dogrudan' : 'ihale';
+    function openMobileGuaranteeLetterSheet(idx) {
+      const list = window._lastRenderedMektupList || mockGuaranteeLetters || [];
+      const l = list[idx];
+      if (!l) return;
+      const content = document.getElementById('bottom-sheet-content');
+      if (!content) return;
+      const endTr = l.end_date ? formatISOToTR(l.end_date) : 'Süresiz';
+      const issueTr = l.issue_date ? formatISOToTR(l.issue_date) : '-';
+      const telClean = l.phone_number ? String(l.phone_number).replace(/[^0-9+]/g, '') : '';
+      content.innerHTML = `
+        <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+          <div class="min-w-0 pr-2">
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${l.letter_type === 'GEÇİCİ' ? 'bg-amber-100 text-amber-800' : 'bg-blue-50 text-[#002D59]'}">${escapeMobileHtml(l.letter_type)} TEMİNAT MEKTUBU</span>
+            <h3 class="text-sm font-black text-slate-900 mt-1 leading-snug">${escapeMobileHtml(l.institution_name)}</h3>
+          </div>
+          <button onclick="closeBottomSheet()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold shrink-0">✕</button>
+        </div>
+        <div class="space-y-2.5 text-xs pt-1">
+          <div class="p-3 bg-blue-50/70 border border-blue-200/80 rounded-xl flex justify-between items-center">
+            <div>
+              <span class="text-[10px] text-slate-500 font-bold uppercase block">Mektup Tutarı</span>
+              <strong class="text-base font-black text-[#002D59]">${formatCompactTableAmount(l.amount)} TL</strong>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10.5px] font-bold">${l.status === 'iade_edildi' ? 'İade Edildi' : 'Aktif'}</span>
+          </div>
+          <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70 space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="text-slate-500">Banka / Şube</span>
+              <strong class="text-slate-800">${escapeMobileHtml(l.bank_name || '-')}</strong>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-500">Düzenleme Tarihi</span>
+              <strong class="text-slate-800">${escapeMobileHtml(issueTr)}</strong>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-500">Vade / Bitiş Tarihi</span>
+              <strong class="text-slate-800">${escapeMobileHtml(endTr)}</strong>
+            </div>
+            ${l.phone_number ? `
+            <div class="flex justify-between items-center">
+              <span class="text-slate-500">Kurum Telefonu</span>
+              <strong class="text-slate-800 font-mono">${escapeMobileHtml(l.phone_number)}</strong>
+            </div>` : ''}
+          </div>
+          ${telClean ? `
+            <a href="tel:${escapeMobileHtml(telClean)}" class="w-full py-2.5 rounded-xl bg-kt-primary text-white font-bold text-xs flex items-center justify-center gap-1.5 no-underline">
+              📞 Kurumu Ara (${escapeMobileHtml(l.phone_number)})
+            </a>
+          ` : ''}
+        </div>
+      `;
+      document.getElementById('action-bottom-sheet')?.classList.remove('hidden');
+    }
+
+    function switchTenderTab(tab) {
+      activeMobileTenderTab = ['ihale', 'dogrudan', 'mektup'].includes(tab) ? tab : 'ihale';
+      renderTenders();
+    }
+
+    function renderTenders(preserveFocus = false) {
+      const tab = ['ihale', 'dogrudan', 'mektup'].includes(activeMobileTenderTab) ? activeMobileTenderTab : 'ihale';
       activeMobileTenderTab = tab;
       document.getElementById('tnd-tab-ihale')?.classList.toggle('active', tab === 'ihale');
       document.getElementById('tnd-tab-dogrudan')?.classList.toggle('active', tab === 'dogrudan');
+      document.getElementById('tnd-tab-mektup')?.classList.toggle('active', tab === 'mektup');
+      const titleMap = { ihale: 'İhaleler Portföyü', dogrudan: 'Doğrudan Temin', mektup: 'Mektup Listesi' };
       const titleEl = document.getElementById('tenders-header-title');
-      if (titleEl) titleEl.textContent = tab === 'dogrudan' ? 'Doğrudan Temin' : 'İhaleler Portföyü';
+      if (titleEl) titleEl.textContent = titleMap[tab] || 'İhaleler Portföyü';
 
       const container = document.getElementById('tenders-list-container');
       if (!container) return;
-      const stripHtml = buildModuleDocsQuickStripHtml('tenders', 'İhale Şartname & Doğrudan Temin PDF');
+      const stripHtml = buildModuleDocsQuickStripHtml('tenders', 'İhale Şartname & Teminat Mektubu PDF');
+
+      if (tab === 'mektup') {
+        let prevS = null;
+        let prevE = null;
+        if (preserveFocus) {
+          const inp = document.getElementById('mobile-mektup-search-input');
+          if (inp) { prevS = inp.selectionStart; prevE = inp.selectionEnd; }
+        }
+        const todayISO = getTodayISOString();
+        const mq = String(mobileMektupSearchQuery || '').trim().toLocaleLowerCase('tr-TR');
+        const allLetters = Array.isArray(mockGuaranteeLetters) ? mockGuaranteeLetters : [];
+        const kesinCount = allLetters.filter(x => x.letter_type === 'KESİN').length;
+        const geciciCount = allLetters.filter(x => x.letter_type === 'GEÇİCİ').length;
+
+        const filteredLetters = allLetters.filter(l => {
+          if (mobileMektupTypeFilter === 'KESİN' && l.letter_type !== 'KESİN') return false;
+          if (mobileMektupTypeFilter === 'GEÇİCİ' && l.letter_type !== 'GEÇİCİ') return false;
+          if (mobileMektupTypeFilter === 'expiring') {
+            if (!l.end_date) return false;
+            const diff = Math.ceil((new Date(l.end_date).getTime() - new Date(todayISO).getTime()) / 86400000);
+            if (diff > 45) return false;
+          }
+          if (!mq) return true;
+          const hay = `${l.institution_name || ''} ${l.bank_name || ''} ${l.letter_type || ''} ${l.end_date || ''}`.toLocaleLowerCase('tr-TR');
+          return hay.includes(mq);
+        });
+        window._lastRenderedMektupList = filteredLetters;
+        const mektupTotal = filteredLetters.reduce((s, l) => s + (Number(l.amount) || 0), 0);
+
+        container.innerHTML = stripHtml + `
+          <div class="relative flex items-center">
+            <input type="search" id="mobile-mektup-search-input" value="${escapeMobileHtml(mobileMektupSearchQuery)}" oninput="setMobileMektupSearch(this.value)" placeholder="Kurum adı, banka veya mektup türü ara..." class="w-full bg-white border border-slate-200 rounded-full py-2 pl-9 pr-8 text-[12px] font-[500] text-slate-800 placeholder-slate-400 focus:outline-none focus:border-kt-primary shadow-2xs" autocomplete="off" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+            ${mobileMektupSearchQuery ? `<button type="button" onclick="setMobileMektupSearch('')" class="absolute right-2.5 text-slate-400 hover:text-slate-600 text-xs font-bold">✕</button>` : ''}
+          </div>
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <button type="button" onclick="setMobileMektupTypeFilter('all')" class="kt-pill ${mobileMektupTypeFilter === 'all' ? 'active' : ''}">Tümü (${allLetters.length})</button>
+            <button type="button" onclick="setMobileMektupTypeFilter('KESİN')" class="kt-pill ${mobileMektupTypeFilter === 'KESİN' ? 'active' : ''}">Kesin (${kesinCount})</button>
+            <button type="button" onclick="setMobileMektupTypeFilter('GEÇİCİ')" class="kt-pill ${mobileMektupTypeFilter === 'GEÇİCİ' ? 'active' : ''}">Geçici (${geciciCount})</button>
+            <button type="button" onclick="setMobileMektupTypeFilter('expiring')" class="kt-pill ${mobileMektupTypeFilter === 'expiring' ? 'active' : ''}">Yaklaşan / Dolmuş</button>
+          </div>
+          <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+            <div class="flex justify-between items-center gap-2">
+              <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider truncate">TEMİNAT MEKTUP LİSTESİ</h4>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${filteredLetters.length} Mektup</span>
+            </div>
+            <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+              <table class="w-full table-fixed text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                    <th class="px-1.5 py-1.5 w-[42%]">Kurum / Banka</th>
+                    <th class="px-1 py-1.5 w-[14%]">Tür</th>
+                    <th class="px-1 py-1.5 w-[19%]">Bitiş</th>
+                    <th class="px-1.5 py-1.5 w-[25%] text-right">Tutar</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${filteredLetters.length > 0 ? filteredLetters.map((l, idx) => {
+                    const endShort = l.end_date ? formatShortTableDate(formatISOToTR(l.end_date)) : 'Süresiz';
+                    const isExpiredOrNear = l.end_date && l.end_date <= todayISO;
+                    return `
+                      <tr onclick="openMobileGuaranteeLetterSheet(${idx})" class="${isExpiredOrNear ? 'bg-rose-50/60 hover:bg-rose-100/60' : 'bg-white hover:bg-slate-50'} cursor-pointer h-[29px]">
+                        <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(l.institution_name)} • ${escapeMobileHtml(l.bank_name)}</td>
+                        <td class="px-1 py-1 text-[9.5px] font-[700] ${l.letter_type === 'GEÇİCİ' ? 'text-amber-700' : 'text-[#002D59]'} truncate">${escapeMobileHtml(l.letter_type)}</td>
+                        <td class="px-1 py-1 text-[10px] font-[600] ${isExpiredOrNear ? 'text-rose-700 font-[700]' : 'text-slate-600'} truncate">${escapeMobileHtml(endShort)}</td>
+                        <td class="px-1.5 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(l.amount)}</td>
+                      </tr>
+                    `;
+                  }).join('') : `
+                    <tr><td colspan="4" class="px-3 py-3 text-center text-slate-400">Seçili kriterde teminat mektubu bulunamadı.</td></tr>
+                  `}
+                </tbody>
+                <tfoot>
+                  <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
+                    <td colspan="2" class="px-1.5 py-1.5 text-slate-600 truncate">Toplam (${filteredLetters.length} Mektup)</td>
+                    <td colspan="2" class="px-1.5 py-1.5 text-right text-black truncate">${formatCompactTableAmount(mektupTotal)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            ${buildGenelToplamBoxHtml('GENEL TOPLAM MEKTUP', formatCompactTableAmount(mektupTotal))}
+          </div>
+        `;
+        if (preserveFocus) {
+          const nextInp = document.getElementById('mobile-mektup-search-input');
+          if (nextInp) {
+            nextInp.focus();
+            if (prevS !== null && prevE !== null) {
+              try { nextInp.setSelectionRange(prevS, prevE); } catch (_) {}
+            }
+          }
+        }
+        return;
+      }
 
       if (tab === 'dogrudan') {
         const dtTotal = mockDirectProcurements.reduce((s, x) => s + (Number(x.amount) || 0), 0);
@@ -72208,9 +72222,272 @@ function toggleSubTab(tabIndex) {
 
     // ==================== 18. CASHBOX & WHATSAPP HUB ====================
     let activeCashboxTab = 'rapor';
+    function getMobileYesterdayISO() {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    let selectedCashboxDate = getMobileYesterdayISO();
+    let cashboxIoAllDates = true;
+    let mobileCashboxSearchQuery = '';
+    let activeGunlukHesapBankFilter = 'all';
+    let liveAnaKasaReportByDate = {};
+    let liveGunlukHesapByDate = {};
+    let liveMainCashboxTxList = [];
+    let liveCashboxAllReportsCache = null;
+    let liveGunlukHesapAllCache = null;
+    let mobileCashboxGlobalResults = [];
+    let isMobileCashboxSearching = false;
+    let mobileCashboxSearchTimer = null;
+
+    function parseMobileAnaKasaSheetRows(rows) {
+      if (!Array.isArray(rows) || rows.length < 3) {
+        return { cikis: [], giris: [], totalOut: 0, totalIn: 0, diff: 0 };
+      }
+      const cikis = [];
+      const giris = [];
+      let totalOut = 0;
+      let totalIn = 0;
+      let diff = 0;
+      let foundTotals = false;
+
+      for (let i = 3; i < rows.length; i++) {
+        const r = rows[i] || [];
+        const c0Str = String(r[0] || '').trim();
+        const c1Str = String(r[1] || '').trim();
+        const c4Str = String(r[4] || '').trim();
+        if (c0Str.toUpperCase() === 'TOPLAM' || c1Str.toUpperCase() === 'TOPLAM' || c4Str.toUpperCase() === 'TOPLAM') {
+          totalOut = parseFloat(r[2]) || 0;
+          totalIn = parseFloat(r[5]) || 0;
+          diff = (r[7] !== undefined && r[7] !== null && r[7] !== '') ? (parseFloat(r[7]) || 0) : (totalIn - totalOut);
+          foundTotals = true;
+          continue;
+        }
+        const outAmt = parseFloat(r[2]) || 0;
+        const inAmt = parseFloat(r[5]) || 0;
+        if (c0Str || outAmt !== 0) {
+          cikis.push({ description: cleanTurkishText(c0Str || c1Str || '-'), bankOrType: cleanTurkishText(c1Str || '-'), amount: outAmt });
+        }
+        if (c4Str && (inAmt !== 0 || !['AKBANK', 'ZİRAAT', 'HALK', 'GARANTİ', 'VAKIF', 'YAPI', 'ŞEKER', 'DENİZ', 'KUVEYT', 'ALBARAKA', 'İŞBANK'].includes(c4Str.toUpperCase()))) {
+          if (inAmt !== 0) {
+            giris.push({ description: cleanTurkishText(c4Str), amount: inAmt });
+          }
+        } else if (inAmt !== 0) {
+          giris.push({ description: cleanTurkishText(c4Str || 'KASA GİRİŞ'), amount: inAmt });
+        }
+      }
+      if (!foundTotals) {
+        totalOut = cikis.reduce((s, c) => s + (Number(c.amount) || 0), 0);
+        totalIn = giris.reduce((s, g) => s + (Number(g.amount) || 0), 0);
+        diff = totalIn - totalOut;
+      }
+      return { cikis, giris, totalOut, totalIn, diff };
+    }
+
+    async function syncLiveCashboxData(forceDate) {
+      if (!liveSupabase) return;
+      const dt = forceDate || selectedCashboxDate || getMobileYesterdayISO();
+      try {
+        const [repRes, ghRes, txRes] = await Promise.all([
+          liveSupabase.from('cashbox_ana_kasa_reports').select('*').eq('report_date', dt).order('updated_at', { ascending: false }).limit(1),
+          liveSupabase.from('cashbox_gunluk_hesap_reports').select('*').eq('report_date', dt).order('updated_at', { ascending: false }).limit(1),
+          liveSupabase.from('main_cashbox_transactions').select('*').eq('organization_id', DARS_DEFAULT_ORG_ID).order('transaction_date', { ascending: false }).limit(400)
+        ]);
+        if (repRes && !repRes.error && Array.isArray(repRes.data) && repRes.data[0] && repRes.data[0].data) {
+          liveAnaKasaReportByDate[dt] = parseMobileAnaKasaSheetRows(repRes.data[0].data.rows);
+        } else if (!liveAnaKasaReportByDate[dt]) {
+          liveAnaKasaReportByDate[dt] = null;
+        }
+        if (ghRes && !ghRes.error && Array.isArray(ghRes.data) && ghRes.data[0] && ghRes.data[0].data) {
+          liveGunlukHesapByDate[dt] = ghRes.data[0].data.banks || {};
+        } else if (!liveGunlukHesapByDate[dt]) {
+          liveGunlukHesapByDate[dt] = null;
+        }
+        if (txRes && !txRes.error && Array.isArray(txRes.data)) {
+          liveMainCashboxTxList = txRes.data.map(t => ({
+            id: t.id,
+            dateISO: String(t.transaction_date || '').slice(0, 10),
+            date: formatISOToTR(String(t.transaction_date || '').slice(0, 10)),
+            type: t.transaction_type === 'gider' ? 'gider' : 'gelir',
+            amount: Number(t.amount) || 0,
+            category: cleanTurkishText(t.category || 'Tahsilat'),
+            party: cleanTurkishText(t.recipient_payer || ''),
+            desc: cleanTurkishText(t.description || '')
+          }));
+        }
+        if (currentScreen === 'cashbox') renderCashbox();
+      } catch (e) {
+        console.warn('Cashbox sync warning:', e);
+      }
+    }
+
+    function syncCashboxFilterControlsUI() {
+      const dateInp = document.getElementById('cashbox-date-input');
+      if (dateInp && dateInp.value !== selectedCashboxDate) {
+        dateInp.value = selectedCashboxDate;
+      }
+      const searchInp = document.getElementById('cashbox-search-input');
+      if (searchInp && document.activeElement !== searchInp && searchInp.value !== mobileCashboxSearchQuery) {
+        searchInp.value = mobileCashboxSearchQuery;
+      }
+      const clearBtn = document.getElementById('cashbox-search-clear');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !mobileCashboxSearchQuery);
+
+      const yestISO = getMobileYesterdayISO();
+      const todayISO = getTodayISOString();
+      const btnYest = document.getElementById('cashbox-btn-yesterday');
+      const btnToday = document.getElementById('cashbox-btn-today');
+      const btnAll = document.getElementById('cashbox-btn-alldates');
+      if (btnAll) {
+        btnAll.classList.toggle('hidden', activeCashboxTab !== 'io');
+        btnAll.classList.toggle('active', activeCashboxTab === 'io' && cashboxIoAllDates);
+      }
+      const isAllActive = activeCashboxTab === 'io' && cashboxIoAllDates;
+      if (btnYest) btnYest.classList.toggle('active', !isAllActive && selectedCashboxDate === yestISO);
+      if (btnToday) btnToday.classList.toggle('active', !isAllActive && selectedCashboxDate === todayISO);
+    }
+
+    function setMobileCashboxDate(isoDate) {
+      if (!isoDate) return;
+      selectedCashboxDate = String(isoDate).slice(0, 10);
+      cashboxIoAllDates = false;
+      syncCashboxFilterControlsUI();
+      renderCashbox();
+      if (isLiveConnected) void syncLiveCashboxData(selectedCashboxDate);
+    }
+
+    function shiftMobileCashboxDate(deltaDays) {
+      const base = selectedCashboxDate || getMobileYesterdayISO();
+      const parts = base.split('-').map(Number);
+      if (parts.length !== 3) return;
+      const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+      dt.setDate(dt.getDate() + deltaDays);
+      const nextIso = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+      setMobileCashboxDate(nextIso);
+    }
+
+    function setMobileCashboxQuickDate(mode) {
+      if (mode === 'all') {
+        cashboxIoAllDates = true;
+        syncCashboxFilterControlsUI();
+        renderCashbox();
+        return;
+      }
+      cashboxIoAllDates = false;
+      setMobileCashboxDate(mode === 'today' ? getTodayISOString() : getMobileYesterdayISO());
+    }
+
+    function clearMobileCashboxSearch() {
+      mobileCashboxSearchQuery = '';
+      mobileCashboxGlobalResults = [];
+      isMobileCashboxSearching = false;
+      const inp = document.getElementById('cashbox-search-input');
+      if (inp) inp.value = '';
+      syncCashboxFilterControlsUI();
+      renderCashbox();
+    }
+
+    function jumpToMobileCashboxSearchResult(dateIso) {
+      mobileCashboxSearchQuery = '';
+      mobileCashboxGlobalResults = [];
+      const inp = document.getElementById('cashbox-search-input');
+      if (inp) inp.value = '';
+      setMobileCashboxDate(dateIso);
+    }
+
+    function setMobileCashboxSearch(val) {
+      mobileCashboxSearchQuery = val || '';
+      syncCashboxFilterControlsUI();
+      renderCashbox();
+      if (mobileCashboxSearchTimer) clearTimeout(mobileCashboxSearchTimer);
+      const q = String(mobileCashboxSearchQuery || '').trim().toLocaleLowerCase('tr-TR');
+      if (q.length < 2 || !liveSupabase || !isLiveConnected) {
+        mobileCashboxGlobalResults = [];
+        isMobileCashboxSearching = false;
+        renderCashbox();
+        return;
+      }
+      isMobileCashboxSearching = true;
+      renderCashbox();
+      mobileCashboxSearchTimer = setTimeout(async () => {
+        try {
+          const found = [];
+          if (activeCashboxTab === 'rapor') {
+            if (!liveCashboxAllReportsCache) {
+              const res = await liveSupabase.from('cashbox_ana_kasa_reports').select('report_date,updated_at,data').order('report_date', { ascending: false }).limit(180);
+              if (!res.error && Array.isArray(res.data)) liveCashboxAllReportsCache = res.data;
+            }
+            const latestByDate = new Map();
+            (liveCashboxAllReportsCache || []).forEach(row => {
+              const rd = String(row.report_date || '').slice(0, 10);
+              if (!rd) return;
+              const prev = latestByDate.get(rd);
+              if (!prev || String(row.updated_at || '') > String(prev.updated_at || '')) latestByDate.set(rd, row);
+            });
+            latestByDate.forEach((row, rd) => {
+              const parsed = parseMobileAnaKasaSheetRows(row.data && row.data.rows);
+              parsed.cikis.forEach(c => {
+                if (`${c.description} ${c.bankOrType}`.toLocaleLowerCase('tr-TR').includes(q)) {
+                  found.push({ dateISO: rd, desc: c.description, tag: c.bankOrType || 'ÇIKIŞ', amount: -Math.abs(Number(c.amount) || 0) });
+                }
+              });
+              parsed.giris.forEach(g => {
+                if (String(g.description || '').toLocaleLowerCase('tr-TR').includes(q)) {
+                  found.push({ dateISO: rd, desc: g.description, tag: 'RAPOR GİRİŞ', amount: Math.abs(Number(g.amount) || 0) });
+                }
+              });
+            });
+          } else if (activeCashboxTab === 'hesap') {
+            if (!liveGunlukHesapAllCache) {
+              const res = await liveSupabase.from('cashbox_gunluk_hesap_reports').select('report_date,updated_at,data').order('report_date', { ascending: false }).limit(180);
+              if (!res.error && Array.isArray(res.data)) liveGunlukHesapAllCache = res.data;
+            }
+            const latestByDate = new Map();
+            (liveGunlukHesapAllCache || []).forEach(row => {
+              const rd = String(row.report_date || '').slice(0, 10);
+              if (!rd) return;
+              const prev = latestByDate.get(rd);
+              if (!prev || String(row.updated_at || '') > String(prev.updated_at || '')) latestByDate.set(rd, row);
+            });
+            latestByDate.forEach((row, rd) => {
+              const banks = (row.data && row.data.banks) || {};
+              Object.entries(banks).forEach(([bName, bData]) => {
+                Object.values((bData && bData.outflows) || {}).forEach(tx => {
+                  const d = cleanTurkishText((tx && tx.description) || '');
+                  const amt = Number(tx && tx.amount) || 0;
+                  if (amt !== 0 && `${d} ${bName}`.toLocaleLowerCase('tr-TR').includes(q)) {
+                    found.push({ dateISO: rd, desc: d || bName, tag: `${bName} ÇIKIŞ`, amount: -Math.abs(amt) });
+                  }
+                });
+                Object.values((bData && bData.inflows) || {}).forEach(tx => {
+                  const d = cleanTurkishText((tx && tx.description) || '');
+                  const amt = Number(tx && tx.amount) || 0;
+                  if (amt !== 0 && `${d} ${bName}`.toLocaleLowerCase('tr-TR').includes(q)) {
+                    found.push({ dateISO: rd, desc: d || bName, tag: `${bName} GİRİŞ`, amount: Math.abs(amt) });
+                  }
+                });
+              });
+            });
+          }
+          mobileCashboxGlobalResults = found.slice(0, 80);
+        } catch (_) {} finally {
+          isMobileCashboxSearching = false;
+          if (currentScreen === 'cashbox') renderCashbox();
+        }
+      }, 220);
+    }
+
+    function setActiveGunlukHesapBankFilter(bName) {
+      activeGunlukHesapBankFilter = bName || 'all';
+      renderCashbox();
+    }
+
     function switchCashboxTab(tab) {
       activeCashboxTab = ['rapor', 'io', 'hesap'].includes(tab) ? tab : 'rapor';
+      mobileCashboxGlobalResults = [];
+      syncCashboxFilterControlsUI();
       renderCashbox();
+      if (isLiveConnected) void syncLiveCashboxData(selectedCashboxDate);
     }
 
     function renderCashbox() {
@@ -72221,100 +72498,278 @@ function toggleSubTab(tabIndex) {
       const titles = { rapor: 'Ana Kasa Günlük Rapor', io: 'Kasa Giriş Çıkış', hesap: 'Günlük Kasa Hesabı' };
       const titleEl = document.getElementById('cashbox-header-title');
       if (titleEl) titleEl.textContent = titles[activeCashboxTab] || 'Ana Kasa';
+      syncCashboxFilterControlsUI();
 
       const container = document.getElementById('cashbox-container');
       if (!container) return;
       const stripHtml = buildModuleDocsQuickStripHtml('main_cashbox', 'Ana Kasa Fiş & Makbuz Belgeleri');
-      const ioRows = [
-        { time: '16:15', desc: 'MERKEZ ŞUBE GÜNLÜK NAKİT TAHSİLAT', type: 'GİRİŞ', amount: 115000 },
-        { time: '14:40', desc: 'İLKADIM ŞUBE KASA DEVİR', type: 'GİRİŞ', amount: 70000 },
-        { time: '13:10', desc: 'MÜSTAHSİL NAKİT AVANS ÖDEMESİ', type: 'ÇIKIŞ', amount: -28500 },
-        { time: '10:25', desc: 'LOJİSTİK & NAKLİYE HARCIRAHI', type: 'ÇIKIŞ', amount: -14000 }
-      ];
+      const q = String(mobileCashboxSearchQuery || '').trim().toLocaleLowerCase('tr-TR');
+      const dateLabelTR = formatISOToTR(selectedCashboxDate);
 
-      if (activeCashboxTab === 'io') {
-        const netIo = ioRows.reduce((s, r) => s + r.amount, 0);
-        container.innerHTML = stripHtml + `
-          <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
-            <div class="flex justify-between items-center gap-2">
-              <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">BUGÜNKÜ KASA GİRİŞ & ÇIKIŞ FİŞLERİ</h4>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-[700] shrink-0">${ioRows.length} Hareket</span>
-            </div>
+      const globalSearchHtml = (q.length >= 2 && (isMobileCashboxSearching || mobileCashboxGlobalResults.length > 0)) ? `
+        <div class="kt-card p-3 space-y-2 bg-blue-50/50 border border-blue-200 shadow-xs">
+          <div class="flex justify-between items-center">
+            <h4 class="text-[10.5px] font-[800] text-[#002D59] uppercase tracking-wider">TÜM TARİHLERDE ARAMA SONUÇLARI</h4>
+            <span class="text-[10px] font-[700] text-kt-primary">${isMobileCashboxSearching ? 'Aranıyor...' : (mobileCashboxGlobalResults.length + ' Kayıt')}</span>
+          </div>
+          ${mobileCashboxGlobalResults.length > 0 ? `
             <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
               <table class="w-full table-fixed text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
-                    <th class="px-2 py-1.5 w-[16%]">Saat</th>
-                    <th class="px-1.5 py-1.5 w-[56%]">Açıklama</th>
-                    <th class="px-2 py-1.5 w-[28%] text-right">Tutar</th>
+                    <th class="px-1.5 py-1.5 w-[18%]">Tarih</th>
+                    <th class="px-1 py-1.5 w-[38%]">Açıklama / Cari</th>
+                    <th class="px-1 py-1.5 w-[20%]">Banka/Tür</th>
+                    <th class="px-1.5 py-1.5 w-[24%] text-right">Tutar</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
-                  ${ioRows.map(r => `
-                    <tr class="bg-white hover:bg-slate-50 h-[29px]">
-                      <td class="px-2 py-1 text-[10px] font-mono font-[600] text-slate-600">${r.time}</td>
-                      <td class="px-1.5 py-1 font-[600] text-slate-800 truncate">${r.desc}</td>
-                      <td class="px-2 py-1 text-right font-[700] ${r.amount >= 0 ? 'text-emerald-700' : 'text-rose-600'} truncate">${r.amount >= 0 ? '+' : ''}${formatCompactTableAmount(r.amount)}</td>
+                  ${mobileCashboxGlobalResults.map(sr => `
+                    <tr onclick="jumpToMobileCashboxSearchResult('${sr.dateISO}')" class="bg-white hover:bg-blue-50 cursor-pointer h-[29px]">
+                      <td class="px-1.5 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(formatISOToTR(sr.dateISO)))}</td>
+                      <td class="px-1 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(sr.desc)}</td>
+                      <td class="px-1 py-1 text-[9.5px] font-[700] text-[#002D59] truncate">${escapeMobileHtml(sr.tag)}</td>
+                      <td class="px-1.5 py-1 text-right font-[700] ${sr.amount >= 0 ? 'text-emerald-700' : 'text-rose-600'} truncate">${sr.amount >= 0 ? '+' : ''}${formatCompactTableAmount(sr.amount)}</td>
                     </tr>
                   `).join('')}
                 </tbody>
               </table>
             </div>
-            ${buildGenelToplamBoxHtml('BUGÜN NET HAREKET', `+${formatCompactTableAmount(netIo)}`)}
+          ` : ''}
+        </div>
+      ` : '';
+
+      if (activeCashboxTab === 'io') {
+        const defaultIoRows = [
+          { dateISO: selectedCashboxDate, date: dateLabelTR, type: 'gelir', category: 'Tahsilat', party: 'MERKEZ ŞUBE', desc: 'GÜNLÜK NAKİT TAHSİLAT', amount: 115000 },
+          { dateISO: selectedCashboxDate, date: dateLabelTR, type: 'gelir', category: 'Tahsilat', party: 'İLKADIM ŞUBE', desc: 'ŞUBE KASA DEVİR', amount: 70000 },
+          { dateISO: selectedCashboxDate, date: dateLabelTR, type: 'gider', category: 'Ödeme', party: 'MÜSTAHSİL', desc: 'NAKİT AVANS ÖDEMESİ', amount: 28500 },
+          { dateISO: selectedCashboxDate, date: dateLabelTR, type: 'gider', category: 'Yol / Yemek', party: 'LOJİSTİK', desc: 'NAKLİYE HARCIRAHI', amount: 14000 }
+        ];
+        const rawPool = liveMainCashboxTxList.length > 0 ? liveMainCashboxTxList : defaultIoRows;
+        const ioFiltered = rawPool.filter(r => {
+          const matchDate = (cashboxIoAllDates || q.length > 0) ? true : (r.dateISO === selectedCashboxDate);
+          if (!matchDate) return false;
+          if (!q) return true;
+          const hay = `${r.party || ''} ${r.desc || ''} ${r.category || ''} ${r.date || ''}`.toLocaleLowerCase('tr-TR');
+          return hay.includes(q);
+        });
+        const totIn = ioFiltered.filter(r => r.type === 'gelir').reduce((s, r) => s + (Number(r.amount) || 0), 0);
+        const totOut = ioFiltered.filter(r => r.type !== 'gelir').reduce((s, r) => s + (Number(r.amount) || 0), 0);
+        const netIo = totIn - totOut;
+
+        container.innerHTML = stripHtml + `
+          <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+            <div class="flex justify-between items-center gap-2">
+              <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider truncate">KASA GİRİŞ & ÇIKIŞ (${cashboxIoAllDates ? 'TÜM TARİHLER' : escapeMobileHtml(dateLabelTR)})</h4>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-[700] shrink-0">${ioFiltered.length} Hareket</span>
+            </div>
+            <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+              <table class="w-full table-fixed text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                    <th class="px-1.5 py-1.5 w-[18%]">Tarih</th>
+                    <th class="px-1 py-1.5 w-[38%]">Cari / Açıklama</th>
+                    <th class="px-1 py-1.5 w-[18%]">Tür</th>
+                    <th class="px-1.5 py-1.5 w-[26%] text-right">Tutar</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${ioFiltered.length > 0 ? ioFiltered.map(r => {
+                    const isGelir = r.type === 'gelir';
+                    const labelText = [r.party, r.desc].filter(Boolean).join(' • ') || r.category || '-';
+                    return `
+                      <tr class="bg-white hover:bg-slate-50 h-[29px]">
+                        <td class="px-1.5 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(r.date))}</td>
+                        <td class="px-1 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(labelText)}</td>
+                        <td class="px-1 py-1 text-[9.5px] font-[700] ${isGelir ? 'text-emerald-700' : 'text-rose-700'} truncate">${escapeMobileHtml(r.category || (isGelir ? 'Giriş' : 'Çıkış'))}</td>
+                        <td class="px-1.5 py-1 text-right font-[700] ${isGelir ? 'text-emerald-700' : 'text-rose-600'} truncate">${isGelir ? '+' : '-'}${formatCompactTableAmount(r.amount)}</td>
+                      </tr>
+                    `;
+                  }).join('') : `
+                    <tr><td colspan="4" class="px-3 py-3 text-center text-slate-400">Seçili tarihte giriş/çıkış kaydı bulunamadı.</td></tr>
+                  `}
+                </tbody>
+                <tfoot>
+                  <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-[10.5px] text-slate-900">
+                    <td colspan="2" class="px-1.5 py-1.5 text-emerald-700 truncate">Giriş: +${formatCompactTableAmount(totIn)}</td>
+                    <td colspan="2" class="px-1.5 py-1.5 text-right text-rose-600 truncate">Çıkış: -${formatCompactTableAmount(totOut)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            ${buildGenelToplamBoxHtml('NET KASA HAREKETİ', `${netIo >= 0 ? '+' : ''}${formatCompactTableAmount(netIo)}`)}
           </div>
         `;
       } else if (activeCashboxTab === 'hesap') {
-        const denomRows = [
-          { label: 'DÜNDEN DEVİR NAKİT', val: 270350 },
-          { label: 'BUGÜN KASA GİRİŞLERİ (+)', val: 185000 },
-          { label: 'BUGÜN KASA ÇIKIŞLARI (-)', val: -42500 },
-          { label: 'FİİLİ KASA SAYIM MEVCUDU', val: 412850 }
-        ];
-        container.innerHTML = stripHtml + `
+        const liveBanksObj = liveGunlukHesapByDate[selectedCashboxDate];
+        const fallbackBanks = {
+          'ZİRAAT': { totalIn: 287300, totalOut: 635750, diff: -348450, inflows: [{ description: 'MERKEZ POS & HAVALE', amount: 287300 }], outflows: [{ description: 'TAKAS ÇEK ÖDEMESİ', amount: 635750 }] },
+          'HALKBANK': { totalIn: 3955701, totalOut: 3968500, diff: -12799, inflows: [{ description: 'HACETTEPE ÜNİV.', amount: 2785967 }, { description: 'MAMAK BELEDİYE', amount: 531268 }, { description: 'ÇORUM GÖĞÜS', amount: 638466 }], outflows: [{ description: 'TEDARİKÇİ EFT TRANSFER', amount: 3968500 }] },
+          'ALBARAKA': { totalIn: 4124618, totalOut: 4099155, diff: 25463, inflows: [{ description: 'ERZURUM HORASAN HAST.', amount: 4124618 }], outflows: [{ description: 'KREDİ TAKSİT & ÇEK', amount: 4099155 }] }
+        };
+        const banksMap = (liveBanksObj && Object.keys(liveBanksObj).length > 0) ? liveBanksObj : fallbackBanks;
+        const bankNames = Object.keys(banksMap);
+        const flatRows = [];
+        bankNames.forEach(bName => {
+          if (activeGunlukHesapBankFilter !== 'all' && activeGunlukHesapBankFilter !== bName) return;
+          const b = banksMap[bName] || {};
+          Object.values(b.inflows || {}).forEach(tx => {
+            const amt = Number(tx && tx.amount) || 0;
+            const desc = cleanTurkishText((tx && tx.description) || 'HESABA YATAN');
+            if (amt !== 0 && (!q || `${bName} ${desc}`.toLocaleLowerCase('tr-TR').includes(q))) {
+              flatRows.push({ bank: bName, desc, dir: 'GİRİŞ', amount: amt });
+            }
+          });
+          Object.values(b.outflows || {}).forEach(tx => {
+            const amt = Number(tx && tx.amount) || 0;
+            const desc = cleanTurkishText((tx && tx.description) || 'HESAPTAN ÇIKAN');
+            if (amt !== 0 && (!q || `${bName} ${desc}`.toLocaleLowerCase('tr-TR').includes(q))) {
+              flatRows.push({ bank: bName, desc, dir: 'ÇIKIŞ', amount: -Math.abs(amt) });
+            }
+          });
+        });
+        const ghIn = flatRows.filter(r => r.amount > 0).reduce((s, r) => s + r.amount, 0);
+        const ghOut = flatRows.filter(r => r.amount < 0).reduce((s, r) => s + Math.abs(r.amount), 0);
+        const ghDiff = ghIn - ghOut;
+
+        container.innerHTML = stripHtml + globalSearchHtml + `
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <button type="button" onclick="setActiveGunlukHesapBankFilter('all')" class="kt-pill ${activeGunlukHesapBankFilter === 'all' ? 'active' : ''}">Tüm Bankalar</button>
+            ${bankNames.map(bn => `<button type="button" onclick="setActiveGunlukHesapBankFilter('${escapeMobileHtml(bn)}')" class="kt-pill ${activeGunlukHesapBankFilter === bn ? 'active' : ''}">${escapeMobileHtml(bn)}</button>`).join('')}
+          </div>
           <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
             <div class="flex justify-between items-center gap-2">
-              <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">GÜNLÜK KASA SAYIM & MUTABAKAT</h4>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-[700] shrink-0">Fark: 0 TL</span>
+              <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider truncate">GÜNLÜK HESAP (${escapeMobileHtml(dateLabelTR)})</h4>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${flatRows.length} Kalem</span>
             </div>
             <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
               <table class="w-full table-fixed text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
-                    <th class="px-2 py-1.5 w-[62%]">Kasa Mutabakat Kalemi</th>
-                    <th class="px-2 py-1.5 w-[38%] text-right">Tutar (TL)</th>
+                    <th class="px-1.5 py-1.5 w-[24%]">Banka</th>
+                    <th class="px-1 py-1.5 w-[48%]">Açıklama / Cari</th>
+                    <th class="px-1.5 py-1.5 w-[28%] text-right">Tutar</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
-                  ${denomRows.map(d => `
+                  ${flatRows.length > 0 ? flatRows.map(r => `
                     <tr class="bg-white hover:bg-slate-50 h-[29px]">
-                      <td class="px-2 py-1 font-[600] text-slate-800 truncate">${d.label}</td>
-                      <td class="px-2 py-1 text-right font-[700] ${d.val < 0 ? 'text-rose-600' : 'text-slate-900'} truncate">${formatCompactTableAmount(d.val)}</td>
+                      <td class="px-1.5 py-1 text-[10px] font-[700] text-[#002D59] truncate">${escapeMobileHtml(r.bank)}</td>
+                      <td class="px-1 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(r.desc)}</td>
+                      <td class="px-1.5 py-1 text-right font-[700] ${r.amount >= 0 ? 'text-emerald-700' : 'text-rose-600'} truncate">${r.amount >= 0 ? '+' : ''}${formatCompactTableAmount(r.amount)}</td>
                     </tr>
-                  `).join('')}
+                  `).join('') : `
+                    <tr><td colspan="3" class="px-3 py-3 text-center text-slate-400">${escapeMobileHtml(dateLabelTR)} tarihinde kayıtlı banka defteri hareketi yok.</td></tr>
+                  `}
                 </tbody>
+                <tfoot>
+                  <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-[10.5px] text-slate-900">
+                    <td colspan="2" class="px-1.5 py-1.5 text-emerald-700 truncate">Giriş: +${formatCompactTableAmount(ghIn)}</td>
+                    <td class="px-1.5 py-1.5 text-right text-rose-600 truncate">Çıkış: -${formatCompactTableAmount(ghOut)}</td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
-            ${buildGenelToplamBoxHtml('GÜN SONU KASA MEVCUDU', formatCompactTableAmount(412850))}
+            ${buildGenelToplamBoxHtml(ghDiff >= 0 ? 'GÜN SONU FARK (YATAN)' : 'GÜN SONU FARK (ALDIK)', formatCompactTableAmount(Math.abs(ghDiff)))}
           </div>
         `;
       } else {
-        container.innerHTML = stripHtml + `
+        const liveRep = liveAnaKasaReportByDate[selectedCashboxDate];
+        const fallbackRep = {
+          giris: [
+            { description: 'KASA DEVİR & NAKİT', amount: 341425 },
+            { description: 'KUVEYT TÜRK TAHSİLAT', amount: 484009 },
+            { description: 'TNN GIDA HAVALE', amount: 460000 },
+            { description: 'ZİRAAT BANKASI', amount: 372440 }
+          ],
+          cikis: [
+            { description: 'ABALIOĞLU LEZİTA', bankOrType: 'E.DENİZ', amount: 301358 },
+            { description: 'DİVAN İNŞAAT', bankOrType: 'E.DENİZ', amount: 630164 },
+            { description: 'ALBARAKA KREDİ TAKSİT', bankOrType: 'TAKSİT', amount: 357188 }
+          ],
+          totalIn: 1657874,
+          totalOut: 1288710,
+          diff: 369164
+        };
+        const rep = liveRep || (liveAnaKasaReportByDate[selectedCashboxDate] === null ? { giris: [], cikis: [], totalIn: 0, totalOut: 0, diff: 0 } : fallbackRep);
+        const girisFiltered = (rep.giris || []).filter(g => !q || String(g.description || '').toLocaleLowerCase('tr-TR').includes(q));
+        const cikisFiltered = (rep.cikis || []).filter(c => !q || `${c.description || ''} ${c.bankOrType || ''}`.toLocaleLowerCase('tr-TR').includes(q));
+        const sumGiris = girisFiltered.reduce((s, g) => s + (Number(g.amount) || 0), 0);
+        const sumCikis = cikisFiltered.reduce((s, c) => s + (Number(c.amount) || 0), 0);
+        const netDiff = q ? (sumGiris - sumCikis) : (rep.diff || (sumGiris - sumCikis));
+
+        container.innerHTML = stripHtml + globalSearchHtml + `
+          <div class="grid grid-cols-3 gap-1.5 text-center text-xs">
+            <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200/80">
+              <span class="text-[9px] font-[700] text-emerald-700 block uppercase">Toplam Giriş</span>
+              <strong class="text-[11.5px] font-[800] text-emerald-800 block truncate">${formatCompactTableAmount(sumGiris)}</strong>
+            </div>
+            <div class="p-2 rounded-xl bg-rose-50 border border-rose-200/80">
+              <span class="text-[9px] font-[700] text-rose-700 block uppercase">Toplam Çıkış</span>
+              <strong class="text-[11.5px] font-[800] text-rose-700 block truncate">${formatCompactTableAmount(sumCikis)}</strong>
+            </div>
+            <div class="p-2 rounded-xl bg-white border border-slate-200">
+              <span class="text-[9px] font-[700] text-slate-500 block uppercase">Kasa Farkı</span>
+              <strong class="text-[11.5px] font-[800] ${netDiff >= 0 ? 'text-emerald-700' : 'text-rose-600'} block truncate">${formatCompactTableAmount(netDiff)}</strong>
+            </div>
+          </div>
+
           <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
             <div class="flex justify-between items-center gap-2">
-              <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">ANA KASA GÜNLÜK NAKİT RAPORU</h4>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-[700] shrink-0">Canlı Kasa</span>
+              <h4 class="text-[11px] font-[800] text-emerald-700 uppercase tracking-wider truncate">ANA KASA GİRİŞLER (${escapeMobileHtml(dateLabelTR)})</h4>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-[700] shrink-0">${girisFiltered.length} Kalem</span>
             </div>
-            <div class="grid grid-cols-2 gap-2 text-xs">
-              <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/70">
-                <span class="text-[10px] font-[700] text-emerald-700 block">BUGÜN GİREN</span>
-                <strong class="text-sm font-[800] text-emerald-800">+185.000 TL</strong>
-              </div>
-              <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200/70">
-                <span class="text-[10px] font-[700] text-rose-700 block">BUGÜN ÇIKAN</span>
-                <strong class="text-sm font-[800] text-rose-700">-42.500 TL</strong>
-              </div>
+            <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+              <table class="w-full table-fixed text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                    <th class="px-2 py-1.5 w-[66%]">Açıklama / Cari / Banka</th>
+                    <th class="px-2 py-1.5 w-[34%] text-right">Giriş Tutarı</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${girisFiltered.length > 0 ? girisFiltered.map(g => `
+                    <tr class="bg-white hover:bg-slate-50 h-[29px]">
+                      <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(g.description)}</td>
+                      <td class="px-2 py-1 text-right font-[700] text-emerald-700 truncate">${formatCompactTableAmount(g.amount)}</td>
+                    </tr>
+                  `).join('') : `
+                    <tr><td colspan="2" class="px-3 py-2.5 text-center text-slate-400">${escapeMobileHtml(dateLabelTR)} tarihinde giriş kalemi bulunamadı.</td></tr>
+                  `}
+                </tbody>
+              </table>
             </div>
-            ${buildGenelToplamBoxHtml('MERKEZ KASA GÜNCEL NAKİT', formatCompactTableAmount(412850))}
+          </div>
+
+          <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
+            <div class="flex justify-between items-center gap-2">
+              <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider truncate">ANA KASA ÇIKIŞLAR (${escapeMobileHtml(dateLabelTR)})</h4>
+              <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-[700] shrink-0">${cikisFiltered.length} Kalem</span>
+            </div>
+            <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
+              <table class="w-full table-fixed text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
+                    <th class="px-1.5 py-1.5 w-[48%]">Açıklama / Cari</th>
+                    <th class="px-1 py-1.5 w-[22%]">Banka / Tür</th>
+                    <th class="px-1.5 py-1.5 w-[30%] text-right">Çıkış Tutarı</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${cikisFiltered.length > 0 ? cikisFiltered.map(c => `
+                    <tr class="bg-white hover:bg-slate-50 h-[29px]">
+                      <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(c.description)}</td>
+                      <td class="px-1 py-1 text-[10px] font-[700] text-[#002D59] truncate">${escapeMobileHtml(c.bankOrType)}</td>
+                      <td class="px-1.5 py-1 text-right font-[700] text-rose-600 truncate">${formatCompactTableAmount(c.amount)}</td>
+                    </tr>
+                  `).join('') : `
+                    <tr><td colspan="3" class="px-3 py-2.5 text-center text-slate-400">${escapeMobileHtml(dateLabelTR)} tarihinde çıkış kalemi bulunamadı.</td></tr>
+                  `}
+                </tbody>
+              </table>
+            </div>
+            ${buildGenelToplamBoxHtml('ANA KASA RAPOR FARKI', formatCompactTableAmount(netDiff))}
           </div>
         `;
       }
@@ -74951,7 +75406,10 @@ function toggleSubTab(tabIndex) {
 
       const cachedTx = readCache('transactions');
       if (Array.isArray(cachedTx) && cachedTx.length > 0) {
-        mockTransactions = cachedTx;
+        const validTx = cachedTx.filter(tx => tx && tx.title && String(tx.title).trim().toLocaleLowerCase('tr-TR') !== 'cari işlem');
+        if (validTx.length > 0) {
+          mockTransactions = validTx;
+        }
       }
 
       const cachedVehicles = readCache('vehicles');
@@ -75012,7 +75470,8 @@ function toggleSubTab(tabIndex) {
           syncLiveCalendarNotes(),
           syncLiveCektenHesabi(),
           syncLiveChecks(),
-          syncLiveSlaughters()
+          syncLiveSlaughters(),
+          syncLiveTransactions()
         ];
         if (currentScreen === 'caris') phase1Tasks.push(syncLiveCaris());
         else if (currentScreen === 'cari_detail') phase1Tasks.push(refreshActiveCariDetailSilently());
@@ -77415,30 +77874,42 @@ function toggleSubTab(tabIndex) {
           const rawJson = await res.json();
           const list = Array.isArray(rawJson) ? rawJson : (rawJson.data || []);
           if (list.length > 0) {
-            mockTransactions = list.slice(0, 40).map(t => {
+            mockTransactions = list.slice(0, 80).map(t => {
+              const iz = String(t.izahat || '').trim();
               const borc = Number(t.borc || t.debit || 0);
               const alacak = Number(t.alacak || t.credit || 0);
-              const isIn = t.type === 'in' || (t.type !== 'out' && alacak > 0 && borc === 0);
+              const isInByIzahat = iz === '12' || iz === '13' || iz === '32';
+              const isIn = t.type === 'in' || isInByIzahat || (t.type !== 'out' && !iz && alacak > 0 && borc === 0);
               const rawAmt = Number(t.amount) || borc || alacak || 0;
               const amt = isIn ? Math.abs(rawAmt) : -Math.abs(rawAmt);
               const rawDate = String(t.date || t.tarih || getTodayISOString()).slice(0, 10);
               const dt = formatISOToTR(rawDate);
               const cariCode = String(t.cariCode || t.kod || '').trim();
-              const descText = cleanTurkishText(t.description || t.aciklama || t.islemTipi || (isIn ? 'Tahsilat' : 'Borç / Fatura'));
+              let rawCompName = cleanTurkishText(t.companyName || t.cariName || t.cariUnvan || t.unvan || t.title || '');
+              if (t.documentNevi === 'PERSONELCARI' && rawCompName) {
+                const foundP = (mockPersonnel || []).find(p => String(p.rawCode || p.code || '').trim() === rawCompName.trim());
+                if (foundP && foundP.name) rawCompName = foundP.name;
+              }
+              const tempInfo = resolveVegaSonIslemInfoMobile({ ...t, companyName: rawCompName, type: isIn ? 'in' : 'out', amount: amt });
               return {
                 id: t.id,
                 date: dt,
                 cariCode: cariCode,
-                title: cleanTurkishText(t.cariName || t.cariUnvan || t.unvan || t.title || 'Cari İşlem'),
+                companyName: tempInfo.cariName,
+                title: tempInfo.cariName,
+                izahat: iz,
+                evrakNo: cleanTurkishText(t.evrakNo || ''),
+                branch: cleanTurkishText(t.branch || ''),
+                documentNevi: cleanTurkishText(t.documentNevi || ''),
                 amount: Math.round(amt * 100) / 100,
                 type: isIn ? 'in' : 'out',
-                desc: descText,
-                category: isIn ? 'Tahsilat' : 'Borç / Fatura'
+                desc: tempInfo.opLabel,
+                category: tempInfo.opLabel
               };
             });
             saveMobileLiveCache('transactions', mockTransactions);
             renderDashboardTransactions();
-            renderTransactions();
+            if (currentScreen === 'transactions_history') renderTransactions();
           }
         }
       } catch (e) {}
@@ -78100,7 +78571,8 @@ function toggleSubTab(tabIndex) {
             syncLiveEstates(),
             syncLiveInvoices(),
             syncLiveDocuments(),
-            syncLiveWhatsAppMedia()
+            syncLiveWhatsAppMedia(),
+            syncLiveCashboxData()
           ]);
           if (currentScreen === 'cari_detail') {
             await refreshActiveCariDetailSilently();
@@ -78126,7 +78598,8 @@ function toggleSubTab(tabIndex) {
           if (currentScreen === 'real_estates') tasks.push(syncLiveEstates());
           if (currentScreen === 'e_invoices') tasks.push(syncLiveInvoices());
           if (currentScreen === 'documents' || currentScreen === 'branches' || currentScreen === 'subeler') tasks.push(syncLiveDocuments());
-          if (currentScreen === 'whatsapp_media') tasks.push(syncLiveWhatsAppMedia());
+          if (currentScreen === 'whatsapp_media' || currentScreen === 'whatsapp') tasks.push(syncLiveWhatsAppMedia());
+          if (currentScreen === 'cashbox') tasks.push(syncLiveCashboxData());
           await Promise.allSettled(tasks);
         }
 
@@ -78438,6 +78911,17 @@ function toggleSubTab(tabIndex) {
         const activeCards = Array.isArray(mockCreditCards) ? mockCreditCards : [];
         const totalCardDebt = activeCards.reduce((acc, c) => acc + (Number(c.used) || 0), 0);
         qCards.textContent = `${activeCards.length} Kart • ${formatNumber(totalCardDebt)} TL Borç`;
+      }
+
+      const qFuel = document.getElementById('dash-quick-fuel-sub');
+      if (qFuel) {
+        const fuelRows = Array.isArray(mockVehicleFuelRecords) ? mockVehicleFuelRecords : [];
+        const totLt = fuelRows.reduce((s, r) => s + (Number(r.liters) || 0), 0);
+        const totTl = fuelRows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+        const avgP = totLt > 0 ? (totTl / totLt) : 0;
+        qFuel.textContent = fuelRows.length > 0
+          ? `${fuelRows.length} Dolum • Ort. ${formatNumber(avgP)} TL/Lt`
+          : 'Litre & Birim Fiyat';
       }
     }
 
