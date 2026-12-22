@@ -70157,13 +70157,83 @@ function toggleSubTab(tabIndex) {
       sofor: 'Şoförler',
       sanayi: 'Sanayi Giderleri'
     };
-    const mockVehicleFuelRecords = [
-      { date: '21.12.2026', plate: '05 AET 051', station: 'OPET TAŞIT TANIMA', liters: 385, amount: 17132.50, driver: 'KEMAL USTA' },
-      { date: '20.12.2026', plate: '05 AET 104', station: 'SHELL FİLO MERZİFON', liters: 420, amount: 18690.00, driver: 'MEHMET KAYA' },
-      { date: '19.12.2026', plate: '55 ETA 812', station: 'OPET SAMSUN İLKADIM', liters: 115, amount: 5117.50, driver: 'ORHAN DELİKTAŞ' },
-      { date: '18.12.2026', plate: '05 AET 228', station: 'PETROL OFİSİ AMASYA', liters: 310, amount: 13795.00, driver: 'RIZA YILDIRIM' },
-      { date: '16.12.2026', plate: '55 ETA 340', station: 'SHELL ATAKUM FİLO', liters: 96, amount: 4272.00, driver: 'SÜLEYMAN DÖVEN' }
+    let mockVehicleFuelRecords = [
+      { id: 'f1', date: '23.11.2026', dateISO: '2026-11-23', plate: '05ET789', station: 'HAKKI ZORLU AKARYAKIT LTD. ŞTİ.', city: 'ERZİNCAN', fuelType: 'Motorin', unitPrice: 90.87, liters: 22.01, amount: 2000.00, driver: '' },
+      { id: 'f2', date: '23.11.2026', dateISO: '2026-11-23', plate: '05ACM598', station: 'İPAŞ PETROL ÜRÜNLERİ İNŞ. TİC.', city: 'ANKARA', fuelType: 'Motorin', unitPrice: 89.84, liters: 55.64, amount: 4998.70, driver: '' },
+      { id: 'f3', date: '23.11.2026', dateISO: '2026-11-23', plate: '05ET789', station: 'DEMİRKAYALAR PETROL ÜRÜNLERİ', city: 'AMASYA', fuelType: 'Motorin', unitPrice: 90.42, liters: 53.09, amount: 4800.40, driver: '' },
+      { id: 'f4', date: '23.11.2026', dateISO: '2026-11-23', plate: '05ET789', station: 'AS KAR PETROL ENERJİ TİC. LTD.', city: 'ERZURUM', fuelType: 'Motorin', unitPrice: 90.92, liters: 61.43, amount: 5585.22, driver: '' },
+      { id: 'f5', date: '22.11.2026', dateISO: '2026-11-22', plate: '05ACM598', station: 'BAFRA PETROL ÜRÜNLERİ SAN. TİC.', city: 'SAMSUN', fuelType: 'Motorin', unitPrice: 90.43, liters: 47.73, amount: 4316.22, driver: '' },
+      { id: 'f6', date: '22.11.2026', dateISO: '2026-11-22', plate: '05AJ600', station: 'MANDIROĞLU AKARYAKIT OTO', city: 'ANKARA', fuelType: 'Motorin', unitPrice: 89.84, liters: 278.27, amount: 25000.00, driver: '' },
+      { id: 'f7', date: '22.11.2026', dateISO: '2026-11-22', plate: '05AFE912', station: 'YENİDOĞAN AKARYAKIT SAN. TİC.', city: 'AMASYA', fuelType: 'Motorin', unitPrice: 90.42, liters: 364.98, amount: 33001.49, driver: '' },
+      { id: 'f8', date: '21.11.2026', dateISO: '2026-11-21', plate: '05EL999', station: 'KARTEPE PETROL ÜRÜNLERİ TİC.', city: 'SAMSUN', fuelType: 'Motorin', unitPrice: 90.42, liters: 61.20, amount: 5533.70, driver: '' }
     ];
+    let mobileFuelSearchQuery = '';
+    let mobileFuelPageLimit = 150;
+
+    function setMobileFuelSearch(val) {
+      mobileFuelSearchQuery = val || '';
+      mobileFuelPageLimit = 150;
+      renderVehicles(true);
+    }
+
+    function loadMoreMobileFuelRecords() {
+      mobileFuelPageLimit += 150;
+      renderVehicles();
+    }
+
+    function openMobileFuelDetailSheet(idx) {
+      const list = window._lastRenderedMobileFuelList || mockVehicleFuelRecords || [];
+      const r = list[idx];
+      if (!r) return;
+      const liters = Number(r.liters) || 0;
+      const amount = Number(r.amount) || 0;
+      const uPrice = Number(r.unitPrice) || (liters > 0 && amount > 0 ? Math.round((amount / liters) * 100) / 100 : 0);
+      const content = document.getElementById('bottom-sheet-content');
+      if (!content) return;
+      content.innerHTML = `
+        <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+          <div class="min-w-0 pr-2">
+            <span class="text-[10px] font-bold bg-slate-900 text-white px-2 py-0.5 rounded font-mono">${escapeMobileHtml(r.plate || '-')}</span>
+            <span class="text-[10px] font-bold bg-blue-50 text-[#002D59] px-2 py-0.5 rounded ml-1">${escapeMobileHtml(r.fuelType || 'Motorin')}</span>
+            <h3 class="text-sm font-black text-slate-900 mt-1 truncate">${escapeMobileHtml(r.station || 'Akaryakıt İstasyonu')}</h3>
+          </div>
+          <button onclick="closeBottomSheet()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold shrink-0">✕</button>
+        </div>
+        <div class="space-y-2.5 text-xs pt-1">
+          <div class="grid grid-cols-3 gap-2">
+            <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70">
+              <span class="text-[10px] text-slate-400 block">Alınan Litre</span>
+              <strong class="text-slate-800">${formatCompactTableAmount(liters)} Lt</strong>
+            </div>
+            <div class="p-2.5 bg-blue-50/70 rounded-xl border border-blue-200/80">
+              <span class="text-[10px] text-[#002D59] font-semibold block">Birim Fiyat</span>
+              <strong class="text-[#002D59] text-[13px]">${uPrice > 0 ? formatCompactTableAmount(uPrice) + ' TL' : '-'}</strong>
+            </div>
+            <div class="p-2.5 bg-emerald-50/70 rounded-xl border border-emerald-200/80">
+              <span class="text-[10px] text-emerald-700 font-semibold block">Toplam Tutar</span>
+              <strong class="text-emerald-800">${formatCompactTableAmount(amount)} TL</strong>
+            </div>
+          </div>
+          <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70 space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="text-slate-500">Dolum Tarihi</span>
+              <strong class="text-slate-800">${escapeMobileHtml(r.date || '-')}</strong>
+            </div>
+            ${r.city ? `
+            <div class="flex justify-between items-center">
+              <span class="text-slate-500">İl / Lokasyon</span>
+              <strong class="text-slate-800">${escapeMobileHtml(r.city)}</strong>
+            </div>` : ''}
+            ${r.driver ? `
+            <div class="flex justify-between items-center">
+              <span class="text-slate-500">Sürücü</span>
+              <strong class="text-slate-800">${escapeMobileHtml(r.driver)}</strong>
+            </div>` : ''}
+          </div>
+        </div>
+      `;
+      document.getElementById('action-bottom-sheet')?.classList.remove('hidden');
+    }
     const mockVehicleMaintenanceRecords = [
       { date: '20.12.2026', plate: '05 AET 051', service: 'AMASYA AĞIR VASITA', desc: 'FREN BALATA & HAVA KÖRÜĞÜ', amount: 24800 },
       { date: '17.12.2026', plate: '05 AET 104', service: 'THERMO KING SERVİS', desc: 'FRİGO SOĞUTUCU GAZ & BAKIM', amount: 18500 },
@@ -70194,7 +70264,7 @@ function toggleSubTab(tabIndex) {
       `;
     }
 
-    function renderVehicles() {
+    function renderVehicles(preserveFocus = false) {
       if (!MOBILE_VEHICLE_TABS.includes(activeVehTab)) activeVehTab = 'filo';
       MOBILE_VEHICLE_TABS.forEach(t => {
         const btn = document.getElementById(`veh-tab-${t}`);
@@ -70363,46 +70433,96 @@ function toggleSubTab(tabIndex) {
           </div>
         `;
       } else if (activeVehTab === 'yakit') {
-        const totalLiters = mockVehicleFuelRecords.reduce((s, r) => s + (Number(r.liters) || 0), 0);
-        const totalFuelTl = mockVehicleFuelRecords.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+        let prevSelStart = null;
+        let prevSelEnd = null;
+        if (preserveFocus) {
+          const prevInput = document.getElementById('mobile-fuel-search-input');
+          if (prevInput) {
+            prevSelStart = prevInput.selectionStart;
+            prevSelEnd = prevInput.selectionEnd;
+          }
+        }
+        const fq = String(mobileFuelSearchQuery || '').trim().toLocaleLowerCase('tr-TR');
+        const filteredFuel = (mockVehicleFuelRecords || []).filter(r => {
+          if (!fq) return true;
+          const hay = `${r.plate || ''} ${r.station || ''} ${r.city || ''} ${r.driver || ''} ${r.date || ''} ${r.fuelType || ''}`.toLocaleLowerCase('tr-TR');
+          return hay.includes(fq);
+        });
+        const totalLiters = Math.round(filteredFuel.reduce((s, r) => s + (Number(r.liters) || 0), 0) * 100) / 100;
+        const totalFuelTl = Math.round(filteredFuel.reduce((s, r) => s + (Number(r.amount) || 0), 0) * 100) / 100;
+        const avgFuelPrice = totalLiters > 0 ? Math.round((totalFuelTl / totalLiters) * 100) / 100 : 0;
+        const visibleFuel = filteredFuel.slice(0, mobileFuelPageLimit);
+        window._lastRenderedMobileFuelList = visibleFuel;
+
         container.innerHTML = stripHtml + `
+          <div class="relative flex items-center">
+            <input type="search" id="mobile-fuel-search-input" value="${escapeMobileHtml(mobileFuelSearchQuery)}" oninput="setMobileFuelSearch(this.value)" placeholder="Plaka, istasyon, şehir veya tarih ara..." class="w-full bg-white border border-slate-200 rounded-full py-2 pl-9 pr-8 text-[12px] font-[500] text-slate-800 placeholder-slate-400 focus:outline-none focus:border-kt-primary shadow-2xs" autocomplete="off" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+            ${mobileFuelSearchQuery ? `<button type="button" onclick="setMobileFuelSearch('')" class="absolute right-2.5 text-slate-400 hover:text-slate-600 text-xs font-bold">✕</button>` : ''}
+          </div>
           <div class="kt-card p-3 space-y-2.5 bg-white border border-slate-200 shadow-xs">
             <div class="flex justify-between items-center gap-2">
-              <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider">YAKIT TÜKETİM & TAŞIT TANIMA</h4>
-              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${totalLiters} Lt • ${formatCompactTableAmount(totalFuelTl)} TL</span>
+              <h4 class="text-[11px] font-[800] text-red-600 uppercase tracking-wider truncate">YAKIT TÜKETİM & TAŞIT TANIMA</h4>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${filteredFuel.length} Dolum • ${formatCompactTableAmount(Math.round(totalLiters))} Lt</span>
             </div>
             <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
               <table class="w-full table-fixed text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
-                    <th class="px-2 py-1.5 w-[18%]">Tarih</th>
-                    <th class="px-1.5 py-1.5 w-[44%]">Plaka / İstasyon</th>
-                    <th class="px-1.5 py-1.5 w-[15%] text-right">Litre</th>
-                    <th class="px-2 py-1.5 w-[23%] text-right">Tutar</th>
+                    <th class="px-1.5 py-1.5 w-[15%]">Tarih</th>
+                    <th class="px-1 py-1.5 w-[28%]">Plaka / İstasyon</th>
+                    <th class="px-1 py-1.5 w-[15%] text-right">Litre</th>
+                    <th class="px-1 py-1.5 w-[20%] text-right text-[9.5px] tracking-tight whitespace-nowrap">Birim Fiyat</th>
+                    <th class="px-1.5 py-1.5 w-[22%] text-right">Tutar</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
-                  ${mockVehicleFuelRecords.map(r => `
-                    <tr class="bg-white hover:bg-slate-50 h-[29px]">
-                      <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(r.date))}</td>
-                      <td class="px-1.5 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(r.plate)} • ${escapeMobileHtml(r.station)}</td>
-                      <td class="px-1.5 py-1 text-right text-[10px] font-[700] text-slate-700 truncate">${r.liters} Lt</td>
-                      <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(r.amount)}</td>
-                    </tr>
-                  `).join('')}
+                  ${visibleFuel.length > 0 ? visibleFuel.map((r, idx) => {
+                    const litersNum = Number(r.liters) || 0;
+                    const amtNum = Number(r.amount) || 0;
+                    const unitPriceNum = Number(r.unitPrice) || (litersNum > 0 && amtNum > 0 ? Math.round((amtNum / litersNum) * 100) / 100 : 0);
+                    return `
+                      <tr onclick="openMobileFuelDetailSheet(${idx})" class="bg-white hover:bg-slate-50 cursor-pointer h-[29px]">
+                        <td class="px-1.5 py-1 text-[10px] font-[600] text-slate-600 truncate">${escapeMobileHtml(formatShortTableDate(r.date))}</td>
+                        <td class="px-1 py-1 font-[600] text-slate-800 uppercase truncate">${escapeMobileHtml(r.plate)} • ${escapeMobileHtml(r.station || r.city || '-')}</td>
+                        <td class="px-1 py-1 text-right text-[10px] font-[600] text-slate-700 truncate">${formatCompactTableAmount(litersNum)}</td>
+                        <td class="px-1 py-1 text-right text-[10px] font-[700] ${unitPriceNum > 0 ? 'text-kt-primary' : 'text-slate-400'} truncate">${unitPriceNum > 0 ? formatCompactTableAmount(unitPriceNum) : '-'}</td>
+                        <td class="px-1.5 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(amtNum)}</td>
+                      </tr>
+                    `;
+                  }).join('') : `
+                    <tr><td colspan="5" class="px-3 py-3 text-center text-slate-400">Yakıt tüketim kaydı bulunamadı.</td></tr>
+                  `}
                 </tbody>
                 <tfoot>
+                  <tr class="bg-slate-50/70 border-t border-slate-200 text-[10px] font-[700] text-slate-700">
+                    <td colspan="3" class="px-1.5 py-1 truncate">Toplam: <span class="text-slate-900">${formatCompactTableAmount(totalLiters)} Lt</span></td>
+                    <td colspan="2" class="px-1.5 py-1 text-right truncate">Ort. Fiyat: <span class="text-kt-primary">${avgFuelPrice > 0 ? formatCompactTableAmount(avgFuelPrice) : '-'}</span></td>
+                  </tr>
                   <tr class="bg-slate-50 border-t border-slate-300 font-[800] text-slate-900">
-                    <td colspan="2" class="px-2 py-1.5 text-right text-slate-600 truncate">Toplam Yakıt</td>
-                    <td class="px-1.5 py-1.5 text-right text-slate-800 truncate">${totalLiters} Lt</td>
-                    <td class="px-2 py-1.5 text-right text-black truncate">${formatCompactTableAmount(totalFuelTl)}</td>
+                    <td colspan="3" class="px-1.5 py-1.5 text-slate-600 truncate">Toplam Yakıt (${filteredFuel.length} Dolum)</td>
+                    <td colspan="2" class="px-1.5 py-1.5 text-right text-black truncate">${formatCompactTableAmount(totalFuelTl)}</td>
                   </tr>
                 </tfoot>
               </table>
             </div>
+            ${filteredFuel.length > visibleFuel.length ? `
+              <button type="button" onclick="loadMoreMobileFuelRecords()" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-[700] transition-colors">
+                Daha Fazla Göster (${visibleFuel.length} / ${filteredFuel.length})
+              </button>
+            ` : ''}
             ${buildGenelToplamBoxHtml('GENEL TOPLAM YAKIT', formatCompactTableAmount(totalFuelTl))}
           </div>
         `;
+        if (preserveFocus) {
+          const nextInput = document.getElementById('mobile-fuel-search-input');
+          if (nextInput) {
+            nextInput.focus();
+            if (prevSelStart !== null && prevSelEnd !== null) {
+              try { nextInput.setSelectionRange(prevSelStart, prevSelEnd); } catch (_e) {}
+            }
+          }
+        }
       } else if (activeVehTab === 'sanayi') {
         const totalMaintTl = mockVehicleMaintenanceRecords.reduce((s, r) => s + (Number(r.amount) || 0), 0);
         container.innerHTML = stripHtml + `
@@ -74839,6 +74959,11 @@ function toggleSubTab(tabIndex) {
         mockVehicles = cachedVehicles;
       }
 
+      const cachedVehicleFuel = readCache('vehicle_fuel');
+      if (Array.isArray(cachedVehicleFuel) && cachedVehicleFuel.length > 0) {
+        mockVehicleFuelRecords = cachedVehicleFuel;
+      }
+
       const cachedPersonnel = readCache('personnel');
       if (Array.isArray(cachedPersonnel) && cachedPersonnel.length > 0) {
         mockPersonnel = cachedPersonnel;
@@ -77002,12 +77127,20 @@ function toggleSubTab(tabIndex) {
     async function syncLiveVehicles() {
       if (!liveSupabase) return;
       try {
-        const { data, error } = await liveSupabase
-          .from('vehicles')
-          .select('*')
-          .order('plate', { ascending: true });
+        const [vehRes, fuelRes] = await Promise.all([
+          liveSupabase
+            .from('vehicles')
+            .select('*')
+            .order('plate', { ascending: true }),
+          liveSupabase
+            .from('vehicle_fuel_entries')
+            .select('*')
+            .eq('organization_id', DARS_DEFAULT_ORG_ID)
+            .order('date', { ascending: false })
+        ]);
 
-        if (!error && data && data.length > 0) {
+        const data = vehRes && !vehRes.error ? vehRes.data : null;
+        if (Array.isArray(data) && data.length > 0) {
           const todayTime = new Date().getTime();
           mockVehicles = data.map((v, i) => {
             let extra = { insuranceCompany: '', kaskoCompany: '', kaskoStartDate: '', dainiMurtehin: '' };
@@ -77048,6 +77181,35 @@ function toggleSubTab(tabIndex) {
               insComp: extra.insuranceCompany || 'Mert Sigorta'
             };
           });
+          saveMobileLiveCache('vehicles', mockVehicles);
+        }
+
+        const fuelData = fuelRes && !fuelRes.error ? fuelRes.data : null;
+        if (Array.isArray(fuelData) && fuelData.length > 0) {
+          mockVehicleFuelRecords = fuelData.map((f, idx) => {
+            const iso = String(f.date || f.created_at || '').slice(0, 10);
+            const dateTr = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? formatISOToTR(iso) : (f.date || '');
+            const qty = Math.round((Number(f.quantity) || 0) * 100) / 100;
+            const amt = Math.round((Number(f.total_amount) || 0) * 100) / 100;
+            const rawUnit = Number(f.unit_price) || 0;
+            const uPrice = rawUnit > 0
+              ? Math.round(rawUnit * 100) / 100
+              : (qty > 0 && amt > 0 ? Math.round((amt / qty) * 100) / 100 : 0);
+            return {
+              id: f.id || ('fuel-' + idx),
+              dateISO: iso,
+              date: dateTr,
+              plate: cleanTurkishText(f.plate || '-'),
+              station: cleanTurkishText(f.station || ''),
+              city: cleanTurkishText(f.city || ''),
+              fuelType: cleanTurkishText(f.fuel_type || 'Motorin'),
+              unitPrice: uPrice,
+              liters: qty,
+              amount: amt,
+              driver: cleanTurkishText(f.driver_name || '')
+            };
+          });
+          saveMobileLiveCache('vehicle_fuel', mockVehicleFuelRecords);
         }
       } catch (e) {
         console.warn('Vehicles sync error:', e);
