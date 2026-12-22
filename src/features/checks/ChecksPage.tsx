@@ -895,6 +895,10 @@ export function ChecksPage() {
             .eq('id', targetCheck.id);
 
           if (error) throw error;
+          registerOptimisticCheckEdit(targetCheck.id, {
+            ozel_alan: updatedOzelAlan,
+            debtor: updatedDebtor,
+          });
         }
       } else {
         const localId = Math.floor(Date.now() % 10000000);
@@ -955,8 +959,39 @@ export function ChecksPage() {
   const lastFetchCompletedAtRef = useRef<number>(0);
   const inFlightMutationsRef = useRef<number>(0);
   const lastMutationAtRef = useRef<number>(0);
+  const recentOptimisticEditsRef = useRef<Map<string, { patch: Partial<EbsCheck>; deleted?: boolean; expiresAt: number }>>(new Map());
   const syncedCektenMapRef = useRef<Map<string, string>>(new Map());
   const hasHydratedAllAlinanForModalRef = useRef(false);
+
+  const registerOptimisticCheckEdit = (id: string, patch: Partial<EbsCheck>, deleted = false) => {
+    if (!id || id.startsWith('temp-')) return;
+    recentOptimisticEditsRef.current.set(id, {
+      patch,
+      deleted,
+      expiresAt: Date.now() + 25000,
+    });
+  };
+
+  const applyRecentOptimisticEdits = (list: EbsCheck[]): EbsCheck[] => {
+    const now = Date.now();
+    for (const [k, entry] of recentOptimisticEditsRef.current.entries()) {
+      if (now > entry.expiresAt) {
+        recentOptimisticEditsRef.current.delete(k);
+      }
+    }
+    if (recentOptimisticEditsRef.current.size === 0) return list;
+
+    return list
+      .filter((c) => {
+        const hit = recentOptimisticEditsRef.current.get(c.id);
+        return !(hit && hit.deleted);
+      })
+      .map((c) => {
+        const hit = recentOptimisticEditsRef.current.get(c.id);
+        if (!hit) return c;
+        return { ...c, ...hit.patch };
+      });
+  };
 
   const handleCektenDbSync = (action: CektenDbSyncAction) => {
     const key = action.id;
@@ -1096,6 +1131,12 @@ export function ChecksPage() {
           }
         }
 
+        if (isBackground && (inFlightMutationsRef.current > 0 || Date.now() - lastMutationAtRef.current < 8000)) {
+          return;
+        }
+
+        allData = applyRecentOptimisticEdits(allData);
+
         setChecks(prev => {
           const pendingTemp = prev.filter(c => String(c.id).startsWith('temp-'));
           if (pendingTemp.length > 0) {
@@ -1150,6 +1191,12 @@ export function ChecksPage() {
         setCachedCektenRows(orgId, cektenResult.data);
         unpaidData = syncCektenIntoChecksList(unpaidData, cektenResult.data, handleCektenDbSync);
       }
+
+      if (isBackground && (inFlightMutationsRef.current > 0 || Date.now() - lastMutationAtRef.current < 8000)) {
+        return;
+      }
+
+      unpaidData = applyRecentOptimisticEdits(unpaidData);
 
       setChecks(prev => {
         const existingPaid = prev.filter(c => c.status === 'Ödendi');
@@ -2777,10 +2824,12 @@ export function ChecksPage() {
             .eq('id', check.id)
             .then(({ error }) => {
               if (error) {
+                recentOptimisticEditsRef.current.delete(check.id);
                 console.error(error);
                 void fetchChecks(); // Revert/sync on error
               }
             });
+          registerOptimisticCheckEdit(check.id, { [field]: parsedValue } as Partial<EbsCheck>);
         }
       }
     } else {
@@ -2969,12 +3018,18 @@ export function ChecksPage() {
 
     // 3. Apply updates to local state immediately
     if (shouldDelete) {
+      registerOptimisticCheckEdit(check.id, { status: 'Ödendi' }, true);
       setChecks(prev => {
         const next = prev.filter(c => c.id !== check.id);
         setCachedChecks(orgId, next, isTakasRoute);
         return next;
       });
     } else {
+      registerOptimisticCheckEdit(check.id, {
+        ozel_alan: updatedOzelAlan,
+        status: updatedStatus,
+        debtor: updatedDebtor,
+      });
       setChecks(prev => {
         const exists = prev.some(c => c.id === check.id);
         const updatedItem = {
@@ -3155,6 +3210,7 @@ export function ChecksPage() {
         }
       }
     } catch (error) {
+      recentOptimisticEditsRef.current.delete(check.id);
       console.error('Failed to update check status in background:', error);
       void fetchChecks(); // Revert/sync on error
     } finally {

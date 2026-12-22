@@ -155,15 +155,26 @@ function isWebCektenRow(c) {
   return d.includes('ÇEKTEN') || d.includes('CEKTEN') || b.includes('ÇEKTEN') || b.includes('CEKTEN') || o.includes('ÇEKTEN') || o.includes('CEKTEN');
 }
 
+function hasUserTakasOverride(val) {
+  if (!val) return false;
+  const up = String(val).trim().toLocaleUpperCase('tr-TR');
+  return (
+    up.includes('TAKASTA') ||
+    up.includes('İÇ TAKAS') ||
+    up.includes('IC TAKAS') ||
+    up.includes('TAKASTA OLMAYAN') ||
+    up.includes('SİLİNDİ') ||
+    up.includes('SILINDI') ||
+    up.includes('CC_') ||
+    up.includes('FATURA_')
+  );
+}
+
 function getEffectiveOzelAlan(existingOzel, fbOzel) {
   const oldVal = (existingOzel || '').trim();
   const newVal = (fbOzel || '').trim();
-  if (oldVal) {
-    if (!newVal || newVal === 'ÇEK' || newVal === 'SENET' || !/takasta/i.test(newVal)) {
-      if (/takasta|iç takas|takasta olmayan|silindi/i.test(oldVal)) {
-        return oldVal;
-      }
-    }
+  if (oldVal && hasUserTakasOverride(oldVal) && !hasUserTakasOverride(newVal)) {
+    return oldVal;
   }
   return newVal;
 }
@@ -172,10 +183,19 @@ function getEffectiveDebtor(existingOzel, existingDebtor, fbDebtor) {
   const oldOzel = (existingOzel || '').trim();
   const oldDebtor = (existingDebtor || '').trim();
   const newDebtor = (fbDebtor || '').trim();
-  if (/takasta/i.test(oldOzel) && /ZİRAAT|DENİZ|GARANTİ|AKBANK|ALBARAKA|İŞ|TAKSİT/i.test(oldDebtor)) {
-    if (!newDebtor || newDebtor === 'ÇEKLER') {
-      return oldDebtor;
-    }
+  const oldDebUp = oldDebtor.toLocaleUpperCase('tr-TR');
+  const isKnownTakasCol =
+    oldDebUp.includes('ZİRAAT') ||
+    oldDebUp.includes('DENİZ') ||
+    oldDebUp.includes('GARANTİ') ||
+    oldDebUp.includes('AKBANK') ||
+    oldDebUp.includes('ALBARAKA') ||
+    oldDebUp.includes('İŞBANK') ||
+    oldDebUp.includes('YAPI') ||
+    oldDebUp === 'TAKSİT';
+
+  if (hasUserTakasOverride(oldOzel) && isKnownTakasCol) {
+    return oldDebtor;
   }
   return newDebtor;
 }
@@ -385,8 +405,9 @@ async function runMainSync() {
     if (!existingListByKey.has(key)) existingListByKey.set(key, []);
     existingListByKey.get(key).push(c);
 
-    if (c.local_id !== null && c.local_id !== undefined && c.local_id < 2000000) {
-      const rawLocalId = (c.check_type === 'kesilen' && c.local_id >= 1000000) ? (c.local_id - 1000000) : c.local_id;
+    if (c.local_id !== null && c.local_id !== undefined && Number(c.local_id) < 2000000) {
+      const numLocal = Number(c.local_id);
+      const rawLocalId = (c.check_type === 'kesilen' && numLocal >= 1000000) ? (numLocal - 1000000) : numLocal;
       localIdByTypeMap.set(`${c.check_type}_${rawLocalId}`, c);
     }
   });
@@ -502,7 +523,7 @@ async function runMainSync() {
           toReplace.push({ deleteId: existing.id, insertData: checkData });
         } else {
           const hasDiff =
-            existing.local_id !== r.id ||
+            Number(existing.local_id) !== Number(r.id) ||
             existing.document_type !== documentType ||
             existing.status !== finalStatus ||
             (existing.check_no || '') !== checkNo ||
@@ -606,7 +627,7 @@ async function runMainSync() {
         finalStatus = 'Tahsilde';
       }
 
-      const effectiveLocalId = (existing && existing.local_id === 1000000 + r.id) ? existing.local_id : r.id;
+      const effectiveLocalId = (existing && Number(existing.local_id) === 1000000 + Number(r.id)) ? Number(existing.local_id) : Number(r.id);
 
       const checkData = {
         organization_id: organizationId,
@@ -637,7 +658,7 @@ async function runMainSync() {
           toReplace.push({ deleteId: existing.id, insertData: checkData });
         } else {
           const hasDiff =
-            existing.local_id !== effectiveLocalId ||
+            Number(existing.local_id) !== Number(effectiveLocalId) ||
             existing.document_type !== documentType ||
             existing.status !== finalStatus ||
             (existing.check_no || '') !== checkNo ||
