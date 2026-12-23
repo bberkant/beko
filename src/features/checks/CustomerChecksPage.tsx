@@ -921,9 +921,9 @@ export function CustomerChecksPage() {
           </div>
 
           {/* Block Subtotal */}
-          <div className="bg-gray-50/90 px-2 py-1 border-t border-gray-200 flex items-center justify-between font-bold text-[10px]">
-            <span className="text-gray-500">Ara Toplam:</span>
-            <span className="font-mono text-gray-900">
+          <div className="bg-gray-50/90 px-2.5 py-1.5 border-t border-gray-200 flex items-center justify-between font-bold">
+            <span className="text-[11.5px] text-gray-600">Ara Toplam:</span>
+            <span className="font-mono text-[12.5px] font-extrabold text-gray-950">
               {formatCurrency(block.subtotal)}
             </span>
           </div>
@@ -1685,10 +1685,10 @@ export function CustomerChecksPage() {
                   <td colSpan={4} className="py-2.5 px-3">
                     Filtrelenen Kayıt: {visibleKasadaChecks.length} Adet
                   </td>
-                  <td className="py-2.5 px-3 text-right text-gray-600">
+                  <td className="py-2.5 px-3 text-right text-[13px] text-gray-600">
                     Ara Toplam:
                   </td>
-                  <td className="py-2.5 px-3 text-right font-mono text-gray-950 font-black">
+                  <td className="py-2.5 px-3 text-right font-mono text-sm text-gray-950 font-black">
                     {formatCurrency(visibleKasadaTotal)}
                   </td>
                 </tr>
