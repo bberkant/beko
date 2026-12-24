@@ -62617,65 +62617,7 @@ function toggleSubTab(tabIndex) {
         });
       });
 
-      // 4. Kurum Faturaları (1:1 Web Panel ChecksPage.tsx lines 2062-2129)
-      const billDueChecks = [];
-      const targetDateObj = new Date(targetDateStr + 'T00:00:00');
-      const targetMs = targetDateObj.getTime();
-      const doesCheckMatchBill = (c, bill, tStr, bDueStr) => {
-        const billTag = `FATURA_${bill.id}`;
-        if (String(c.id || '').startsWith(`bill_${bill.id}_`)) return true;
-        if (String(c.ozel_alan || c.note || '').includes(billTag)) return true;
-        if (String(c.id || '').startsWith('bill_') || String(c.ozel_alan || c.note || '').includes('FATURA_')) return false;
-        const cd = String(c.due_date || c.dueDateISO || formatTRToISO(c.date) || '').slice(0, 10);
-        if (cd !== tStr && cd !== bDueStr) return false;
-        const cCred = cleanTurkishText(c.creditor || c.supplier || '').trim().toLocaleUpperCase('tr-TR');
-        const bName = cleanTurkishText(bill.name || '').trim().toLocaleUpperCase('tr-TR');
-        return Boolean(cCred && bName && cCred === bName);
-      };
-
-      (typeof mockBillsData !== 'undefined' && Array.isArray(mockBillsData) ? mockBillsData : []).forEach(bill => {
-        if ((bill.rawStatus || bill.status) === 'odendi') return;
-        const resolved = resolveBillDueDateForTakasMobile(bill, targetDateObj);
-        if (resolved.effectiveStatus === 'odendi') return;
-
-        const billDueStr = resolved.date;
-        const billDueMs = new Date(billDueStr + 'T00:00:00').getTime();
-        const diffDays = Math.round((billDueMs - targetMs) / 86400000);
-        const dueDayOfWeek = new Date(billDueStr + 'T00:00:00').getDay();
-        const isDueMatch = diffDays === 0 || diffDays === 1 || (dueDayOfWeek === 1 && diffDays >= 0 && diffDays <= 3);
-        if (!isDueMatch) return;
-
-        if (activeUnpaidKesilen.some(c => doesCheckMatchBill(c, bill, targetDateStr, billDueStr))) return;
-        if (sourceChecks.some(c => doesCheckMatchBill(c, bill, targetDateStr, billDueStr))) return;
-
-        const billLabel = bill.name ? cleanTurkishText(bill.name).trim().toLocaleUpperCase('tr-TR') : 'FATURA';
-        const rawBankLabel = (bill.bank && bill.bank !== '-') ? cleanTurkishText(bill.bank).trim().toLocaleUpperCase('tr-TR') : '';
-
-        const syntheticBillCheck = {
-          id: `bill_${bill.id}_${targetDateStr}`,
-          local_id: 0,
-          check_type: 'kesilen',
-          type: 'kesilen',
-          issue_date: billDueStr,
-          due_date: targetDateStr,
-          date: formatISOToTR(targetDateStr),
-          amount: Number(bill.amount || 0),
-          debtor: rawBankLabel,
-          creditor: billLabel,
-          supplier: billLabel,
-          bank_name: rawBankLabel,
-          bank: rawBankLabel,
-          status: 'Tahsilde',
-          rawStatus: 'Tahsilde',
-          ozel_alan: `TAKASTA OLMAYAN - FATURA_${bill.id}_${billDueStr}`,
-          note: `TAKASTA OLMAYAN - FATURA_${bill.id}_${billDueStr}`,
-          created_at: `${targetDateStr}T00:00:00.000Z`
-        };
-        if (isPaidBySignatureMobile(syntheticBillCheck)) return;
-        billDueChecks.push(syntheticBillCheck);
-      });
-
-      const activeUnpaid = [...activeUnpaidKesilen, ...creditCardDueChecks, ...billDueChecks, ...hatirAlinan];
+      const activeUnpaid = [...activeUnpaidKesilen, ...creditCardDueChecks, ...hatirAlinan];
 
       const paidForDate = sourceChecks.filter(c => {
         const due = String(c.due_date || c.dueDateISO || formatTRToISO(c.date) || '').slice(0, 10);
@@ -62755,7 +62697,9 @@ function toggleSubTab(tabIndex) {
       const columns = {};
       activeBankCols.forEach(col => { columns[col] = []; });
       columns['TAKSİT'] = [...taksitChecks];
-      const nonTakasChecks = [...nonTakasChecksList];
+      const nonTakasChecks = nonTakasChecksList.filter(
+        c => !String(c.id || '').startsWith('bill_') && !String(c.ozel_alan || c.note || '').includes('FATURA_')
+      );
 
       takasCandidates.forEach(c => {
         const bankName = getBankColumnMobile(c.debtor, c.bank_name || c.bank) || getCleanBankNameMobile(c.debtor, c.bank_name || c.bank);

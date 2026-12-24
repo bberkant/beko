@@ -32,8 +32,6 @@ import { useStore } from '../credit-cards/data/store';
 import { resolveCardCycleDueDates } from '../credit-cards/lib/billingDateEngine';
 import type { CreditCard, Statement } from '../credit-cards/types';
 import { useSafeBills } from '../bills/data/store';
-import { resolveBillDueDate } from '../bills/data/labels';
-import type { CompanyBill } from '../bills/types';
 
 const statusCache = new Map<string, string>();
 const cleanStatus = (status: string | null | undefined): string => {
@@ -539,34 +537,10 @@ function doesCheckMatchCreditCardOnDate(
   return false;
 }
 
-function doesCheckMatchBillOnDate(
-  c: EbsCheck,
-  bill: CompanyBill,
-  targetDateStr: string,
-  billDueStr: string
-): boolean {
-  const billTag = `FATURA_${bill.id}`;
-  if (String(c.id || '').startsWith(`bill_${bill.id}_`)) return true;
-  if ((c.ozel_alan || '').includes(billTag)) return true;
-
-  if (String(c.id || '').startsWith('bill_')) return false;
-  if ((c.ozel_alan || '').includes('FATURA_')) return false;
-
-  const cDue = (c.due_date || '').substring(0, 10);
-  if (cDue !== targetDateStr && cDue !== billDueStr) return false;
-
-  const cCred = fixCorruptedText(c.creditor || '').trim().toLocaleUpperCase('tr-TR');
-  const bName = fixCorruptedText(bill.name || '').trim().toLocaleUpperCase('tr-TR');
-  if (cCred && bName && cCred === bName) return true;
-
-  return false;
-}
-
 export function ChecksPage() {
   const { user } = useAuth();
   const { cards: creditCards, statements: creditCardStatements } = useStore();
   const billsContext = useSafeBills();
-  const companyBills = billsContext?.bills || [];
   const orgId = user?.organizationId || '13b8da90-27d1-440d-a8f4-eb50dadd6391';
   const pendingInserts = useRef<Record<string, boolean>>({});
   const insertPromises = useRef<Record<string, Promise<any> | undefined>>({});
@@ -2106,76 +2080,7 @@ export function ChecksPage() {
       }
     }
 
-    const billDueChecks: EbsCheck[] = [];
-    const targetDate = new Date(targetDateStr + 'T00:00:00');
-    const targetMs = targetDate.getTime();
-
-    for (const bill of (companyBills || [])) {
-      if (bill.billStatus === 'odendi') continue;
-
-      const resolved = resolveBillDueDate(bill, targetDate);
-      if (resolved.effectiveStatus === 'odendi') continue;
-
-      const billDueStr = resolved.date;
-      const billDueMs = new Date(billDueStr + 'T00:00:00').getTime();
-      const diffDays = Math.round((billDueMs - targetMs) / 86400000);
-      const dueDayOfWeek = new Date(billDueStr + 'T00:00:00').getDay();
-
-      // "son ödeme gününde veya son ödeme gününden 1 gün önce"
-      // diffDays === 0: son ödeme gününde
-      // diffDays === 1: son ödeme gününden 1 gün önce
-      // Hafta sonu / Pazartesiye denk gelenler Cuma gününden itibaren (dueDayOfWeek === 1 && diffDays >= 0 && diffDays <= 3)
-      const isDueMatch = diffDays === 0 || diffDays === 1 || (dueDayOfWeek === 1 && diffDays >= 0 && diffDays <= 3);
-
-      if (!isDueMatch) continue;
-
-      const billLabel = bill.name ? bill.name.trim().toLocaleUpperCase('tr-TR') : 'FATURA';
-
-      const matchedIdx = activeUnpaidKesilen.findIndex(c =>
-        doesCheckMatchBillOnDate(c, bill, targetDateStr, billDueStr)
-      );
-      if (matchedIdx !== -1) {
-        continue;
-      }
-
-      const alreadyInChecks = checks.some(c =>
-        doesCheckMatchBillOnDate(c, bill, targetDateStr, billDueStr)
-      );
-      if (alreadyInChecks) continue;
-
-      const bankLabel = bill.autoPaymentBank ? bill.autoPaymentBank.trim().toLocaleUpperCase('tr-TR') : '';
-
-      const syntheticBillCheck: EbsCheck = {
-        id: `bill_${bill.id}_${targetDateStr}`,
-        local_id: 0,
-        check_type: 'kesilen',
-        document_type: 'cek',
-        issue_date: billDueStr,
-        due_date: targetDateStr,
-        amount: Number(bill.currentAmount || 0),
-        para_birimi: 'TRY',
-        check_no: null,
-        debtor: bankLabel,
-        creditor: billLabel,
-        bank_name: bankLabel,
-        bank_branch: null,
-        status: 'Tahsilde',
-        ozel_alan: `TAKASTA OLMAYAN - FATURA_${bill.id}_${billDueStr}`,
-        kesideci: null,
-        keside_yeri: null,
-        tahsildar_banka: null,
-        ciro_edilen: null,
-        created_at: `${targetDateStr}T00:00:00.000Z`
-      };
-
-      if (isMarkedPaidLocally(orgId, syntheticBillCheck) || isPaidBySignature(syntheticBillCheck)) {
-        continue;
-      }
-
-      billDueChecks.push(syntheticBillCheck);
-    }
-
-    const activeUnpaid = [...activeUnpaidKesilen, ...creditCardDueChecks, ...billDueChecks, ...hatirAlinan];
+    const activeUnpaid = [...activeUnpaidKesilen, ...creditCardDueChecks, ...hatirAlinan];
 
     // 2. Durumu 'Kayıp' olan tüm çekler (Kayıp Çekler)
     const kayipChecks = checks.filter(c => cleanStatus(c.status).includes('kayıp'));
@@ -2311,7 +2216,9 @@ export function ChecksPage() {
     });
     columns['TAKSİT'] = taksitChecks;
     
-    const nonTakasChecks = [...nonTakasChecksList];
+    const nonTakasChecks = nonTakasChecksList.filter(
+      c => !String(c.id || '').startsWith('bill_') && !String(c.ozel_alan || '').includes('FATURA_')
+    );
     
     takasCandidates.forEach(c => {
       const bankName = getBankColumn(c.debtor, c.bank_name) || getCleanBankName(c.debtor, c.bank_name);
@@ -2473,7 +2380,7 @@ export function ChecksPage() {
       bankBalances,
       totalBankBalance
     };
-  }, [checks, bankAccounts, takasDate, takasViewMode, creditCards, creditCardStatements, companyBills, orgId]);
+  }, [checks, bankAccounts, takasDate, takasViewMode, creditCards, creditCardStatements, orgId]);
 
   const formatExcelNumber = (num: number) => {
     if (!num || num === 0 || num === 0.01) return '';
