@@ -9,7 +9,10 @@ import {
   ArrowRight,
   Maximize2,
   ArrowUpRight,
-  ArrowDownLeft
+  ArrowDownLeft,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown
 } from 'lucide-react';
 
 export interface SearchResultItem {
@@ -62,6 +65,54 @@ const parseNum = (val: string | number | undefined | null): number => {
   const clean = String(val).replace(/\./g, '').replace(/,/g, '.').trim();
   const n = parseFloat(clean);
   return isNaN(n) ? 0 : n;
+};
+
+type SortField = 'date' | 'category' | 'description' | 'bankOrType' | 'amount';
+type SortDirection = 'asc' | 'desc';
+
+interface SortConfig {
+  field: SortField;
+  dir: SortDirection;
+}
+
+const toSortableDateKey = (dateStr?: string | null): string => {
+  if (!dateStr) return '';
+  const s = String(dateStr).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+    return s.slice(0, 10);
+  }
+  const trMatch = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+  if (trMatch) {
+    const [, d, m, y] = trMatch;
+    return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+  }
+  return s;
+};
+
+const sortSearchItems = (items: SearchResultItem[], config: SortConfig): SearchResultItem[] => {
+  const factor = config.dir === 'asc' ? 1 : -1;
+  return [...items].sort((a, b) => {
+    let cmp = 0;
+    switch (config.field) {
+      case 'date':
+        cmp = toSortableDateKey(a.date).localeCompare(toSortableDateKey(b.date));
+        break;
+      case 'category':
+        cmp = (a.category || '').localeCompare(b.category || '', 'tr-TR');
+        break;
+      case 'description':
+        cmp = (a.description || '').localeCompare(b.description || '', 'tr-TR');
+        break;
+      case 'bankOrType':
+        cmp = (a.bankOrType || '').localeCompare(b.bankOrType || '', 'tr-TR');
+        break;
+      case 'amount':
+        cmp = parseNum(a.amount) - parseNum(b.amount);
+        break;
+    }
+    if (cmp !== 0) return cmp * factor;
+    return toSortableDateKey(b.date).localeCompare(toSortableDateKey(a.date));
+  });
 };
 
 interface CashboxDateFilterBarProps {
@@ -137,6 +188,33 @@ export function CashboxDateFilterBar({
 
   const [isDetailedOpen, setIsDetailedOpen] = useState(false);
   const [detailFilter, setDetailFilter] = useState('');
+  const [inlineSort, setInlineSort] = useState<SortConfig>({ field: 'date', dir: 'desc' });
+  const [cikisSort, setCikisSort] = useState<SortConfig>({ field: 'date', dir: 'desc' });
+  const [girisSort, setGirisSort] = useState<SortConfig>({ field: 'date', dir: 'desc' });
+
+  const toggleSort = (
+    setter: React.Dispatch<React.SetStateAction<SortConfig>>,
+    field: SortField
+  ) => {
+    setter((prev) => {
+      if (prev.field === field) {
+        return { field, dir: prev.dir === 'asc' ? 'desc' : 'asc' };
+      }
+      const defaultDir: SortDirection = field === 'date' || field === 'amount' ? 'desc' : 'asc';
+      return { field, dir: defaultDir };
+    });
+  };
+
+  const renderSortIcon = (config: SortConfig, field: SortField, activeColorClass = 'text-brand-600') => {
+    if (config.field !== field) {
+      return <ArrowUpDown size={12} className="text-gray-400 group-hover/th:text-gray-600 transition-colors shrink-0" />;
+    }
+    return config.dir === 'asc' ? (
+      <ArrowUp size={12} className={`${activeColorClass} shrink-0`} />
+    ) : (
+      <ArrowDown size={12} className={`${activeColorClass} shrink-0`} />
+    );
+  };
 
   const showSearchResults = searchResults !== undefined && searchQuery.trim().length >= 2;
 
@@ -153,6 +231,11 @@ export function CashboxDateFilterBar({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isDetailedOpen]);
+
+  const sortedInlineResults = useMemo(() => {
+    if (!showSearchResults || !searchResults) return [];
+    return sortSearchItems(searchResults, inlineSort);
+  }, [searchResults, showSearchResults, inlineSort]);
 
   const { cikisResults, girisResults, cikisTotal, girisTotal, filteredDetailedCount } = useMemo(() => {
     const list = showSearchResults ? (searchResults || []) : [];
@@ -180,8 +263,14 @@ export function CashboxDateFilterBar({
       }
     }
 
-    return { cikisResults: cikis, girisResults: giris, cikisTotal: cSum, girisTotal: gSum, filteredDetailedCount: count };
-  }, [searchResults, showSearchResults, detailFilter]);
+    return {
+      cikisResults: sortSearchItems(cikis, cikisSort),
+      girisResults: sortSearchItems(giris, girisSort),
+      cikisTotal: cSum,
+      girisTotal: gSum,
+      filteredDetailedCount: count
+    };
+  }, [searchResults, showSearchResults, detailFilter, cikisSort, girisSort]);
 
   return (
     <div className="space-y-3 no-print">
@@ -383,18 +472,58 @@ export function CashboxDateFilterBar({
           ) : (
             <div className="max-h-[360px] overflow-y-auto divide-y divide-gray-100 border border-gray-200 rounded-lg">
               <table className="w-full text-xs text-left">
-                <thead className="bg-gray-50 text-[11px] font-black uppercase text-gray-600 sticky top-0 border-b border-gray-200 z-10">
+                <thead className="bg-gray-50 text-[11px] font-black uppercase text-gray-600 sticky top-0 border-b border-gray-200 z-10 select-none">
                   <tr>
-                    <th className="py-2.5 px-3">Tarih</th>
-                    <th className="py-2.5 px-3">Kategori</th>
-                    <th className="py-2.5 px-3">Açıklama / Cari</th>
-                    <th className="py-2.5 px-3">Banka / Tür</th>
-                    <th className="py-2.5 px-3 text-right">Tutar</th>
+                    <th
+                      onClick={() => toggleSort(setInlineSort, 'date')}
+                      className="py-2.5 px-3 cursor-pointer hover:bg-gray-100 transition-colors group/th"
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        <span>Tarih</span>
+                        {renderSortIcon(inlineSort, 'date')}
+                      </span>
+                    </th>
+                    <th
+                      onClick={() => toggleSort(setInlineSort, 'category')}
+                      className="py-2.5 px-3 cursor-pointer hover:bg-gray-100 transition-colors group/th"
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        <span>Kategori</span>
+                        {renderSortIcon(inlineSort, 'category')}
+                      </span>
+                    </th>
+                    <th
+                      onClick={() => toggleSort(setInlineSort, 'description')}
+                      className="py-2.5 px-3 cursor-pointer hover:bg-gray-100 transition-colors group/th"
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        <span>Açıklama / Cari</span>
+                        {renderSortIcon(inlineSort, 'description')}
+                      </span>
+                    </th>
+                    <th
+                      onClick={() => toggleSort(setInlineSort, 'bankOrType')}
+                      className="py-2.5 px-3 cursor-pointer hover:bg-gray-100 transition-colors group/th"
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        <span>Banka / Tür</span>
+                        {renderSortIcon(inlineSort, 'bankOrType')}
+                      </span>
+                    </th>
+                    <th
+                      onClick={() => toggleSort(setInlineSort, 'amount')}
+                      className="py-2.5 px-3 text-right cursor-pointer hover:bg-gray-100 transition-colors group/th"
+                    >
+                      <span className="inline-flex items-center justify-end gap-1">
+                        <span>Tutar</span>
+                        {renderSortIcon(inlineSort, 'amount')}
+                      </span>
+                    </th>
                     <th className="py-2.5 px-3 text-center w-24">Git</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 bg-white">
-                  {searchResults.map((item, idx) => {
+                  {sortedInlineResults.map((item, idx) => {
                     const badgeColor = 
                       item.category.includes('GİRİŞ') ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
                       item.category.includes('ÇIKIŞ') ? 'bg-rose-50 text-rose-700 border-rose-200' :
@@ -594,12 +723,48 @@ export function CashboxDateFilterBar({
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-gray-50 text-[11px] font-black uppercase text-gray-600 border-b border-gray-200">
+                      <thead className="bg-gray-50 text-[11px] font-black uppercase text-gray-600 border-b border-gray-200 select-none">
                         <tr>
-                          <th className="py-2.5 px-3">Tarih</th>
-                          <th className="py-2.5 px-3">Açıklama / Cari</th>
-                          <th className="py-2.5 px-3">Banka / Tür</th>
-                          <th className="py-2.5 px-3 text-right">Tutar</th>
+                          <th
+                            onClick={() => toggleSort(setCikisSort, 'date')}
+                            className="py-2.5 px-3 cursor-pointer hover:bg-rose-50/70 transition-colors group/th"
+                            title="Tarihe göre sırala"
+                          >
+                            <span className="inline-flex items-center gap-1">
+                              <span>Tarih</span>
+                              {renderSortIcon(cikisSort, 'date', 'text-rose-600')}
+                            </span>
+                          </th>
+                          <th
+                            onClick={() => toggleSort(setCikisSort, 'description')}
+                            className="py-2.5 px-3 cursor-pointer hover:bg-rose-50/70 transition-colors group/th"
+                            title="Açıklama / Cari adına göre sırala"
+                          >
+                            <span className="inline-flex items-center gap-1">
+                              <span>Açıklama / Cari</span>
+                              {renderSortIcon(cikisSort, 'description', 'text-rose-600')}
+                            </span>
+                          </th>
+                          <th
+                            onClick={() => toggleSort(setCikisSort, 'bankOrType')}
+                            className="py-2.5 px-3 cursor-pointer hover:bg-rose-50/70 transition-colors group/th"
+                            title="Banka / Tür'e göre sırala"
+                          >
+                            <span className="inline-flex items-center gap-1">
+                              <span>Banka / Tür</span>
+                              {renderSortIcon(cikisSort, 'bankOrType', 'text-rose-600')}
+                            </span>
+                          </th>
+                          <th
+                            onClick={() => toggleSort(setCikisSort, 'amount')}
+                            className="py-2.5 px-3 text-right cursor-pointer hover:bg-rose-50/70 transition-colors group/th"
+                            title="Tutara göre sırala"
+                          >
+                            <span className="inline-flex items-center justify-end gap-1">
+                              <span>Tutar</span>
+                              {renderSortIcon(cikisSort, 'amount', 'text-rose-600')}
+                            </span>
+                          </th>
                           <th className="py-2.5 px-3 text-center w-16">Git</th>
                         </tr>
                       </thead>
@@ -675,12 +840,48 @@ export function CashboxDateFilterBar({
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-gray-50 text-[11px] font-black uppercase text-gray-600 border-b border-gray-200">
+                      <thead className="bg-gray-50 text-[11px] font-black uppercase text-gray-600 border-b border-gray-200 select-none">
                         <tr>
-                          <th className="py-2.5 px-3">Tarih</th>
-                          <th className="py-2.5 px-3">Açıklama / Cari</th>
-                          <th className="py-2.5 px-3">Banka / Tür</th>
-                          <th className="py-2.5 px-3 text-right">Tutar</th>
+                          <th
+                            onClick={() => toggleSort(setGirisSort, 'date')}
+                            className="py-2.5 px-3 cursor-pointer hover:bg-emerald-50/70 transition-colors group/th"
+                            title="Tarihe göre sırala"
+                          >
+                            <span className="inline-flex items-center gap-1">
+                              <span>Tarih</span>
+                              {renderSortIcon(girisSort, 'date', 'text-emerald-600')}
+                            </span>
+                          </th>
+                          <th
+                            onClick={() => toggleSort(setGirisSort, 'description')}
+                            className="py-2.5 px-3 cursor-pointer hover:bg-emerald-50/70 transition-colors group/th"
+                            title="Açıklama / Cari adına göre sırala"
+                          >
+                            <span className="inline-flex items-center gap-1">
+                              <span>Açıklama / Cari</span>
+                              {renderSortIcon(girisSort, 'description', 'text-emerald-600')}
+                            </span>
+                          </th>
+                          <th
+                            onClick={() => toggleSort(setGirisSort, 'bankOrType')}
+                            className="py-2.5 px-3 cursor-pointer hover:bg-emerald-50/70 transition-colors group/th"
+                            title="Banka / Tür'e göre sırala"
+                          >
+                            <span className="inline-flex items-center gap-1">
+                              <span>Banka / Tür</span>
+                              {renderSortIcon(girisSort, 'bankOrType', 'text-emerald-600')}
+                            </span>
+                          </th>
+                          <th
+                            onClick={() => toggleSort(setGirisSort, 'amount')}
+                            className="py-2.5 px-3 text-right cursor-pointer hover:bg-emerald-50/70 transition-colors group/th"
+                            title="Tutara göre sırala"
+                          >
+                            <span className="inline-flex items-center justify-end gap-1">
+                              <span>Tutar</span>
+                              {renderSortIcon(girisSort, 'amount', 'text-emerald-600')}
+                            </span>
+                          </th>
                           <th className="py-2.5 px-3 text-center w-16">Git</th>
                         </tr>
                       </thead>
