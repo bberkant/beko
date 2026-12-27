@@ -271,6 +271,46 @@
     .ptr-spin {
       animation: ptr-spin 0.8s linear infinite !important;
     }
+
+    /* Hızlı Tablo Sütun Sıralama (Quick Column Sort) */
+    th.dars-sortable-th {
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      white-space: nowrap;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    th.dars-sortable-th:hover {
+      color: #002D59;
+    }
+    th.dars-sortable-th:active {
+      background-color: rgba(0, 45, 89, 0.11) !important;
+    }
+    th.dars-sortable-th.dars-sort-active {
+      color: #002D59 !important;
+      background-color: rgba(0, 45, 89, 0.06);
+    }
+    .dars-sort-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      vertical-align: middle;
+      margin-left: 2px;
+      width: 8px;
+      height: 9px;
+      color: #64748B;
+      transform: translateY(-0.5px);
+      pointer-events: none;
+      flex-shrink: 0;
+    }
+    th.dars-sortable-th.dars-sort-active .dars-sort-icon {
+      color: #002D59 !important;
+    }
+    .dars-sort-icon svg {
+      width: 8px;
+      height: 9px;
+      display: block;
+    }
   </style>
 </head>
 <body class="bg-[#F8FAFC] w-full h-full select-none overflow-hidden">
@@ -63213,7 +63253,7 @@ function toggleSubTab(tabIndex) {
               <div class="bg-slate-50 border-b border-black py-1.5 text-center">
                 <span class="text-[12px] font-[800] text-red-600 uppercase tracking-wider">TAKAS ÇEKLERİ</span>
               </div>
-              <table class="min-w-[820px] w-full text-center text-[11.5px] border-collapse bg-white">
+              <table data-no-sort="true" class="min-w-[820px] w-full text-center text-[11.5px] border-collapse bg-white">
                 <thead>
                   <tr class="bg-slate-50 border-b-2 border-black text-red-700 font-[800] text-[11px] divide-x divide-slate-300">
                     ${dash.activeBankCols.map(col => `
@@ -63584,7 +63624,7 @@ function toggleSubTab(tabIndex) {
             <div class="bg-slate-50 border-b border-black py-1.5 text-center">
               <span class="text-[12px] font-[800] text-red-600 uppercase tracking-wider">TAKAS ÇEKLERİ</span>
             </div>
-            <table class="min-w-[820px] w-full text-center text-[11.5px] border-collapse bg-white">
+            <table data-no-sort="true" class="min-w-[820px] w-full text-center text-[11.5px] border-collapse bg-white">
               <thead>
                 <tr class="bg-slate-50 border-b-2 border-black text-red-700 font-[800] text-[11px] divide-x divide-slate-300">
                   ${dash.activeBankCols.map(col => `
@@ -64049,13 +64089,36 @@ function toggleSubTab(tabIndex) {
       });
 
       list.sort((a, b) => {
-        const aPaid = isCheckPaidMobile(a.rawStatus);
-        const bPaid = isCheckPaidMobile(b.rawStatus);
-        if (aPaid !== bPaid) return aPaid ? 1 : -1;
-        const da = a.dueDateISO || '9999-99-99';
-        const db = b.dueDateISO || '9999-99-99';
-        if (da !== db) return (checkListActiveStatus === 'odenen' ? db.localeCompare(da) : da.localeCompare(db));
-        return (b.amount || 0) - (a.amount || 0);
+        if (checkListSort.col === 'default') {
+          const aPaid = isCheckPaidMobile(a.rawStatus);
+          const bPaid = isCheckPaidMobile(b.rawStatus);
+          if (aPaid !== bPaid) return aPaid ? 1 : -1;
+          const da = a.dueDateISO || '9999-99-99';
+          const db = b.dueDateISO || '9999-99-99';
+          if (da !== db) return (checkListActiveStatus === 'odenen' ? db.localeCompare(da) : da.localeCompare(db));
+          return (b.amount || 0) - (a.amount || 0);
+        }
+        const mul = checkListSort.dir === 'asc' ? 1 : -1;
+        if (checkListSort.col === 'party') {
+          const pa = cleanTurkishText(a.type === 'alinan' ? (a.kesideci || a.creditor || a.supplier || '-') : (a.supplier || a.creditor || a.debtor || '-'));
+          const pb = cleanTurkishText(b.type === 'alinan' ? (b.kesideci || b.creditor || b.supplier || '-') : (b.supplier || b.creditor || b.debtor || '-'));
+          const cmp = pa.localeCompare(pb, 'tr-TR', { numeric: true, sensitivity: 'base' });
+          if (cmp !== 0) return cmp * mul;
+        } else if (checkListSort.col === 'bank') {
+          const ba = cleanTurkishText(a.type === 'alinan' ? (a.rawBank || a.bank || '-') : (a.debtor || a.bank || '-'));
+          const bb = cleanTurkishText(b.type === 'alinan' ? (b.rawBank || b.bank || '-') : (b.debtor || b.bank || '-'));
+          const cmp = ba.localeCompare(bb, 'tr-TR', { numeric: true, sensitivity: 'base' });
+          if (cmp !== 0) return cmp * mul;
+        } else if (checkListSort.col === 'due') {
+          const da = toSortableDateKeyMobile(a.dueDateISO, a.date) || '9999-99-99';
+          const db = toSortableDateKeyMobile(b.dueDateISO, b.date) || '9999-99-99';
+          const cmp = da.localeCompare(db);
+          if (cmp !== 0) return cmp * mul;
+        } else if (checkListSort.col === 'amount') {
+          const diff = (Number(a.amount) || 0) - (Number(b.amount) || 0);
+          if (diff !== 0) return diff * mul;
+        }
+        return (Number(b.amount) || 0) - (Number(a.amount) || 0);
       });
 
       const total = list.reduce((a, b) => a + (Number(b.amount) || 0), 0);
@@ -64169,13 +64232,19 @@ function toggleSubTab(tabIndex) {
             <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${list.length} Adet • ${formatCompactTableAmount(total)} TL</span>
           </div>
           <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
-            <table class="w-full table-fixed text-left border-collapse">
+            <table data-custom-sort="true" class="w-full table-fixed text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
-                  <th class="px-2 py-1.5 w-[39%]">${checkListActiveType === 'alinan' ? 'Keşideci / Ciro' : 'Alacaklı / Cari'}</th>
-                  <th class="px-1.5 py-1.5 w-[21%]">Banka</th>
-                  <th class="px-1.5 py-1.5 w-[16%]">Vade</th>
-                  <th class="px-2 py-1.5 w-[24%] text-right">Tutar</th>
+                  ${(() => {
+                    const effCol = checkListSort.col === 'default' ? 'due' : checkListSort.col;
+                    const effDir = checkListSort.col === 'default' ? (checkListActiveStatus === 'odenen' ? 'desc' : 'asc') : checkListSort.dir;
+                    return `
+                      <th onclick="toggleCheckListSort('party')" class="px-2 py-1.5 w-[39%] dars-sortable-th ${effCol === 'party' ? 'dars-sort-active' : ''}">${checkListActiveType === 'alinan' ? 'Keşideci / Ciro' : 'Alacaklı / Cari'}${getMobileSortIconHtml(effCol === 'party' ? effDir : null)}</th>
+                      <th onclick="toggleCheckListSort('bank')" class="px-1.5 py-1.5 w-[21%] dars-sortable-th ${effCol === 'bank' ? 'dars-sort-active' : ''}">Banka${getMobileSortIconHtml(effCol === 'bank' ? effDir : null)}</th>
+                      <th onclick="toggleCheckListSort('due')" class="px-1.5 py-1.5 w-[16%] dars-sortable-th ${effCol === 'due' ? 'dars-sort-active' : ''}">Vade${getMobileSortIconHtml(effCol === 'due' ? effDir : null)}</th>
+                      <th onclick="toggleCheckListSort('amount')" class="px-2 py-1.5 w-[24%] text-right dars-sortable-th ${effCol === 'amount' ? 'dars-sort-active' : ''}">Tutar${getMobileSortIconHtml(effCol === 'amount' ? effDir : null)}</th>
+                    `;
+                  })()}
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200">
@@ -68395,7 +68464,18 @@ function toggleSubTab(tabIndex) {
         );
       }
       // Varsayılan sıralama: Bize Borçlu (pozitif bakiye) en üstte olacak şekilde yukarıdan aşağıya doğru sırala
-      list.sort((a, b) => getSignedCariBalanceMobile(b) - getSignedCariBalanceMobile(a));
+      list.sort((a, b) => {
+        const mul = cariListSort.dir === 'asc' ? 1 : -1;
+        if (cariListSort.col === 'name') {
+          const na = String(a.name || '').trim();
+          const nb = String(b.name || '').trim();
+          const cmp = na.localeCompare(nb, 'tr-TR', { numeric: true, sensitivity: 'base' });
+          if (cmp !== 0) return cmp * mul;
+        }
+        const diff = getSignedCariBalanceMobile(a) - getSignedCariBalanceMobile(b);
+        if (diff !== 0) return cariListSort.col === 'balance' ? diff * mul : -diff;
+        return String(a.name || '').localeCompare(String(b.name || ''), 'tr-TR', { numeric: true, sensitivity: 'base' });
+      });
       return list;
     }
 
@@ -68508,11 +68588,11 @@ function toggleSubTab(tabIndex) {
             <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${source.length} Cari</span>
           </div>
           <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
-            <table class="w-full table-fixed text-left border-collapse">
+            <table data-custom-sort="true" class="w-full table-fixed text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
-                  <th class="px-2.5 py-1.5 w-[62%]">Cari Ünvanı</th>
-                  <th class="px-2.5 py-1.5 w-[38%] text-right">Bakiye (B/A)</th>
+                  <th onclick="toggleCariListSort('name')" class="px-2.5 py-1.5 w-[62%] dars-sortable-th ${cariListSort.col === 'name' ? 'dars-sort-active' : ''}">Cari Ünvanı${getMobileSortIconHtml(cariListSort.col === 'name' ? cariListSort.dir : null)}</th>
+                  <th onclick="toggleCariListSort('balance')" class="px-2.5 py-1.5 w-[38%] text-right dars-sortable-th ${cariListSort.col === 'balance' ? 'dars-sort-active' : ''}">Bakiye (B/A)${getMobileSortIconHtml(cariListSort.col === 'balance' ? cariListSort.dir : null)}</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200">
@@ -68726,6 +68806,7 @@ function toggleSubTab(tabIndex) {
     async function openCariDetail(cariId) {
       activeCariDetailId = cariId;
       activeCariMovementFilter = 'ALL';
+      cariDetailSort = { col: 'date', dir: 'desc' };
       changeScreen('cari_detail');
       const cari = mockCaris.find(c => c.id === cariId);
       if (cari && (!cari.movements || cari.movements.length === 0 || !cari.hasLoadedLiveMovements)) {
@@ -68815,6 +68896,30 @@ function toggleSubTab(tabIndex) {
       const totBorc = cari.total || movements.reduce((s, m) => s + (Number(m.debit) || 0), 0) || (isBorclu ? absBal : 0);
       const totAlacak = cari.paid || movements.reduce((s, m) => s + (Number(m.credit) || 0), 0) || (!isBorclu ? absBal : 0);
 
+      const sortedMovements = [...movements].sort((a, b) => {
+        const mul = cariDetailSort.dir === 'asc' ? 1 : -1;
+        if (cariDetailSort.col === 'desc') {
+          const da = resolveVegaMovementDisplayMobile(a).rowLabel || '';
+          const db = resolveVegaMovementDisplayMobile(b).rowLabel || '';
+          const cmp = da.localeCompare(db, 'tr-TR', { numeric: true, sensitivity: 'base' });
+          if (cmp !== 0) return cmp * mul;
+        } else if (cariDetailSort.col === 'amount') {
+          const va = Number(a.debit) > 0 ? Number(a.debit) : -(Number(a.credit) || 0);
+          const vb = Number(b.debit) > 0 ? Number(b.debit) : -(Number(b.credit) || 0);
+          if (va !== vb) return (va - vb) * mul;
+        } else if (cariDetailSort.col === 'balance') {
+          const ba = Number(a.signedBalance ?? a.balance ?? 0);
+          const bb = Number(b.signedBalance ?? b.balance ?? 0);
+          if (ba !== bb) return (ba - bb) * mul;
+        } else {
+          const ka = toSortableDateKeyMobile(a.dateISO, a.date);
+          const kb = toSortableDateKeyMobile(b.dateISO, b.date);
+          const cmp = ka.localeCompare(kb);
+          if (cmp !== 0) return cmp * mul;
+        }
+        return 0;
+      });
+
       container.innerHTML = `
         <!-- Profile & Summary Card -->
         <div class="kt-card p-4 space-y-3 shadow-xs border-l-4 ${isBorclu ? 'border-l-emerald-500' : 'border-l-rose-500'}">
@@ -68890,17 +68995,17 @@ function toggleSubTab(tabIndex) {
             </div>
           ` : `
             <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
-              <table class="w-full table-fixed text-left border-collapse">
+              <table data-custom-sort="true" class="w-full table-fixed text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
-                    <th class="px-2 py-1.5 w-[18%]">Tarih</th>
-                    <th class="px-1.5 py-1.5 w-[36%]">İzahat / Belge</th>
-                    <th class="px-1.5 py-1.5 w-[23%] text-right">Borç/Alacak</th>
-                    <th class="px-2 py-1.5 w-[23%] text-right">Bakiye</th>
+                    <th onclick="toggleCariDetailSort('date')" class="px-2 py-1.5 w-[18%] dars-sortable-th ${cariDetailSort.col === 'date' ? 'dars-sort-active' : ''}">Tarih${getMobileSortIconHtml(cariDetailSort.col === 'date' ? cariDetailSort.dir : null)}</th>
+                    <th onclick="toggleCariDetailSort('desc')" class="px-1.5 py-1.5 w-[36%] dars-sortable-th ${cariDetailSort.col === 'desc' ? 'dars-sort-active' : ''}">İzahat / Belge${getMobileSortIconHtml(cariDetailSort.col === 'desc' ? cariDetailSort.dir : null)}</th>
+                    <th onclick="toggleCariDetailSort('amount')" class="px-1.5 py-1.5 w-[23%] text-right dars-sortable-th ${cariDetailSort.col === 'amount' ? 'dars-sort-active' : ''}">Borç/Alacak${getMobileSortIconHtml(cariDetailSort.col === 'amount' ? cariDetailSort.dir : null)}</th>
+                    <th onclick="toggleCariDetailSort('balance')" class="px-2 py-1.5 w-[23%] text-right dars-sortable-th ${cariDetailSort.col === 'balance' ? 'dars-sort-active' : ''}">Bakiye${getMobileSortIconHtml(cariDetailSort.col === 'balance' ? cariDetailSort.dir : null)}</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
-                  ${movements.length > 0 ? movements.slice(0, 180).map(m => {
+                  ${sortedMovements.length > 0 ? sortedMovements.slice(0, 180).map(m => {
                     const isDebit = Number(m.debit) > 0;
                     const movAmt = isDebit ? Number(m.debit) : Number(m.credit);
                     const disp = resolveVegaMovementDisplayMobile(m);
@@ -69454,6 +69559,26 @@ function toggleSubTab(tabIndex) {
         return acc;
       }, { matrah: 0, kdv: 0, amount: 0 });
 
+      filtered.sort((a, b) => {
+        const mul = mobileInvoiceSort.dir === 'asc' ? 1 : -1;
+        if (mobileInvoiceSort.col === 'cari') {
+          const cmp = String(a.cariName || '').localeCompare(String(b.cariName || ''), 'tr-TR', { numeric: true, sensitivity: 'base' });
+          if (cmp !== 0) return cmp * mul;
+        } else if (mobileInvoiceSort.col === 'no') {
+          const cmp = String(a.invoiceNo || '').localeCompare(String(b.invoiceNo || ''), 'tr-TR', { numeric: true, sensitivity: 'base' });
+          if (cmp !== 0) return cmp * mul;
+        } else if (mobileInvoiceSort.col === 'amount') {
+          const diff = (Number(a.amount) || 0) - (Number(b.amount) || 0);
+          if (diff !== 0) return diff * mul;
+        } else {
+          const da = toSortableDateKeyMobile(a.dateISO, a.date);
+          const db = toSortableDateKeyMobile(b.dateISO, b.date);
+          const cmp = da.localeCompare(db);
+          if (cmp !== 0) return cmp * mul;
+        }
+        return String(b.invoiceNo || '').localeCompare(String(a.invoiceNo || ''), 'tr-TR', { numeric: true });
+      });
+
       const visibleSlice = filtered.slice(0, mobileInvoicePageLimit);
 
       container.innerHTML = `
@@ -69515,13 +69640,13 @@ function toggleSubTab(tabIndex) {
             <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${filtered.length} Adet • ${formatCompactTableAmount(totals.amount)} TL</span>
           </div>
           <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
-            <table class="w-full table-fixed text-left border-collapse">
+            <table data-custom-sort="true" class="w-full table-fixed text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
-                  <th class="px-2 py-1.5 w-[16%]">Tarih</th>
-                  <th class="px-1.5 py-1.5 w-[38%]">Cari Ünvanı</th>
-                  <th class="px-1.5 py-1.5 w-[17%]">Fatura No</th>
-                  <th class="px-2 py-1.5 w-[29%] text-right">Tutar</th>
+                  <th onclick="toggleMobileInvoiceSort('date')" class="px-2 py-1.5 w-[16%] dars-sortable-th ${mobileInvoiceSort.col === 'date' ? 'dars-sort-active' : ''}">Tarih${getMobileSortIconHtml(mobileInvoiceSort.col === 'date' ? mobileInvoiceSort.dir : null)}</th>
+                  <th onclick="toggleMobileInvoiceSort('cari')" class="px-1.5 py-1.5 w-[38%] dars-sortable-th ${mobileInvoiceSort.col === 'cari' ? 'dars-sort-active' : ''}">Cari Ünvanı${getMobileSortIconHtml(mobileInvoiceSort.col === 'cari' ? mobileInvoiceSort.dir : null)}</th>
+                  <th onclick="toggleMobileInvoiceSort('no')" class="px-1.5 py-1.5 w-[17%] dars-sortable-th ${mobileInvoiceSort.col === 'no' ? 'dars-sort-active' : ''}">Fatura No${getMobileSortIconHtml(mobileInvoiceSort.col === 'no' ? mobileInvoiceSort.dir : null)}</th>
+                  <th onclick="toggleMobileInvoiceSort('amount')" class="px-2 py-1.5 w-[29%] text-right dars-sortable-th ${mobileInvoiceSort.col === 'amount' ? 'dars-sort-active' : ''}">Tutar${getMobileSortIconHtml(mobileInvoiceSort.col === 'amount' ? mobileInvoiceSort.dir : null)}</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200">
@@ -70210,6 +70335,33 @@ function toggleSubTab(tabIndex) {
         const totalLiters = Math.round(filteredFuel.reduce((s, r) => s + (Number(r.liters) || 0), 0) * 100) / 100;
         const totalFuelTl = Math.round(filteredFuel.reduce((s, r) => s + (Number(r.amount) || 0), 0) * 100) / 100;
         const avgFuelPrice = totalLiters > 0 ? Math.round((totalFuelTl / totalLiters) * 100) / 100 : 0;
+        filteredFuel.sort((a, b) => {
+          const mul = mobileFuelSort.dir === 'asc' ? 1 : -1;
+          if (mobileFuelSort.col === 'plate') {
+            const pa = `${a.plate || ''} ${a.station || a.city || ''}`;
+            const pb = `${b.plate || ''} ${b.station || b.city || ''}`;
+            const cmp = pa.localeCompare(pb, 'tr-TR', { numeric: true, sensitivity: 'base' });
+            if (cmp !== 0) return cmp * mul;
+          } else if (mobileFuelSort.col === 'liters') {
+            const diff = (Number(a.liters) || 0) - (Number(b.liters) || 0);
+            if (diff !== 0) return diff * mul;
+          } else if (mobileFuelSort.col === 'unitPrice') {
+            const la = Number(a.liters) || 0, aa = Number(a.amount) || 0;
+            const lb = Number(b.liters) || 0, ab = Number(b.amount) || 0;
+            const ua = Number(a.unitPrice) || (la > 0 && aa > 0 ? aa / la : 0);
+            const ub = Number(b.unitPrice) || (lb > 0 && ab > 0 ? ab / lb : 0);
+            if (ua !== ub) return (ua - ub) * mul;
+          } else if (mobileFuelSort.col === 'amount') {
+            const diff = (Number(a.amount) || 0) - (Number(b.amount) || 0);
+            if (diff !== 0) return diff * mul;
+          } else {
+            const da = toSortableDateKeyMobile(a.dateISO, a.date);
+            const db = toSortableDateKeyMobile(b.dateISO, b.date);
+            const cmp = da.localeCompare(db);
+            if (cmp !== 0) return cmp * mul;
+          }
+          return 0;
+        });
         const visibleFuel = filteredFuel.slice(0, mobileFuelPageLimit);
         window._lastRenderedMobileFuelList = visibleFuel;
 
@@ -70225,14 +70377,14 @@ function toggleSubTab(tabIndex) {
               <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${filteredFuel.length} Dolum • ${formatCompactTableAmount(Math.round(totalLiters))} Lt</span>
             </div>
             <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
-              <table class="w-full table-fixed text-left border-collapse">
+              <table data-custom-sort="true" class="w-full table-fixed text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
-                    <th class="px-1.5 py-1.5 w-[15%]">Tarih</th>
-                    <th class="px-1 py-1.5 w-[28%]">Plaka / İstasyon</th>
-                    <th class="px-1 py-1.5 w-[15%] text-right">Litre</th>
-                    <th class="px-1 py-1.5 w-[20%] text-right text-[9.5px] tracking-tight whitespace-nowrap">Birim Fiyat</th>
-                    <th class="px-1.5 py-1.5 w-[22%] text-right">Tutar</th>
+                    <th onclick="toggleMobileFuelSort('date')" class="px-1.5 py-1.5 w-[15%] dars-sortable-th ${mobileFuelSort.col === 'date' ? 'dars-sort-active' : ''}">Tarih${getMobileSortIconHtml(mobileFuelSort.col === 'date' ? mobileFuelSort.dir : null)}</th>
+                    <th onclick="toggleMobileFuelSort('plate')" class="px-1 py-1.5 w-[28%] dars-sortable-th ${mobileFuelSort.col === 'plate' ? 'dars-sort-active' : ''}">Plaka / İstasyon${getMobileSortIconHtml(mobileFuelSort.col === 'plate' ? mobileFuelSort.dir : null)}</th>
+                    <th onclick="toggleMobileFuelSort('liters')" class="px-1 py-1.5 w-[15%] text-right dars-sortable-th ${mobileFuelSort.col === 'liters' ? 'dars-sort-active' : ''}">Litre${getMobileSortIconHtml(mobileFuelSort.col === 'liters' ? mobileFuelSort.dir : null)}</th>
+                    <th onclick="toggleMobileFuelSort('unitPrice')" class="px-1 py-1.5 w-[20%] text-right text-[9.5px] tracking-tight whitespace-nowrap dars-sortable-th ${mobileFuelSort.col === 'unitPrice' ? 'dars-sort-active' : ''}">Birim Fiyat${getMobileSortIconHtml(mobileFuelSort.col === 'unitPrice' ? mobileFuelSort.dir : null)}</th>
+                    <th onclick="toggleMobileFuelSort('amount')" class="px-1.5 py-1.5 w-[22%] text-right dars-sortable-th ${mobileFuelSort.col === 'amount' ? 'dars-sort-active' : ''}">Tutar${getMobileSortIconHtml(mobileFuelSort.col === 'amount' ? mobileFuelSort.dir : null)}</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
@@ -70488,6 +70640,26 @@ function toggleSubTab(tabIndex) {
           String(r.desc || '').toLocaleLowerCase('tr-TR').includes(q) ||
           String(r.date || '').includes(q)
         );
+        const acikSort = slaughterSortState.acik;
+        records.sort((a, b) => {
+          const mul = acikSort.dir === 'asc' ? 1 : -1;
+          if (acikSort.col === 'supplier') {
+            const cmp = String(a.supplier || '').localeCompare(String(b.supplier || ''), 'tr-TR', { numeric: true, sensitivity: 'base' });
+            if (cmp !== 0) return cmp * mul;
+          } else if (acikSort.col === 'total') {
+            const diff = (Number(a.total) || 0) - (Number(b.total) || 0);
+            if (diff !== 0) return diff * mul;
+          } else if (acikSort.col === 'remain') {
+            const diff = (Number(a.remain) || 0) - (Number(b.remain) || 0);
+            if (diff !== 0) return diff * mul;
+          } else {
+            const da = toSortableDateKeyMobile(a.dateISO, a.date);
+            const db = toSortableDateKeyMobile(b.dateISO, b.date);
+            const cmp = da.localeCompare(db);
+            if (cmp !== 0) return cmp * mul;
+          }
+          return 0;
+        });
         const totBorc = records.reduce((s, r) => s + (Number(r.total) || 0), 0);
         const totOdenen = records.reduce((s, r) => s + (Number(r.paid) || 0), 0);
         const totKalan = records.reduce((s, r) => s + (Number(r.remain) || 0), 0);
@@ -70506,13 +70678,13 @@ function toggleSubTab(tabIndex) {
               <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${records.length} Kayıt • ${formatCompactTableAmount(totKalan)} TL</span>
             </div>
             <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
-              <table class="w-full table-fixed text-left border-collapse">
+              <table data-custom-sort="true" class="w-full table-fixed text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
-                    <th class="px-2 py-1.5 w-[18%]">Tarih</th>
-                    <th class="px-1.5 py-1.5 w-[38%]">Müstahsil</th>
-                    <th class="px-1.5 py-1.5 w-[22%] text-right">Toplam</th>
-                    <th class="px-2 py-1.5 w-[22%] text-right">Kalan</th>
+                    <th onclick="toggleSlaughterSort('acik', 'date')" class="px-2 py-1.5 w-[18%] dars-sortable-th ${acikSort.col === 'date' ? 'dars-sort-active' : ''}">Tarih${getMobileSortIconHtml(acikSort.col === 'date' ? acikSort.dir : null)}</th>
+                    <th onclick="toggleSlaughterSort('acik', 'supplier')" class="px-1.5 py-1.5 w-[38%] dars-sortable-th ${acikSort.col === 'supplier' ? 'dars-sort-active' : ''}">Müstahsil${getMobileSortIconHtml(acikSort.col === 'supplier' ? acikSort.dir : null)}</th>
+                    <th onclick="toggleSlaughterSort('acik', 'total')" class="px-1.5 py-1.5 w-[22%] text-right dars-sortable-th ${acikSort.col === 'total' ? 'dars-sort-active' : ''}">Toplam${getMobileSortIconHtml(acikSort.col === 'total' ? acikSort.dir : null)}</th>
+                    <th onclick="toggleSlaughterSort('acik', 'remain')" class="px-2 py-1.5 w-[22%] text-right dars-sortable-th ${acikSort.col === 'remain' ? 'dars-sort-active' : ''}">Kalan${getMobileSortIconHtml(acikSort.col === 'remain' ? acikSort.dir : null)}</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
@@ -70576,10 +70748,29 @@ function toggleSubTab(tabIndex) {
           }
         });
 
-        let groups = Array.from(map.values()).sort((a, b) => b.totalAmount - a.totalAmount);
+        let groups = Array.from(map.values());
         if (q) {
           groups = groups.filter(g => g.supplier.toLocaleLowerCase('tr-TR').includes(q));
         }
+        const cariSort = slaughterSortState.cari;
+        groups.sort((a, b) => {
+          const mul = cariSort.dir === 'asc' ? 1 : -1;
+          if (cariSort.col === 'supplier') {
+            const cmp = a.supplier.localeCompare(b.supplier, 'tr-TR', { numeric: true, sensitivity: 'base' });
+            if (cmp !== 0) return cmp * mul;
+          } else if (cariSort.col === 'weight') {
+            const diff = (a.totalWeight - b.totalWeight) || (a.totalHeads - b.totalHeads);
+            if (diff !== 0) return diff * mul;
+          } else if (cariSort.col === 'price') {
+            const pa = a.totalWeight > 0 ? (a.totalAmount / a.totalWeight) : 0;
+            const pb = b.totalWeight > 0 ? (b.totalAmount / b.totalWeight) : 0;
+            if (pa !== pb) return (pa - pb) * mul;
+          } else {
+            const diff = a.totalAmount - b.totalAmount;
+            if (diff !== 0) return diff * mul;
+          }
+          return b.totalAmount - a.totalAmount;
+        });
         const sumHeads = groups.reduce((s, g) => s + g.totalHeads, 0);
         const sumWeight = groups.reduce((s, g) => s + g.totalWeight, 0);
         const sumAmount = groups.reduce((s, g) => s + g.totalAmount, 0);
@@ -70599,13 +70790,13 @@ function toggleSubTab(tabIndex) {
               <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${groups.length} Cari • ${formatCompactTableAmount(sumHeads)} Baş</span>
             </div>
             <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
-              <table class="w-full table-fixed text-left border-collapse">
+              <table data-custom-sort="true" class="w-full table-fixed text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
-                    <th class="px-1.5 py-1.5 w-[35%]">Müstahsil</th>
-                    <th class="px-1 py-1.5 w-[25%] text-right">Baş / Kg</th>
-                    <th class="px-1 py-1.5 w-[15%] text-right">Ort.Fyt</th>
-                    <th class="px-1.5 py-1.5 w-[25%] text-right">Tutar</th>
+                    <th onclick="toggleSlaughterSort('cari', 'supplier')" class="px-1.5 py-1.5 w-[35%] dars-sortable-th ${cariSort.col === 'supplier' ? 'dars-sort-active' : ''}">Müstahsil${getMobileSortIconHtml(cariSort.col === 'supplier' ? cariSort.dir : null)}</th>
+                    <th onclick="toggleSlaughterSort('cari', 'weight')" class="px-1 py-1.5 w-[25%] text-right dars-sortable-th ${cariSort.col === 'weight' ? 'dars-sort-active' : ''}">Baş / Kg${getMobileSortIconHtml(cariSort.col === 'weight' ? cariSort.dir : null)}</th>
+                    <th onclick="toggleSlaughterSort('cari', 'price')" class="px-1 py-1.5 w-[15%] text-right dars-sortable-th ${cariSort.col === 'price' ? 'dars-sort-active' : ''}">Ort.Fyt${getMobileSortIconHtml(cariSort.col === 'price' ? cariSort.dir : null)}</th>
+                    <th onclick="toggleSlaughterSort('cari', 'amount')" class="px-1.5 py-1.5 w-[25%] text-right dars-sortable-th ${cariSort.col === 'amount' ? 'dars-sort-active' : ''}">Tutar${getMobileSortIconHtml(cariSort.col === 'amount' ? cariSort.dir : null)}</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
@@ -70677,6 +70868,35 @@ function toggleSubTab(tabIndex) {
         );
       }
 
+      const listSort = slaughterSortState.list;
+      list.sort((a, b) => {
+        const mul = listSort.dir === 'asc' ? 1 : -1;
+        if (listSort.col === 'supplier') {
+          const cmp = String(a.supplier || '').localeCompare(String(b.supplier || ''), 'tr-TR', { numeric: true, sensitivity: 'base' });
+          if (cmp !== 0) return cmp * mul;
+        } else if (listSort.col === 'weight') {
+          const wa = Number(a.weight) || 0, wb = Number(b.weight) || 0;
+          const ha = Number(a.heads || a.count) || 0, hb = Number(b.heads || b.count) || 0;
+          const diff = (wa - wb) || (ha - hb);
+          if (diff !== 0) return diff * mul;
+        } else if (listSort.col === 'price') {
+          const wa = Number(a.weight) || 0, aa = Number(a.amount) || 0;
+          const wb = Number(b.weight) || 0, ab = Number(b.amount) || 0;
+          const pa = Number(a.unitPrice) || (wa > 0 && aa > 0 ? aa / wa : 0);
+          const pb = Number(b.unitPrice) || (wb > 0 && ab > 0 ? ab / wb : 0);
+          if (pa !== pb) return (pa - pb) * mul;
+        } else if (listSort.col === 'amount') {
+          const diff = (Number(a.amount) || 0) - (Number(b.amount) || 0);
+          if (diff !== 0) return diff * mul;
+        } else {
+          const da = toSortableDateKeyMobile(a.dateISO, a.date);
+          const db = toSortableDateKeyMobile(b.dateISO, b.date);
+          const cmp = da.localeCompare(db);
+          if (cmp !== 0) return cmp * mul;
+        }
+        return String(b.id || '').localeCompare(String(a.id || ''));
+      });
+
       const statObj = {
         records: list.length,
         heads: list.reduce((acc, x) => acc + (Number(x.heads || x.count) || 0), 0),
@@ -70709,14 +70929,14 @@ function toggleSubTab(tabIndex) {
             <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-[700] shrink-0">${statObj.records} Kesim • ${formatCompactTableAmount(statObj.heads)} Baş</span>
           </div>
           <div class="border border-slate-300 rounded-lg overflow-hidden text-[11px] bg-white">
-            <table class="w-full table-fixed text-left border-collapse">
+            <table data-custom-sort="true" class="w-full table-fixed text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-[700] text-[10px]">
-                  <th class="px-1.5 py-1.5 w-[16%]">Tarih</th>
-                  <th class="px-1 py-1.5 w-[28%]">Müstahsil</th>
-                  <th class="px-1 py-1.5 w-[20%] text-right">Baş / Kg</th>
-                  <th class="px-1 py-1.5 w-[14%] text-right">Fiyat</th>
-                  <th class="px-1.5 py-1.5 w-[22%] text-right">Tutar</th>
+                  <th onclick="toggleSlaughterSort('list', 'date')" class="px-1.5 py-1.5 w-[16%] dars-sortable-th ${listSort.col === 'date' ? 'dars-sort-active' : ''}">Tarih${getMobileSortIconHtml(listSort.col === 'date' ? listSort.dir : null)}</th>
+                  <th onclick="toggleSlaughterSort('list', 'supplier')" class="px-1 py-1.5 w-[28%] dars-sortable-th ${listSort.col === 'supplier' ? 'dars-sort-active' : ''}">Müstahsil${getMobileSortIconHtml(listSort.col === 'supplier' ? listSort.dir : null)}</th>
+                  <th onclick="toggleSlaughterSort('list', 'weight')" class="px-1 py-1.5 w-[20%] text-right dars-sortable-th ${listSort.col === 'weight' ? 'dars-sort-active' : ''}">Baş / Kg${getMobileSortIconHtml(listSort.col === 'weight' ? listSort.dir : null)}</th>
+                  <th onclick="toggleSlaughterSort('list', 'price')" class="px-1 py-1.5 w-[14%] text-right dars-sortable-th ${listSort.col === 'price' ? 'dars-sort-active' : ''}">Fiyat${getMobileSortIconHtml(listSort.col === 'price' ? listSort.dir : null)}</th>
+                  <th onclick="toggleSlaughterSort('list', 'amount')" class="px-1.5 py-1.5 w-[22%] text-right dars-sortable-th ${listSort.col === 'amount' ? 'dars-sort-active' : ''}">Tutar${getMobileSortIconHtml(listSort.col === 'amount' ? listSort.dir : null)}</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200">
@@ -80539,6 +80759,347 @@ function toggleSubTab(tabIndex) {
       }
     }
 
+    // ==================== UNIVERSAL & FULL-DATASET MOBILE TABLE QUICK-SORT ENGINE ====================
+    let cariListSort = { col: 'balance', dir: 'desc' };
+    let cariDetailSort = { col: 'date', dir: 'desc' };
+    let checkListSort = { col: 'default', dir: 'asc' };
+    let mobileInvoiceSort = { col: 'date', dir: 'desc' };
+    let mobileFuelSort = { col: 'date', dir: 'desc' };
+    let slaughterSortState = {
+      list: { col: 'date', dir: 'desc' },
+      cari: { col: 'amount', dir: 'desc' },
+      acik: { col: 'date', dir: 'desc' }
+    };
+
+    function getMobileSortIconHtml(activeDir) {
+      const upOp = activeDir === 'asc' ? '1' : (activeDir === 'desc' ? '0.22' : '0.45');
+      const dnOp = activeDir === 'desc' ? '1' : (activeDir === 'asc' ? '0.22' : '0.45');
+      const dirAttr = activeDir ? activeDir : 'none';
+      return `<span class="dars-sort-icon" data-sort-dir="${dirAttr}" aria-hidden="true"><svg viewBox="0 0 8 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M4 0.8L7.1 4.2H0.9L4 0.8Z" opacity="${upOp}"></path><path d="M4 9.2L0.9 5.8H7.1L4 9.2Z" opacity="${dnOp}"></path></svg></span>`;
+    }
+
+    function toSortableDateKeyMobile(dateISO, dateStr) {
+      if (dateISO && /^\d{4}-\d{2}-\d{2}/.test(String(dateISO))) {
+        return String(dateISO).slice(0, 10);
+      }
+      const s = String(dateStr || '').trim();
+      const mIso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (mIso) return `${mIso[1]}-${mIso[2]}-${mIso[3]}`;
+      const mTr = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})/);
+      if (mTr) {
+        const dd = mTr[1].padStart(2, '0');
+        const mm = mTr[2].padStart(2, '0');
+        const yy = mTr[3].length === 2 ? ('20' + mTr[3]) : mTr[3];
+        return `${yy}-${mm}-${dd}`;
+      }
+      return s;
+    }
+
+    function toggleCariListSort(col) {
+      if (cariListSort.col === col) {
+        cariListSort.dir = cariListSort.dir === 'desc' ? 'asc' : 'desc';
+      } else {
+        cariListSort.col = col;
+        cariListSort.dir = col === 'name' ? 'asc' : 'desc';
+      }
+      cariMobilePageLimit = 150;
+      const c = document.getElementById('caris-list-container');
+      if (c) c._lastRenderedHtml = '';
+      renderCaris(getFilteredCarisListMobile());
+    }
+
+    function toggleCariDetailSort(col) {
+      if (cariDetailSort.col === col) {
+        cariDetailSort.dir = cariDetailSort.dir === 'desc' ? 'asc' : 'desc';
+      } else {
+        cariDetailSort.col = col;
+        cariDetailSort.dir = col === 'desc' ? 'asc' : 'desc';
+      }
+      renderCariDetailScreen();
+    }
+
+    function toggleCheckListSort(col) {
+      const effCol = checkListSort.col === 'default' ? 'due' : checkListSort.col;
+      const effDir = checkListSort.col === 'default' ? (checkListActiveStatus === 'odenen' ? 'desc' : 'asc') : checkListSort.dir;
+      if (effCol === col) {
+        checkListSort = { col, dir: effDir === 'asc' ? 'desc' : 'asc' };
+      } else {
+        const defDir = (col === 'party' || col === 'bank') ? 'asc' : (col === 'due' ? 'asc' : 'desc');
+        checkListSort = { col, dir: defDir };
+      }
+      checkListCurrentPage = 1;
+      const c = document.getElementById('check-list-container');
+      if (c) c._lastRenderedHtml = '';
+      renderCheckListScreen();
+    }
+
+    function toggleMobileInvoiceSort(col) {
+      if (mobileInvoiceSort.col === col) {
+        mobileInvoiceSort.dir = mobileInvoiceSort.dir === 'desc' ? 'asc' : 'desc';
+      } else {
+        mobileInvoiceSort.col = col;
+        mobileInvoiceSort.dir = (col === 'cari' || col === 'no') ? 'asc' : 'desc';
+      }
+      mobileInvoicePageLimit = 50;
+      renderInvoices();
+    }
+
+    function toggleMobileFuelSort(col) {
+      if (mobileFuelSort.col === col) {
+        mobileFuelSort.dir = mobileFuelSort.dir === 'desc' ? 'asc' : 'desc';
+      } else {
+        mobileFuelSort.col = col;
+        mobileFuelSort.dir = col === 'plate' ? 'asc' : 'desc';
+      }
+      mobileFuelPageLimit = 150;
+      renderVehicles();
+    }
+
+    function toggleSlaughterSort(scope, col) {
+      const st = slaughterSortState[scope];
+      if (!st) return;
+      if (st.col === col) {
+        st.dir = st.dir === 'desc' ? 'asc' : 'desc';
+      } else {
+        st.col = col;
+        st.dir = col === 'supplier' ? 'asc' : 'desc';
+      }
+      const c = document.getElementById('slaughters-list-container');
+      if (c) c._lastRenderedHtml = '';
+      renderSlaughters();
+    }
+
+    const universalDomTableSortMemory = new Map();
+    let _isApplyingUniversalTableDom = false;
+
+    function getUniversalDomTableKey(table) {
+      const hostEl = table.closest('[id]');
+      const hostId = hostEl ? hostEl.id : 'viewport';
+      const scope = hostEl || document;
+      const peerTables = Array.from(scope.querySelectorAll('table')).filter(t => t.dataset.noSort !== 'true' && t.dataset.customSort !== 'true' && !t.classList.contains('min-w-[820px]'));
+      const idx = peerTables.indexOf(table);
+      const card = table.closest('.kt-card') || table.parentElement;
+      const headingEl = card ? card.querySelector('h3, h4, h5') : null;
+      const heading = headingEl ? headingEl.textContent.trim().replace(/\(\d+.*?\)/g, '').trim().slice(0, 40) : '';
+      const cols = Array.from(table.querySelectorAll('thead th')).map(th => th.textContent.trim()).join('|');
+      return `${hostId}::${heading}::${idx}::${cols}`;
+    }
+
+    function parseSortableMobileCellValue(rawText) {
+      const clean = String(rawText || '').replace(/^[✓✔•\s]+/, '').trim();
+      if (!clean || clean === '-' || clean === '—' || clean.toLocaleLowerCase('tr-TR') === 'kapalı' || clean.toLocaleLowerCase('tr-TR') === 'bekliyor') {
+        return { isEmpty: true, isNum: false, num: 0, str: '' };
+      }
+      // 1. Turkish Date DD.MM.YY(YY) with optional time or "(6 Gün)"
+      const mDate = clean.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})(?:\s+(\d{1,2}):(\d{2}))?(?:\s*\(.*\))?$/);
+      if (mDate) {
+        const dd = Number(mDate[1]);
+        const mm = Number(mDate[2]);
+        const yy = mDate[3].length === 2 ? (2000 + Number(mDate[3])) : Number(mDate[3]);
+        const hh = Number(mDate[4] || 0);
+        const mi = Number(mDate[5] || 0);
+        return { isEmpty: false, isNum: true, num: Date.UTC(yy, mm - 1, dd, hh, mi), str: clean };
+      }
+      // 2. ISO Date YYYY-MM-DD
+      const mIso = clean.match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{1,2}):(\d{2}))?/);
+      if (mIso) {
+        return { isEmpty: false, isNum: true, num: Date.UTC(Number(mIso[1]), Number(mIso[2]) - 1, Number(mIso[3]), Number(mIso[4] || 0), Number(mIso[5] || 0)), str: clean };
+      }
+      // 3. Signed B / A balance (e.g. "1.250.000 B", "450.000 A", "125.000 TL (B)")
+      const mBA = clean.match(/^([+-]?\d{1,3}(?:\.\d{3})*(?:,\d+)?|[+-]?\d+(?:,\d+)?)\s*(?:TL\s*)?\(?([BA])\)?$/);
+      if (mBA) {
+        const val = parseFloat(mBA[1].replace(/\./g, '').replace(',', '.'));
+        if (!Number.isNaN(val)) {
+          return { isEmpty: false, isNum: true, num: mBA[2] === 'A' ? -Math.abs(val) : Math.abs(val), str: clean };
+        }
+      }
+      // 4. Slash pair (e.g. "10 / 2.950" in Baş / Kg)
+      const mSlash = clean.match(/^(\d{1,3}(?:\.\d{3})*(?:,\d+)?|\d+)\s*\/\s*(\d{1,3}(?:\.\d{3})*(?:,\d+)?|\d+)$/);
+      if (mSlash) {
+        const n1 = parseFloat(mSlash[1].replace(/\./g, '').replace(',', '.')) || 0;
+        const n2 = parseFloat(mSlash[2].replace(/\./g, '').replace(',', '.')) || 0;
+        return { isEmpty: false, isNum: true, num: n2 * 100000 + n1, str: clean };
+      }
+      // 5. Formatted Turkish number with optional sign, currency or unit
+      let numCandidate = clean
+        .replace(/^[₺$€£%]\s*/, '')
+        .replace(/\s*(?:TL|USD|EUR|GBP|Lt|LT|Kg|KG|Baş|Gün|Adet|Dosya|Kayıt|Araç|Kişi|Ay|%|₺)\b\.?$/i, '')
+        .trim();
+      if (/^[+-]?\s*(?:\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)$/.test(numCandidate)) {
+        const normalized = numCandidate.replace(/\s+/g, '').replace(/\./g, '').replace(',', '.');
+        const parsed = parseFloat(normalized);
+        if (!Number.isNaN(parsed)) {
+          return { isEmpty: false, isNum: true, num: parsed, str: clean };
+        }
+      }
+      return { isEmpty: false, isNum: false, num: 0, str: clean };
+    }
+
+    function compareUniversalDomCells(ca, cb, isNumericCol) {
+      if (isNumericCol) {
+        const na = ca.isNum ? ca.num : 0;
+        const nb = cb.isNum ? cb.num : 0;
+        if (na !== nb) return na - nb;
+      }
+      if (ca.isEmpty && !cb.isEmpty) return 1;
+      if (!ca.isEmpty && cb.isEmpty) return -1;
+      return ca.str.localeCompare(cb.str, 'tr-TR', { numeric: true, sensitivity: 'base' });
+    }
+
+    function applySortToUniversalDomTable(table, colIndex, dir) {
+      const theadRow = table.querySelector('thead tr');
+      const tbody = table.querySelector('tbody');
+      if (!theadRow || !tbody) return;
+      const ths = Array.from(theadRow.children).filter(el => el.tagName === 'TH');
+      if (colIndex < 0 || colIndex >= ths.length) return;
+
+      _isApplyingUniversalTableDom = true;
+      try {
+        ths.forEach((th, idx) => {
+          const isActive = idx === colIndex;
+          th.classList.toggle('dars-sort-active', isActive);
+          const oldIcon = th.querySelector('.dars-sort-icon');
+          if (oldIcon) oldIcon.remove();
+          th.insertAdjacentHTML('beforeend', getMobileSortIconHtml(isActive ? dir : null));
+        });
+
+        const rows = Array.from(tbody.children).filter(el => el.tagName === 'TR');
+        if (rows.length <= 1) return;
+        if (rows.some(r => r.children.length === 1 && (Number(r.children[0].getAttribute('colspan')) || 1) > 1)) return;
+
+        const parsedRows = rows.map((tr, origIdx) => {
+          const td = tr.children[colIndex];
+          const text = td ? td.textContent : '';
+          return { tr, origIdx, cell: parseSortableMobileCellValue(text) };
+        });
+
+        const numVotes = parsedRows.filter(x => x.cell.isNum).length;
+        const nonEmptyVotes = parsedRows.filter(x => !x.cell.isEmpty).length;
+        const isNumericCol = nonEmptyVotes > 0 && numVotes >= Math.ceil(nonEmptyVotes * 0.6);
+        const mul = dir === 'asc' ? 1 : -1;
+
+        parsedRows.sort((a, b) => {
+          const cmp = compareUniversalDomCells(a.cell, b.cell, isNumericCol);
+          if (cmp !== 0) return cmp * mul;
+          return a.origIdx - b.origIdx;
+        });
+
+        parsedRows.forEach(item => tbody.appendChild(item.tr));
+      } finally {
+        _isApplyingUniversalTableDom = false;
+      }
+    }
+
+    function handleUniversalDomTableThClick(th) {
+      const table = th.closest('table');
+      if (!table || table.dataset.customSort === 'true' || table.dataset.noSort === 'true') return;
+      const theadRow = th.parentElement;
+      if (!theadRow) return;
+      const ths = Array.from(theadRow.children).filter(el => el.tagName === 'TH');
+      const colIndex = ths.indexOf(th);
+      if (colIndex < 0) return;
+
+      const key = table.dataset.darsTableKey || getUniversalDomTableKey(table);
+      table.dataset.darsTableKey = key;
+      const prev = universalDomTableSortMemory.get(key);
+      let nextDir;
+
+      if (prev && prev.colIndex === colIndex) {
+        nextDir = prev.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        const label = th.textContent.trim().toLocaleLowerCase('tr-TR');
+        const prefersDesc = th.classList.contains('text-right') || /(tarih|vade|ödeme|tutar|bakiye|borç|alacak|kalan|limit|toplam|fiyat|litre|maaş|oran|gün)/.test(label);
+        nextDir = prefersDesc ? 'desc' : 'asc';
+
+        // If DOM rows are already ordered in nextDir on first click, flip so first tap always visibly sorts
+        const tbody = table.querySelector('tbody');
+        const rows = tbody ? Array.from(tbody.children).filter(el => el.tagName === 'TR') : [];
+        if (rows.length > 1 && !rows.some(r => r.children.length === 1 && (Number(r.children[0].getAttribute('colspan')) || 1) > 1)) {
+          const cells = rows.map(r => parseSortableMobileCellValue(r.children[colIndex] ? r.children[colIndex].textContent : ''));
+          const numVotes = cells.filter(c => c.isNum).length;
+          const nonEmpty = cells.filter(c => !c.isEmpty).length;
+          const isNumericCol = nonEmpty > 0 && numVotes >= Math.ceil(nonEmpty * 0.6);
+          const mul = nextDir === 'asc' ? 1 : -1;
+          let alreadyOrdered = true;
+          let hasDistinct = false;
+          for (let i = 1; i < cells.length; i++) {
+            const cmp = compareUniversalDomCells(cells[i - 1], cells[i], isNumericCol) * mul;
+            if (cmp < 0) hasDistinct = true;
+            if (cmp > 0) {
+              alreadyOrdered = false;
+              break;
+            }
+          }
+          if (alreadyOrdered && hasDistinct) {
+            nextDir = nextDir === 'asc' ? 'desc' : 'asc';
+          }
+        }
+      }
+
+      universalDomTableSortMemory.set(key, { colIndex, dir: nextDir });
+      applySortToUniversalDomTable(table, colIndex, nextDir);
+    }
+
+    function enhanceSortableMobileTables(rootEl) {
+      if (_isApplyingUniversalTableDom) return;
+      const viewport = rootEl || document.querySelector('.iphone-viewport');
+      if (!viewport) return;
+      const tables = viewport.querySelectorAll('table');
+      _isApplyingUniversalTableDom = true;
+      try {
+        tables.forEach(table => {
+          if (table.dataset.customSort === 'true' || table.dataset.noSort === 'true' || table.classList.contains('min-w-[820px]')) return;
+          const theadRow = table.querySelector('thead tr');
+          const tbody = table.querySelector('tbody');
+          if (!theadRow || !tbody) return;
+          const ths = Array.from(theadRow.children).filter(el => el.tagName === 'TH');
+          if (ths.length < 2 || ths.some(th => (Number(th.getAttribute('colspan')) || 1) > 1)) return;
+
+          if (table.dataset.darsSortEnhanced !== '1') {
+            table.dataset.darsSortEnhanced = '1';
+            const key = getUniversalDomTableKey(table);
+            table.dataset.darsTableKey = key;
+            ths.forEach(th => {
+              th.classList.add('dars-sortable-th');
+              if (!th.querySelector('.dars-sort-icon')) {
+                th.insertAdjacentHTML('beforeend', getMobileSortIconHtml(null));
+              }
+            });
+            const saved = universalDomTableSortMemory.get(key);
+            if (saved && saved.colIndex >= 0 && saved.colIndex < ths.length) {
+              applySortToUniversalDomTable(table, saved.colIndex, saved.dir);
+            }
+          }
+        });
+      } finally {
+        _isApplyingUniversalTableDom = false;
+      }
+    }
+
+    function initUniversalMobileTableSorting() {
+      const viewport = document.querySelector('.iphone-viewport');
+      if (!viewport || viewport._darsSortInitialized) return;
+      viewport._darsSortInitialized = true;
+
+      viewport.addEventListener('click', (e) => {
+        const th = e.target && e.target.closest ? e.target.closest('thead th.dars-sortable-th') : null;
+        if (!th) return;
+        const table = th.closest('table');
+        if (!table || table.dataset.customSort === 'true' || table.dataset.noSort === 'true') return;
+        handleUniversalDomTableThClick(th);
+      });
+
+      enhanceSortableMobileTables(viewport);
+
+      if (typeof MutationObserver !== 'undefined') {
+        const obs = new MutationObserver(() => {
+          if (_isApplyingUniversalTableDom) return;
+          enhanceSortableMobileTables(viewport);
+        });
+        obs.observe(viewport, { childList: true, subtree: true });
+      }
+    }
+
     function initApp() {
       hydrateMobileLiveCaches();
       rebuildLiveCalendarEvents();
@@ -80578,6 +81139,7 @@ function toggleSubTab(tabIndex) {
       clearAppIconBadgeMobile();
       initIosEdgeSwipeBack();
       initPullToRefresh();
+      initUniversalMobileTableSorting();
       // Auto connect to live DB in background (calls syncNativeMorningNotifications once live cards & notes are loaded)
       initSupabaseLiveSync();
       // Offline fallback if live sync takes > 3.5s
