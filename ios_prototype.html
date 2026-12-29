@@ -67459,8 +67459,8 @@ function toggleSubTab(tabIndex) {
         if (!hasLimA && !hasLimB) return String(a.bank || '').localeCompare(String(b.bank || ''), 'tr');
         const dA = (a.daysLeft !== undefined && a.daysLeft !== null) ? Number(a.daysLeft) : 999;
         const dB = (b.daysLeft !== undefined && b.daysLeft !== null) ? Number(b.daysLeft) : 999;
-        const critA = dA <= 4;
-        const critB = dB <= 4;
+        const critA = dA <= 7;
+        const critB = dB <= 7;
         if (critA && !critB) return -1;
         if (!critA && critB) return 1;
         if (critA && critB && dA !== dB) return dA - dB;
@@ -78367,7 +78367,7 @@ function toggleSubTab(tabIndex) {
                 dueDate: cycle.dueDate,
                 dueDateISO: cycle.dueDateISO,
                 daysLeft: cycle.daysLeft,
-                isCritical: limit > 1 && cycle.daysLeft <= 3,
+                isCritical: limit > 1 && cycle.daysLeft <= 7,
                 color: i % 2 === 0 ? 'from-teal-800 to-emerald-950' : 'from-blue-900 to-indigo-950'
               };
             });
