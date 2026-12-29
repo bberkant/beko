@@ -25,6 +25,10 @@ import {
   RotateCcw,
   Pencil,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
 } from 'lucide-react';
 import { CustomerCheckItem } from './types/customerChecks';
 import {
@@ -48,11 +52,15 @@ export type { CustomerCheckItem, CustomerCheck } from './types/customerChecks';
 export function CustomerChecksPage() {
   const { notify } = useToast();
   const matrixCaptureRef = useRef<HTMLDivElement>(null);
+  const kasadaTableRef = useRef<HTMLDivElement>(null);
+
+  const KASADA_PAGE_SIZE = 100;
 
   const [checks, setChecks] = useState<CustomerCheckItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedKasadaCategory, setSelectedKasadaCategory] = useState<string>('ALL');
+  const [kasadaPage, setKasadaPage] = useState<number>(1);
 
   // Loading states for export actions
   const [isExportingExcel, setIsExportingExcel] = useState(false);
@@ -148,6 +156,46 @@ export function CustomerChecksPage() {
   const visibleKasadaTotal = useMemo(() => {
     return visibleKasadaChecks.reduce((sum, c) => sum + Number(c.amount || 0), 0);
   }, [visibleKasadaChecks]);
+
+  useEffect(() => {
+    setKasadaPage(1);
+  }, [selectedKasadaCategory, searchTerm]);
+
+  const kasadaTotalPages = Math.max(1, Math.ceil(visibleKasadaChecks.length / KASADA_PAGE_SIZE));
+  const safeKasadaPage = Math.min(Math.max(1, kasadaPage), kasadaTotalPages);
+  const kasadaStartIdx = (safeKasadaPage - 1) * KASADA_PAGE_SIZE;
+
+  const paginatedKasadaChecks = useMemo(() => {
+    return visibleKasadaChecks.slice(kasadaStartIdx, kasadaStartIdx + KASADA_PAGE_SIZE);
+  }, [visibleKasadaChecks, kasadaStartIdx]);
+
+  const paginatedKasadaTotal = useMemo(() => {
+    return paginatedKasadaChecks.reduce((sum, c) => sum + Number(c.amount || 0), 0);
+  }, [paginatedKasadaChecks]);
+
+  const kasadaPageNumbers = useMemo(() => {
+    const pages: (number | 'ellipsis-left' | 'ellipsis-right')[] = [];
+    if (kasadaTotalPages <= 7) {
+      for (let i = 1; i <= kasadaTotalPages; i++) pages.push(i);
+      return pages;
+    }
+    pages.push(1);
+    const left = Math.max(2, safeKasadaPage - 2);
+    const right = Math.min(kasadaTotalPages - 1, safeKasadaPage + 2);
+    if (left > 2) pages.push('ellipsis-left');
+    for (let i = left; i <= right; i++) pages.push(i);
+    if (right < kasadaTotalPages - 1) pages.push('ellipsis-right');
+    pages.push(kasadaTotalPages);
+    return pages;
+  }, [kasadaTotalPages, safeKasadaPage]);
+
+  const goToKasadaPage = (targetPage: number, scrollToTop = false) => {
+    const clamped = Math.min(Math.max(1, targetPage), kasadaTotalPages);
+    setKasadaPage(clamped);
+    if (scrollToTop && kasadaTableRef.current) {
+      kasadaTableRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   // Strip 6 subtotal for KPI card
   const tahsildekiSenetlerStrip = groupedData.strips[5];
@@ -1363,7 +1411,10 @@ export function CustomerChecksPage() {
       {/* =========================================================================
           BOTTOM SECTION: KASADA / YAZILAN / AVUKATTAKİ ÇEKLER TABLOSU
          ========================================================================= */}
-      <div className="no-print rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden kasada-bottom-table">
+      <div
+        ref={kasadaTableRef}
+        className="no-print rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden kasada-bottom-table scroll-mt-4"
+      >
         {/* Header & Category Filter Pills */}
         <div className="p-4 border-b border-gray-100 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1599,6 +1650,60 @@ export function CustomerChecksPage() {
               );
             })}
           </div>
+
+          {/* Üst Sayfalama Bilgi ve Geçiş Çubuğu (100+ kayıt olduğunda) */}
+          {!loading && visibleKasadaChecks.length > KASADA_PAGE_SIZE && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 text-xs">
+              <span className="text-gray-600 font-medium">
+                Toplam <strong className="text-gray-900 font-mono">{visibleKasadaChecks.length.toLocaleString('tr-TR')}</strong> kayıttan{' '}
+                <strong className="text-gray-900 font-mono">
+                  {(kasadaStartIdx + 1).toLocaleString('tr-TR')} – {Math.min(kasadaStartIdx + KASADA_PAGE_SIZE, visibleKasadaChecks.length).toLocaleString('tr-TR')}
+                </strong>{' '}
+                arası gösteriliyor (Sayfa <strong className="text-amber-700">{safeKasadaPage}</strong> / {kasadaTotalPages})
+              </span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => goToKasadaPage(1)}
+                  disabled={safeKasadaPage === 1}
+                  className="p-1.5 rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  title="İlk Sayfa"
+                >
+                  <ChevronsLeft size={14} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goToKasadaPage(safeKasadaPage - 1)}
+                  disabled={safeKasadaPage === 1}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  <ChevronLeft size={14} />
+                  <span>Önceki</span>
+                </button>
+                <span className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-bold font-mono">
+                  {safeKasadaPage} / {kasadaTotalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => goToKasadaPage(safeKasadaPage + 1)}
+                  disabled={safeKasadaPage === kasadaTotalPages}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  <span>Sonraki</span>
+                  <ChevronRight size={14} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goToKasadaPage(kasadaTotalPages)}
+                  disabled={safeKasadaPage === kasadaTotalPages}
+                  className="p-1.5 rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  title="Son Sayfa"
+                >
+                  <ChevronsRight size={14} />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Bottom Table Contents */}
@@ -1628,7 +1733,7 @@ export function CustomerChecksPage() {
                   </td>
                 </tr>
               ) : (
-                visibleKasadaChecks.map((c) => {
+                paginatedKasadaChecks.map((c) => {
                   const normalizedCat = getKasadaCategory(c.ciro_edilen).category;
                   const ciroEdilenClean = fixCorruptedTurkishText(c.ciro_edilen || 'KASADA');
                   return (
@@ -1681,9 +1786,22 @@ export function CustomerChecksPage() {
             {/* Table Footer with Subtotal */}
             {visibleKasadaChecks.length > 0 && (
               <tfoot>
+                {kasadaTotalPages > 1 && (
+                  <tr className="bg-amber-50/50 border-t border-gray-200 font-semibold text-xs text-gray-700">
+                    <td colSpan={4} className="py-2 px-3">
+                      Bu Sayfadaki Kayıt: {paginatedKasadaChecks.length} Adet (Sayfa {safeKasadaPage} / {kasadaTotalPages})
+                    </td>
+                    <td className="py-2 px-3 text-right text-xs text-gray-600">
+                      Sayfa Toplamı:
+                    </td>
+                    <td className="py-2 px-3 text-right font-mono text-xs text-amber-900 font-bold">
+                      {formatCurrency(paginatedKasadaTotal)}
+                    </td>
+                  </tr>
+                )}
                 <tr className="bg-gray-50 border-t border-gray-200 font-bold text-xs text-gray-800">
                   <td colSpan={4} className="py-2.5 px-3">
-                    Filtrelenen Kayıt: {visibleKasadaChecks.length} Adet
+                    Filtrelenen Kayıt: {visibleKasadaChecks.length.toLocaleString('tr-TR')} Adet
                   </td>
                   <td className="py-2.5 px-3 text-right text-[13px] text-gray-600">
                     Ara Toplam:
@@ -1696,6 +1814,80 @@ export function CustomerChecksPage() {
             )}
           </table>
         </div>
+
+        {/* Alt Sayfalama Kontrolleri (100'erli Sayfa Geçişi) */}
+        {!loading && visibleKasadaChecks.length > KASADA_PAGE_SIZE && (
+          <div className="px-4 py-3 bg-white border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <div className="text-gray-600 font-medium">
+              Toplam <strong className="text-gray-900 font-mono">{visibleKasadaChecks.length.toLocaleString('tr-TR')}</strong> çekten{' '}
+              <strong className="text-gray-900 font-mono">
+                {(kasadaStartIdx + 1).toLocaleString('tr-TR')} – {Math.min(kasadaStartIdx + KASADA_PAGE_SIZE, visibleKasadaChecks.length).toLocaleString('tr-TR')}
+              </strong>{' '}
+              arası listeleniyor (Sayfa başı {KASADA_PAGE_SIZE} kayıt)
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-1">
+              <button
+                type="button"
+                onClick={() => goToKasadaPage(1, true)}
+                disabled={safeKasadaPage === 1}
+                className="p-1.5 rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                title="İlk Sayfa"
+              >
+                <ChevronsLeft size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={() => goToKasadaPage(safeKasadaPage - 1, true)}
+                disabled={safeKasadaPage === 1}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                <ChevronLeft size={14} />
+                <span>Önceki</span>
+              </button>
+
+              {kasadaPageNumbers.map((p) =>
+                typeof p === 'string' ? (
+                  <span key={p} className="px-1.5 py-1 text-gray-400 font-bold select-none">
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => goToKasadaPage(p, true)}
+                    className={`min-w-[32px] px-2 py-1.5 rounded-lg font-mono font-bold transition-colors ${
+                      p === safeKasadaPage
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                )
+              )}
+
+              <button
+                type="button"
+                onClick={() => goToKasadaPage(safeKasadaPage + 1, true)}
+                disabled={safeKasadaPage === kasadaTotalPages}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                <span>Sonraki</span>
+                <ChevronRight size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={() => goToKasadaPage(kasadaTotalPages, true)}
+                disabled={safeKasadaPage === kasadaTotalPages}
+                className="p-1.5 rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                title="Son Sayfa"
+              >
+                <ChevronsRight size={15} />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
