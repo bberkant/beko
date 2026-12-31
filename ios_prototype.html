@@ -63035,7 +63035,9 @@ function toggleSubTab(tabIndex) {
           rawStatus: rawSt,
           displayStatus: displayCheckStatusMobile(rawSt, 'alinan'),
           note: ozel,
-          isIcTakas: false,
+          ozel_alan: ozel,
+          ozelAlan: ozel,
+          isIcTakas: ozel.toLocaleUpperCase('tr-TR').includes('İÇ TAKAS') || ozel.toLocaleUpperCase('tr-TR').includes('IC TAKAS') || Boolean(c.isIcTakas),
           isNonTakas: !isTakasAlinan,
           isCekten: false
         };
@@ -63063,26 +63065,36 @@ function toggleSubTab(tabIndex) {
         rawStatus: rawSt,
         displayStatus: displayCheckStatusMobile(rawSt, 'kesilen'),
         note: ozel,
-        isIcTakas: ozel.toLocaleUpperCase('tr-TR').includes('İÇ TAKAS') || Boolean(c.isIcTakas),
+        ozel_alan: ozel,
+        ozelAlan: ozel,
+        isIcTakas: ozel.toLocaleUpperCase('tr-TR').includes('İÇ TAKAS') || ozel.toLocaleUpperCase('tr-TR').includes('IC TAKAS') || Boolean(c.isIcTakas),
         isNonTakas: isNonTakasCheckMobile(c),
         isCekten: isCektenCheckMobile(c)
       };
     }
 
+    function isCheckMarkedIcTakasMobile(c) {
+      if (!c) return false;
+      if (c.isIcTakas === true) return true;
+      const ozel = cleanTurkishText(c.ozel_alan !== undefined ? c.ozel_alan : (c.ozelAlan || c.note || '')).toLocaleUpperCase('tr-TR');
+      return ozel.includes('İÇ TAKAS') || ozel.includes('IC TAKAS');
+    }
+
     function exportMobileTakasCorporatePdf() {
       const dash = computeLiveTakasDashboardData();
-      const selISO = (typeof activeTakasSelectedDateISO === 'string' && activeTakasSelectedDateISO)
-        ? activeTakasSelectedDateISO
-        : getTodayISOString();
-      const dayLabel = formatISOToTR(selISO);
-      const dayChecks = (mockChecks || []).filter(c => c.type === 'kesilen' && String(c.dueDateISO || '').slice(0, 10) === selISO);
+      const selISO = (typeof takasSelectedDate === 'string' && takasSelectedDate)
+        ? takasSelectedDate
+        : (dash.targetDateStr || getTodayISOString());
+      const dayLabel = takasViewMode === 'upcoming' ? 'Tüm Yaklaşan Takaslar' : formatISOToTR(selISO);
+      const rawCombined = [...(dash.allTakasChecks || []), ...(dash.nonTakasChecks || [])];
+      const dayChecks = rawCombined.map(normalizeCheckForCard);
       const daySum = dayChecks.reduce((s, c) => s + (Number(c.amount) || 0), 0);
 
       const rowsHtml = dayChecks.map((c, idx) => `
-        <tr>
+        <tr style="${c.isIcTakas ? 'background:#fef2f2;' : ''}">
           <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${idx + 1}</td>
           <td style="border:1px solid #cbd5e1;padding:6px;font-family:monospace;">${escapeMobileHtml(c.no || '—')}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px;font-weight:700;">${escapeMobileHtml(c.bank || '—')}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px;font-weight:700;${c.isIcTakas ? 'color:#dc2626;' : ''}">${escapeMobileHtml(c.bank || c.debtor || '—')}${c.isIcTakas ? ' (İÇ TAKAS)' : (c.isNonTakas ? ' (TAKAS DIŞI)' : '')}</td>
           <td style="border:1px solid #cbd5e1;padding:6px;">${escapeMobileHtml(c.supplier || c.creditor || '—')}</td>
           <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${escapeMobileHtml(c.date || dayLabel)}</td>
           <td style="border:1px solid #cbd5e1;padding:6px;text-align:right;font-weight:700;">${formatNumber(c.amount)} TL</td>
@@ -63266,16 +63278,19 @@ function toggleSubTab(tabIndex) {
                   ${Array.from({ length: maxRows }).map((_, rowIdx) => {
                     const taksitChk = (dash.columns['TAKSİT'] || [])[rowIdx];
                     const taksitDesc = taksitChk ? formatTaksitDescMobile(isHatirAlinanMobile(taksitChk) ? (taksitChk.kesideci || taksitChk.creditor || '') : (taksitChk.creditor || taksitChk.supplier || '')) : '';
+                    const isTaksitIc = isCheckMarkedIcTakasMobile(taksitChk);
+                    const safeTaksitId = taksitChk ? String(taksitChk.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") : '';
                     return `
                       <tr class="h-[31px] divide-x divide-slate-300">
                         ${dash.activeBankCols.map(col => {
                           const chk = (dash.columns[col] || [])[rowIdx];
                           const val = chk ? Number(chk.amount) : 0;
-                          const isIc = chk && (col === 'E.ZİRAAT' || col === 'M.ZİRAAT') && String(chk.ozel_alan || chk.note || '').toLocaleUpperCase('tr-TR').includes('İÇ TAKAS');
-                          return `<td ${chk ? `onclick="openCheckActionModal('${chk.id}')"` : ''} class="px-1.5 py-1 ${chk ? 'cursor-pointer' : ''} ${isIc ? 'bg-red-600 text-white font-[800]' : (val ? 'font-[600] text-slate-900' : '')}">${val ? formatTakasExcelNumber(val) : ''}</td>`;
+                          const isIc = isCheckMarkedIcTakasMobile(chk);
+                          const safeChkId = chk ? String(chk.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") : '';
+                          return `<td ${chk ? `onclick="openCheckActionModal('${safeChkId}')"` : ''} class="px-1.5 py-1 ${chk ? 'cursor-pointer' : ''} ${isIc ? 'bg-red-600 text-white font-[800]' : (val ? 'font-[600] text-slate-900' : '')}">${val ? formatTakasExcelNumber(val) : ''}</td>`;
                         }).join('')}
-                        <td ${taksitChk ? `onclick="openCheckActionModal('${taksitChk.id}')"` : ''} class="px-1.5 py-1 min-w-[82px] ${taksitChk ? 'font-[600] text-slate-900 cursor-pointer' : ''}">${taksitChk ? formatTakasExcelNumber(taksitChk.amount) : ''}</td>
-                        <td ${taksitChk ? `onclick="openCheckActionModal('${taksitChk.id}')"` : ''} class="px-2 py-1 text-left font-[700] text-[10.5px] text-slate-700 uppercase truncate max-w-[140px] ${taksitChk ? 'cursor-pointer' : ''}">${taksitDesc || ''}</td>
+                        <td ${taksitChk ? `onclick="openCheckActionModal('${safeTaksitId}')"` : ''} class="px-1.5 py-1 min-w-[82px] ${taksitChk ? 'cursor-pointer ' + (isTaksitIc ? 'bg-red-600 text-white font-[800]' : 'font-[600] text-slate-900') : ''}">${taksitChk ? formatTakasExcelNumber(taksitChk.amount) : ''}</td>
+                        <td ${taksitChk ? `onclick="openCheckActionModal('${safeTaksitId}')"` : ''} class="px-2 py-1 text-left font-[700] text-[10.5px] uppercase truncate max-w-[140px] ${taksitChk ? 'cursor-pointer ' + (isTaksitIc ? 'bg-red-600 text-white font-[800]' : 'text-slate-700') : 'text-slate-700'}">${taksitDesc || ''}</td>
                       </tr>
                     `;
                   }).join('')}
@@ -63311,7 +63326,8 @@ function toggleSubTab(tabIndex) {
                     id: rawChk.id,
                     credDisp: formatTaksitDescMobile(isHatirAlinanMobile(rawChk) ? (rawChk.kesideci || rawChk.creditor || '-') : (rawChk.creditor || rawChk.supplier || rawChk.kesideci || '-')),
                     bankDisp: colDisp,
-                    amtNum: Number(rawChk.amount || 0)
+                    amtNum: Number(rawChk.amount || 0),
+                    isIc: isCheckMarkedIcTakasMobile(rawChk)
                   });
                 });
               });
@@ -63321,7 +63337,8 @@ function toggleSubTab(tabIndex) {
                   id: rawChk.id,
                   credDisp: formatTaksitDescMobile(isHatirAlinanMobile(rawChk) ? (rawChk.kesideci || rawChk.creditor || '-') : (rawChk.creditor || rawChk.supplier || rawChk.kesideci || '-')),
                   bankDisp: rawBank,
-                  amtNum: Number(rawChk.amount || 0)
+                  amtNum: Number(rawChk.amount || 0),
+                  isIc: isCheckMarkedIcTakasMobile(rawChk)
                 });
               });
               sortedTakasRows.sort((a, b) => {
@@ -63347,13 +63364,16 @@ function toggleSubTab(tabIndex) {
                         </tr>
                       </thead>
                       <tbody class="divide-y divide-slate-200">
-                        ${sortedTakasRows.length > 0 ? sortedTakasRows.map(row => `
-                          <tr onclick="openCheckActionModal('${row.id}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[28px]">
-                            <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${row.credDisp}</td>
-                            <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 uppercase truncate">${row.bankDisp}</td>
-                            <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(row.amtNum)}</td>
+                        ${sortedTakasRows.length > 0 ? sortedTakasRows.map(row => {
+                          const safeRowId = String(row.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                          return `
+                          <tr onclick="openCheckActionModal('${safeRowId}')" class="${row.isIc ? 'bg-red-50/90 hover:bg-red-100/80' : 'bg-white hover:bg-slate-50'} cursor-pointer h-[28px]">
+                            <td class="px-2 py-1 font-[600] ${row.isIc ? 'text-red-700' : 'text-slate-800'} uppercase truncate">${row.isIc ? '<span class="inline-block px-1 py-0.2 mr-1 rounded bg-red-600 text-white text-[8.5px] font-[800] align-middle">İÇ</span>' : ''}${row.credDisp}</td>
+                            <td class="px-2 py-1 text-[10px] font-[600] ${row.isIc ? 'text-red-700' : 'text-slate-600'} uppercase truncate">${row.bankDisp}</td>
+                            <td class="px-2 py-1 text-right font-[700] ${row.isIc ? 'text-red-700' : 'text-slate-900'} truncate">${formatCompactTableAmount(row.amtNum)}</td>
                           </tr>
-                        `).join('') : `
+                        `;
+                        }).join('') : `
                           <tr><td colspan="3" class="px-2 py-2.5 text-center text-slate-400 text-[11px]">Seçili tarihte takasta olan çek bulunmamaktadır.</td></tr>
                         `}
                       </tbody>
@@ -63388,11 +63408,13 @@ function toggleSubTab(tabIndex) {
                       const credDisp = formatTaksitDescMobile(rawChk.creditor || rawChk.supplier || rawChk.kesideci || '-');
                       const bankDisp = formatTaksitDescMobile(rawChk.debtor || rawChk.bank_name || rawChk.bank || '');
                       const amtNum = Number(rawChk.amount || 0);
+                      const isIc = isCheckMarkedIcTakasMobile(rawChk);
+                      const safeRawId = String(rawChk.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
                       return `
-                        <tr onclick="openCheckActionModal('${rawChk.id}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[28px]">
-                          <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${credDisp}</td>
-                          <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 uppercase truncate">${bankDisp}</td>
-                          <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(amtNum)}</td>
+                        <tr onclick="openCheckActionModal('${safeRawId}')" class="${isIc ? 'bg-red-50/90 hover:bg-red-100/80' : 'bg-white hover:bg-slate-50'} cursor-pointer h-[28px]">
+                          <td class="px-2 py-1 font-[600] ${isIc ? 'text-red-700' : 'text-slate-800'} uppercase truncate">${isIc ? '<span class="inline-block px-1 py-0.2 mr-1 rounded bg-red-600 text-white text-[8.5px] font-[800] align-middle">İÇ</span>' : ''}${credDisp}</td>
+                          <td class="px-2 py-1 text-[10px] font-[600] ${isIc ? 'text-red-700' : 'text-slate-600'} uppercase truncate">${bankDisp}</td>
+                          <td class="px-2 py-1 text-right font-[700] ${isIc ? 'text-red-700' : 'text-slate-900'} truncate">${formatCompactTableAmount(amtNum)}</td>
                         </tr>
                       `;
                     }).join('') : `
@@ -63637,16 +63659,19 @@ function toggleSubTab(tabIndex) {
                 ${Array.from({ length: maxRows }).map((_, rowIdx) => {
                   const taksitChk = (dash.columns['TAKSİT'] || [])[rowIdx];
                   const taksitDesc = taksitChk ? formatTaksitDescMobile(isHatirAlinanMobile(taksitChk) ? (taksitChk.kesideci || taksitChk.creditor || '') : (taksitChk.creditor || taksitChk.supplier || '')) : '';
+                  const isTaksitIc = isCheckMarkedIcTakasMobile(taksitChk);
+                  const safeTaksitId = taksitChk ? String(taksitChk.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") : '';
                   return `
                     <tr class="h-[31px] divide-x divide-slate-300">
                       ${dash.activeBankCols.map(col => {
                         const chk = (dash.columns[col] || [])[rowIdx];
                         const val = chk ? Number(chk.amount) : 0;
-                        const isIc = chk && (col === 'E.ZİRAAT' || col === 'M.ZİRAAT') && String(chk.ozel_alan || chk.note || '').toLocaleUpperCase('tr-TR').includes('İÇ TAKAS');
-                        return `<td ${chk ? `onclick="openCheckActionModal('${chk.id}')"` : ''} class="px-1.5 py-1 ${chk ? 'cursor-pointer' : ''} ${isIc ? 'bg-red-600 text-white font-[800]' : (val ? 'font-[600] text-slate-900' : '')}">${val ? formatTakasExcelNumber(val) : ''}</td>`;
+                        const isIc = isCheckMarkedIcTakasMobile(chk);
+                        const safeChkId = chk ? String(chk.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") : '';
+                        return `<td ${chk ? `onclick="openCheckActionModal('${safeChkId}')"` : ''} class="px-1.5 py-1 ${chk ? 'cursor-pointer' : ''} ${isIc ? 'bg-red-600 text-white font-[800]' : (val ? 'font-[600] text-slate-900' : '')}">${val ? formatTakasExcelNumber(val) : ''}</td>`;
                       }).join('')}
-                      <td ${taksitChk ? `onclick="openCheckActionModal('${taksitChk.id}')"` : ''} class="px-1.5 py-1 min-w-[82px] ${taksitChk ? 'font-[600] text-slate-900 cursor-pointer' : ''}">${taksitChk ? formatTakasExcelNumber(taksitChk.amount) : ''}</td>
-                      <td ${taksitChk ? `onclick="openCheckActionModal('${taksitChk.id}')"` : ''} class="px-2 py-1 text-left font-[700] text-[10.5px] text-slate-700 uppercase truncate max-w-[140px] ${taksitChk ? 'cursor-pointer' : ''}">${taksitDesc || ''}</td>
+                      <td ${taksitChk ? `onclick="openCheckActionModal('${safeTaksitId}')"` : ''} class="px-1.5 py-1 min-w-[82px] ${taksitChk ? 'cursor-pointer ' + (isTaksitIc ? 'bg-red-600 text-white font-[800]' : 'font-[600] text-slate-900') : ''}">${taksitChk ? formatTakasExcelNumber(taksitChk.amount) : ''}</td>
+                      <td ${taksitChk ? `onclick="openCheckActionModal('${safeTaksitId}')"` : ''} class="px-2 py-1 text-left font-[700] text-[10.5px] uppercase truncate max-w-[140px] ${taksitChk ? 'cursor-pointer ' + (isTaksitIc ? 'bg-red-600 text-white font-[800]' : 'text-slate-700') : 'text-slate-700'}">${taksitDesc || ''}</td>
                     </tr>
                   `;
                 }).join('')}
@@ -63679,7 +63704,8 @@ function toggleSubTab(tabIndex) {
                   id: rawChk.id,
                   credDisp: formatTaksitDescMobile(isHatirAlinanMobile(rawChk) ? (rawChk.kesideci || rawChk.creditor || '-') : (rawChk.creditor || rawChk.supplier || rawChk.kesideci || '-')),
                   bankDisp: colDisp,
-                  amtNum: Number(rawChk.amount || 0)
+                  amtNum: Number(rawChk.amount || 0),
+                  isIc: isCheckMarkedIcTakasMobile(rawChk)
                 });
               });
             });
@@ -63689,7 +63715,8 @@ function toggleSubTab(tabIndex) {
                 id: rawChk.id,
                 credDisp: formatTaksitDescMobile(isHatirAlinanMobile(rawChk) ? (rawChk.kesideci || rawChk.creditor || '-') : (rawChk.creditor || rawChk.supplier || rawChk.kesideci || '-')),
                 bankDisp: rawBank,
-                amtNum: Number(rawChk.amount || 0)
+                amtNum: Number(rawChk.amount || 0),
+                isIc: isCheckMarkedIcTakasMobile(rawChk)
               });
             });
             sortedTakasRows.sort((a, b) => {
@@ -63716,13 +63743,16 @@ function toggleSubTab(tabIndex) {
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200">
-                      ${sortedTakasRows.length > 0 ? sortedTakasRows.map(row => `
-                        <tr onclick="openCheckActionModal('${row.id}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[28px]">
-                          <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${row.credDisp}</td>
-                          <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 uppercase truncate">${row.bankDisp}</td>
-                          <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(row.amtNum)}</td>
+                      ${sortedTakasRows.length > 0 ? sortedTakasRows.map(row => {
+                        const safeRowId = String(row.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                        return `
+                        <tr onclick="openCheckActionModal('${safeRowId}')" class="${row.isIc ? 'bg-red-50/90 hover:bg-red-100/80' : 'bg-white hover:bg-slate-50'} cursor-pointer h-[28px]">
+                          <td class="px-2 py-1 font-[600] ${row.isIc ? 'text-red-700' : 'text-slate-800'} uppercase truncate">${row.isIc ? '<span class="inline-block px-1 py-0.2 mr-1 rounded bg-red-600 text-white text-[8.5px] font-[800] align-middle">İÇ</span>' : ''}${row.credDisp}</td>
+                          <td class="px-2 py-1 text-[10px] font-[600] ${row.isIc ? 'text-red-700' : 'text-slate-600'} uppercase truncate">${row.bankDisp}</td>
+                          <td class="px-2 py-1 text-right font-[700] ${row.isIc ? 'text-red-700' : 'text-slate-900'} truncate">${formatCompactTableAmount(row.amtNum)}</td>
                         </tr>
-                      `).join('') : `
+                      `;
+                      }).join('') : `
                         <tr><td colspan="3" class="px-2 py-2.5 text-center text-slate-400 text-[11px]">Seçili tarihte takasta olan çek bulunmamaktadır.</td></tr>
                       `}
                     </tbody>
@@ -63758,11 +63788,13 @@ function toggleSubTab(tabIndex) {
                       const credDisp = formatTaksitDescMobile(rawChk.creditor || rawChk.supplier || rawChk.kesideci || '-');
                       const bankDisp = formatTaksitDescMobile(rawChk.debtor || rawChk.bank_name || rawChk.bank || '');
                       const amtNum = Number(rawChk.amount || 0);
+                      const isIc = isCheckMarkedIcTakasMobile(rawChk);
+                      const safeRawId = String(rawChk.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
                       return `
-                        <tr onclick="openCheckActionModal('${rawChk.id}')" class="bg-white hover:bg-slate-50 cursor-pointer h-[28px]">
-                          <td class="px-2 py-1 font-[600] text-slate-800 uppercase truncate">${credDisp}</td>
-                          <td class="px-2 py-1 text-[10px] font-[600] text-slate-600 uppercase truncate">${bankDisp}</td>
-                          <td class="px-2 py-1 text-right font-[700] text-slate-900 truncate">${formatCompactTableAmount(amtNum)}</td>
+                        <tr onclick="openCheckActionModal('${safeRawId}')" class="${isIc ? 'bg-red-50/90 hover:bg-red-100/80' : 'bg-white hover:bg-slate-50'} cursor-pointer h-[28px]">
+                          <td class="px-2 py-1 font-[600] ${isIc ? 'text-red-700' : 'text-slate-800'} uppercase truncate">${isIc ? '<span class="inline-block px-1 py-0.2 mr-1 rounded bg-red-600 text-white text-[8.5px] font-[800] align-middle">İÇ</span>' : ''}${credDisp}</td>
+                          <td class="px-2 py-1 text-[10px] font-[600] ${isIc ? 'text-red-700' : 'text-slate-600'} uppercase truncate">${bankDisp}</td>
+                          <td class="px-2 py-1 text-right font-[700] ${isIc ? 'text-red-700' : 'text-slate-900'} truncate">${formatCompactTableAmount(amtNum)}</td>
                         </tr>
                       `;
                     }).join('')}
@@ -64269,165 +64301,484 @@ function toggleSubTab(tabIndex) {
       }
     }
 
-    function renderChecks() {
-      renderTakasScreen();
+    function renderChecks(forceImmediate = false) {
+      renderTakasScreen(forceImmediate);
       renderCheckListScreen();
     }
 
-    function findCheckByIdAny(checkId) {
-      const strId = String(checkId);
-      const inMock = (mockChecks || []).find(c => String(c.id) === strId);
-      if (inMock) return normalizeCheckForCard(inMock);
+    const mobileRecentOptimisticCheckEdits = new Map();
+    const MOBILE_TAKAS_BANK_COLUMNS = [
+      'ALBARAKA', 'E.DENİZ', 'E.ZİRAAT', 'M.ZİRAAT',
+      'M.DENİZ', 'E.İŞBANK', 'M.İŞBANK', 'M.GARANTİ',
+      'M.AKBANK', 'M.YAPI', 'TAKSİT'
+    ];
+
+    function registerMobileOptimisticCheckPatch(checkId, patch, deleted = false) {
+      const strId = String(checkId || '');
+      if (!strId) return;
+      const prev = mobileRecentOptimisticCheckEdits.get(strId);
+      mobileRecentOptimisticCheckEdits.set(strId, {
+        patch: { ...(prev && prev.patch ? prev.patch : {}), ...(patch || {}) },
+        deleted: Boolean(deleted),
+        expiresAt: Date.now() + 30000
+      });
+    }
+
+    function applyMobileOptimisticCheckPatches(rows) {
+      if (!Array.isArray(rows) || mobileRecentOptimisticCheckEdits.size === 0) return rows;
+      const now = Date.now();
+      for (const [k, v] of mobileRecentOptimisticCheckEdits.entries()) {
+        if (!v || v.expiresAt <= now) mobileRecentOptimisticCheckEdits.delete(k);
+      }
+      if (mobileRecentOptimisticCheckEdits.size === 0) return rows;
+      return rows
+        .filter(r => {
+          const entry = r && r.id !== undefined ? mobileRecentOptimisticCheckEdits.get(String(r.id)) : null;
+          return !(entry && entry.deleted);
+        })
+        .map(r => {
+          const entry = r && r.id !== undefined ? mobileRecentOptimisticCheckEdits.get(String(r.id)) : null;
+          if (!entry || !entry.patch) return r;
+          return { ...r, ...entry.patch };
+        });
+    }
+
+    function findRawCheckByIdMobile(checkId) {
+      const strId = String(checkId || '');
+      if (!strId) return null;
       const raw = (liveRawEbsChecks || []).find(c => String(c.id) === strId);
-      if (raw) return normalizeCheckForCard(raw);
+      if (raw) return raw;
+      const inMock = (mockChecks || []).find(c => String(c.id) === strId);
+      if (inMock) return inMock;
       try {
         const dash = computeLiveTakasDashboardData();
-        const dyn = [...(dash.allTakasChecks || []), ...(dash.nonTakasChecks || [])].find(c => String(c.id) === strId);
-        if (dyn) return normalizeCheckForCard(dyn);
+        const dyn = [
+          ...(dash.allTakasChecks || []),
+          ...(dash.nonTakasChecks || []),
+          ...(dash.icTakasChecks || []),
+          ...(dash.paidForDate || [])
+        ].find(c => String(c.id) === strId);
+        if (dyn) return dyn;
       } catch (_e) {}
-      return mockChecks[0] ? normalizeCheckForCard(mockChecks[0]) : null;
+      return null;
+    }
+
+    function findCheckByIdAny(checkId) {
+      const raw = findRawCheckByIdMobile(checkId);
+      return raw ? normalizeCheckForCard(raw) : null;
+    }
+
+    function buildUpdatedCheckOzelAlanMobile(existingOzelRaw, opts) {
+      const existing = cleanTurkishText(existingOzelRaw || '').trim();
+      const existingUpper = existing.toLocaleUpperCase('tr-TR');
+      const ccMatch = existing.match(/CC_[^\s]+/i);
+      const faturaMatch = existing.match(/FATURA_[^\s]+/i);
+      const hasCekten = Boolean((opts && opts.isCekten) || existingUpper.includes('ÇEKTEN') || existingUpper.includes('CEKTEN'));
+      const curNonTakas = existingUpper.includes('TAKASTA OLMAYAN');
+      const curIcTakas = existingUpper.includes('İÇ TAKAS') || existingUpper.includes('IC TAKAS');
+
+      const nextNonTakas = (opts && typeof opts.nonTakas === 'boolean') ? opts.nonTakas : curNonTakas;
+      const nextIcTakas = (opts && typeof opts.icTakas === 'boolean') ? opts.icTakas : curIcTakas;
+
+      let res = nextNonTakas ? 'TAKASTA OLMAYAN' : 'TAKASTA';
+      if (nextIcTakas) res += ' - İÇ TAKAS';
+      if (ccMatch) res += ` - ${ccMatch[0]}`;
+      else if (faturaMatch) res += ` - ${faturaMatch[0]}`;
+      else if (hasCekten) res += ' - ÇEKTEN';
+      return res;
+    }
+
+    function persistChecksLocalStateMobile() {
+      try {
+        const compactForCache = (liveRawEbsChecks || []).filter(c => {
+          if (!c || String(c.id || '').startsWith('cekten_')) return false;
+          if (!isCheckPaidMobile(c.status || c.rawStatus)) return true;
+          return String(c.due_date || c.dueDateISO || '').slice(0, 10) >= '2026-10-15';
+        });
+        if (compactForCache.length > 0) {
+          saveMobileLiveCache('checks', { ebsRows: compactForCache });
+        }
+      } catch (_e) {}
+    }
+
+    function applyLocalCheckPatchMobile(checkId, dbPatch, removeRecord = false) {
+      const strId = String(checkId || '');
+      if (!strId) return;
+
+      if (removeRecord) {
+        liveRawEbsChecks = (liveRawEbsChecks || []).filter(x => String(x.id) !== strId);
+        mockChecks = (mockChecks || []).filter(x => String(x.id) !== strId);
+        registerMobileOptimisticCheckPatch(strId, { status: 'Ödendi' }, true);
+        persistChecksLocalStateMobile();
+        renderChecks(true);
+        updateLiveDashboardStats();
+        return;
+      }
+
+      const nextOzel = dbPatch.ozel_alan !== undefined ? dbPatch.ozel_alan : undefined;
+      const nextIsIc = nextOzel !== undefined
+        ? (nextOzel.toLocaleUpperCase('tr-TR').includes('İÇ TAKAS') || nextOzel.toLocaleUpperCase('tr-TR').includes('IC TAKAS'))
+        : undefined;
+      const nextPaid = dbPatch.status !== undefined ? isCheckPaidMobile(dbPatch.status) : undefined;
+
+      const patchTargetObj = (obj) => {
+        if (!obj) return;
+        if (dbPatch.ozel_alan !== undefined) {
+          obj.ozel_alan = dbPatch.ozel_alan;
+          obj.ozelAlan = dbPatch.ozel_alan;
+          obj.note = dbPatch.ozel_alan;
+          obj.isIcTakas = nextIsIc;
+        }
+        if (dbPatch.status !== undefined) {
+          obj.status = dbPatch.status;
+          obj.rawStatus = dbPatch.status;
+        } else if (nextIsIc !== undefined && !isCheckPaidMobile(obj.status || obj.rawStatus)) {
+          if (obj.status === 'takas' || obj.status === 'ic_takas' || obj.status === 'nontakas') {
+            obj.status = nextIsIc ? 'ic_takas' : (String(dbPatch.ozel_alan || '').includes('TAKASTA OLMAYAN') ? 'nontakas' : 'takas');
+          }
+        }
+        if (dbPatch.debtor !== undefined) obj.debtor = dbPatch.debtor;
+        if (dbPatch.bank_name !== undefined) {
+          obj.bank_name = dbPatch.bank_name;
+          obj.bank = dbPatch.bank_name;
+          obj.rawBank = dbPatch.bank_name;
+        }
+        if (dbPatch.creditor !== undefined) {
+          obj.creditor = dbPatch.creditor;
+          obj.supplier = dbPatch.creditor;
+        }
+        if (dbPatch.amount !== undefined) obj.amount = Number(dbPatch.amount) || 0;
+        if (dbPatch.due_date !== undefined) {
+          obj.due_date = dbPatch.due_date;
+          obj.dueDateISO = dbPatch.due_date;
+          obj.date = formatISOToTR(dbPatch.due_date);
+        }
+      };
+
+      const rawItem = (liveRawEbsChecks || []).find(x => String(x.id) === strId);
+      if (rawItem) patchTargetObj(rawItem);
+
+      const mockItem = (mockChecks || []).find(x => String(x.id) === strId);
+      if (mockItem) {
+        patchTargetObj(mockItem);
+        if (nextPaid === true) {
+          mockChecks = mockChecks.filter(x => String(x.id) !== strId);
+        }
+      } else if (nextPaid === false && rawItem && isGenuineEbsCheckRecordMobile(rawItem)) {
+        const mapped = mapEbsRowsToMobileChecks([rawItem]);
+        if (mapped.length > 0) mockChecks = [mapped[0], ...(mockChecks || [])];
+      }
+
+      registerMobileOptimisticCheckPatch(strId, dbPatch, false);
+      persistChecksLocalStateMobile();
+      renderChecks(true);
+      updateLiveDashboardStats();
+    }
+
+    async function materializeDynamicTakasCheckIfNeededMobile(rawCheck, overrides) {
+      const strId = String((rawCheck && rawCheck.id) || '');
+      const isDynCc = strId.startsWith('cc_');
+      const isDynCekten = strId.startsWith('cekten_');
+      const isDynBill = strId.startsWith('bill_');
+      if (!isDynCc && !isDynCekten && !isDynBill) {
+        return { materialized: false, id: strId, error: null };
+      }
+
+      const orgId = '13b8da90-27d1-440d-a8f4-eb50dadd6391';
+      const localId = Math.floor(Date.now() % 10000000);
+      const dueStr = String(
+        (overrides && overrides.due_date) ||
+        rawCheck.due_date ||
+        rawCheck.dueDateISO ||
+        takasSelectedDate ||
+        getTodayISOString()
+      ).slice(0, 10);
+
+      const defaultBank = isDynCekten ? 'ÇEKTEN' : (isDynCc ? 'TAKSİT' : (rawCheck.bank_name || rawCheck.debtor || 'TAKSİT'));
+      const insertPayload = {
+        organization_id: orgId,
+        check_type: 'kesilen',
+        local_id: localId,
+        status: (overrides && overrides.status) || 'Tahsilde',
+        due_date: dueStr,
+        issue_date: dueStr,
+        amount: (overrides && overrides.amount !== undefined) ? Number(overrides.amount) : (Number(rawCheck.amount) || 0),
+        para_birimi: 'TRY',
+        creditor: (overrides && overrides.creditor) || rawCheck.creditor || rawCheck.supplier || '',
+        debtor: (overrides && overrides.debtor) || (rawCheck.debtor === 'ÇEKTEN HESABI' ? 'ÇEKTEN' : rawCheck.debtor) || defaultBank,
+        bank_name: (overrides && overrides.bank_name) || rawCheck.bank_name || defaultBank,
+        ozel_alan: (overrides && overrides.ozel_alan) || rawCheck.ozel_alan || rawCheck.note || 'TAKASTA'
+      };
+
+      const tempRow = {
+        ...rawCheck,
+        ...insertPayload,
+        id: `temp_${localId}`,
+        date: formatISOToTR(dueStr),
+        dueDateISO: dueStr,
+        note: insertPayload.ozel_alan,
+        ozelAlan: insertPayload.ozel_alan,
+        isIcTakas: insertPayload.ozel_alan.toLocaleUpperCase('tr-TR').includes('İÇ TAKAS')
+      };
+
+      liveRawEbsChecks = [tempRow, ...(liveRawEbsChecks || []).filter(x => String(x.id) !== strId)];
+      renderChecks(true);
+      updateLiveDashboardStats();
+
+      if (!liveSupabase) {
+        return { materialized: true, id: tempRow.id, error: null };
+      }
+
+      const { data, error } = await liveSupabase.from('ebs_checks').insert(insertPayload).select('*').single();
+      if (error) {
+        return { materialized: true, id: tempRow.id, error };
+      }
+      const rowData = Array.isArray(data) ? data[0] : data;
+      const savedRow = (rowData && rowData.id) ? rowData : { ...insertPayload, id: tempRow.id };
+      liveRawEbsChecks = (liveRawEbsChecks || []).map(x => String(x.id) === tempRow.id ? { ...tempRow, ...savedRow } : x);
+      registerMobileOptimisticCheckPatch(savedRow.id, insertPayload, false);
+      persistChecksLocalStateMobile();
+      renderChecks(true);
+      updateLiveDashboardStats();
+      return { materialized: true, id: String(savedRow.id), error: null };
     }
 
     function openCheckActionModal(checkId) {
-      const check = findCheckByIdAny(checkId);
-      if (!check) return;
+      const rawCheck = findRawCheckByIdMobile(checkId);
+      const check = rawCheck ? normalizeCheckForCard(rawCheck) : null;
+      if (!check) {
+        showToast('Çek kaydı bulunamadı');
+        return;
+      }
       const sheet = document.getElementById('action-bottom-sheet');
       const content = document.getElementById('bottom-sheet-content');
       const isAlinan = check.type === 'alinan';
+      const isPaid = isCheckPaidMobile(check.rawStatus);
+      const isHatir = isHatirAlinanMobile(rawCheck);
+      const showTakasControls = !isAlinan || isHatir || !check.isNonTakas || check.isIcTakas || currentScreen === 'takas_cekleri' || currentScreen === 'dashboard';
+      const safeId = String(check.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeCari = String(check.supplier || check.kesideci || check.debtor || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+      const statusBadgesHtml = `
+        <div class="flex items-center gap-1.5 flex-wrap mt-1">
+          <span class="text-[9.5px] font-[800] uppercase px-1.5 py-0.5 rounded ${isAlinan ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-kt-primary'}">${isAlinan ? 'EBS Alınan Çek' : 'EBS Kesilen Çek'}</span>
+          ${isPaid ? `<span class="text-[9.5px] font-[800] uppercase px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">✓ ÖDENDİ</span>` : (
+            check.isNonTakas
+              ? `<span class="text-[9.5px] font-[800] uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">TAKASTA DEĞİL</span>`
+              : `<span class="text-[9.5px] font-[800] uppercase px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">TAKASTA</span>`
+          )}
+          ${check.isIcTakas ? `<span class="text-[9.5px] font-[800] uppercase px-1.5 py-0.5 rounded bg-red-600 text-white">🔴 İÇ TAKAS</span>` : ''}
+          ${check.isCekten ? `<span class="text-[9.5px] font-[800] uppercase px-1.5 py-0.5 rounded bg-purple-100 text-purple-800">ÇEKTEN</span>` : ''}
+        </div>
+      `;
 
       const detailBoxHtml = isAlinan ? `
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-[11.5px] space-y-1 text-slate-600">
-          <div class="flex justify-between gap-2"><span class="text-slate-400 font-semibold">Keşideci:</span><strong class="text-slate-900 text-right">${check.kesideci || '-'}</strong></div>
-          <div class="flex justify-between gap-2"><span class="text-slate-400 font-semibold">Ciro Eden:</span><strong class="text-slate-900 text-right">${check.creditor || check.supplier || '-'}</strong></div>
-          <div class="flex justify-between gap-2"><span class="text-slate-400 font-semibold">Çek Bankası / Şube:</span><strong class="text-slate-900 text-right">${check.rawBank || check.bank || '-'}${check.bankBranch ? ' / ' + check.bankBranch : ''}</strong></div>
-          <div class="flex justify-between gap-2"><span class="text-slate-400 font-semibold">Verilen Yer / Tahsildar:</span><strong class="text-emerald-700 text-right">${check.ciroEdilen || '-'}${check.tahsildarBanka ? ' (' + check.tahsildarBanka + ')' : ''}</strong></div>
-          <div class="flex justify-between gap-2"><span class="text-slate-400 font-semibold">Durum / Evrak No:</span><strong class="text-slate-900 text-right">${check.displayStatus || check.rawStatus} • #${check.no || '-'}</strong></div>
-          ${(check.asilAlacakli || check.note) ? `<div class="pt-1 border-t border-slate-200/70 text-[11px] text-slate-600"><strong>Not:</strong> ${[check.asilAlacakli, check.note].filter(Boolean).join(' — ')}</div>` : ''}
+          <div class="flex justify-between gap-2"><span class="text-slate-400 font-semibold">Keşideci:</span><strong class="text-slate-900 text-right">${escapeMobileHtml(check.kesideci || '-')}</strong></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-400 font-semibold">Ciro Eden:</span><strong class="text-slate-900 text-right">${escapeMobileHtml(check.creditor || check.supplier || '-')}</strong></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-400 font-semibold">Çek Bankası / Şube:</span><strong class="text-slate-900 text-right">${escapeMobileHtml(check.rawBank || check.bank || '-')}${check.bankBranch ? ' / ' + escapeMobileHtml(check.bankBranch) : ''}</strong></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-400 font-semibold">Verilen Yer / Tahsildar:</span><strong class="text-emerald-700 text-right">${escapeMobileHtml(check.ciroEdilen || '-')}${check.tahsildarBanka ? ' (' + escapeMobileHtml(check.tahsildarBanka) + ')' : ''}</strong></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-400 font-semibold">Durum / Evrak No:</span><strong class="text-slate-900 text-right">${escapeMobileHtml(check.displayStatus || check.rawStatus)} • #${escapeMobileHtml(check.no || '-')}</strong></div>
+          ${(check.asilAlacakli || check.note) ? `<div class="pt-1 border-t border-slate-200/70 text-[11px] text-slate-600"><strong>Not:</strong> ${escapeMobileHtml([check.asilAlacakli, check.note].filter(Boolean).join(' — '))}</div>` : ''}
         </div>
       ` : `
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-[11.5px] space-y-1 text-slate-600">
-          <div class="flex justify-between gap-2"><span class="text-slate-400 font-semibold">Verilen Firma / Alacaklı:</span><strong class="text-slate-900 text-right">${check.supplier || '-'}</strong></div>
-          <div class="flex justify-between gap-2"><span class="text-slate-400 font-semibold">Asıl Borçlu / Banka:</span><strong class="text-slate-900 text-right">${check.debtor || check.bank || '-'}</strong></div>
-          <div class="flex justify-between gap-2"><span class="text-slate-400 font-semibold">Durum / Evrak No:</span><strong class="text-slate-900 text-right">${check.displayStatus || check.rawStatus} • #${check.no || '-'}</strong></div>
-          ${check.note ? `<div class="pt-1 border-t border-slate-200/70 text-[11px] text-slate-600"><strong>Açıklama:</strong> ${check.note}</div>` : ''}
+          <div class="flex justify-between gap-2"><span class="text-slate-400 font-semibold">Verilen Firma / Alacaklı:</span><strong class="text-slate-900 text-right">${escapeMobileHtml(check.supplier || '-')}</strong></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-400 font-semibold">Asıl Borçlu / Banka:</span><strong class="text-slate-900 text-right">${escapeMobileHtml(check.debtor || check.bank || '-')}</strong></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-400 font-semibold">Durum / Evrak No:</span><strong class="text-slate-900 text-right">${escapeMobileHtml(check.displayStatus || check.rawStatus)} • #${escapeMobileHtml(check.no || '-')}</strong></div>
+          ${check.note ? `<div class="pt-1 border-t border-slate-200/70 text-[11px] text-slate-600"><strong>Özel Alan / Not:</strong> ${escapeMobileHtml(check.note)}</div>` : ''}
         </div>
       `;
 
       content.innerHTML = `
-        <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+        <div class="flex justify-between items-start border-b border-gray-100 pb-3">
           <div class="min-w-0 pr-2">
-            <span class="text-[9.5px] font-[800] uppercase px-1.5 py-0.5 rounded ${isAlinan ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-kt-primary'}">${isAlinan ? 'EBS Alınan Çek' : 'EBS Kesilen Çek'}</span>
-            <h3 class="text-sm font-black text-slate-900 truncate mt-1">${isAlinan ? (check.kesideci || check.supplier) : (check.supplier || check.debtor)}</h3>
-            <p class="text-xs text-slate-500 font-semibold">${formatNumber(check.amount)} TL • ${isAlinan ? (check.rawBank || check.bank) : (check.debtor || check.bank)} • Vade: ${check.date}</p>
+            ${statusBadgesHtml}
+            <h3 class="text-sm font-black text-slate-900 truncate mt-1.5">${escapeMobileHtml(isAlinan ? (check.kesideci || check.supplier) : (check.supplier || check.debtor))}</h3>
+            <p class="text-xs text-slate-500 font-semibold">${formatNumber(check.amount)} TL • ${escapeMobileHtml(isAlinan ? (check.rawBank || check.bank) : (check.debtor || check.bank))} • Vade: ${escapeMobileHtml(check.date)}</p>
           </div>
           <button onclick="closeBottomSheet()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold shrink-0">✕</button>
         </div>
 
         ${detailBoxHtml}
 
-        <div class="space-y-2 text-xs font-bold pt-1">
-          <button onclick="openCariDetailByName('${String(check.supplier || check.kesideci || check.debtor).replace(/'/g, "\\'")}'); closeBottomSheet();" class="w-full text-left p-3 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 flex justify-between items-center">
-            <span>📄 ${isAlinan ? 'Ciro Eden / Keşideci' : 'Alacaklı'} Cari Hareketlerini İncele</span>
+        <div class="space-y-1.5 text-xs font-bold pt-1 max-h-[52vh] overflow-y-auto no-scrollbar">
+          ${showTakasControls ? `
+          <button onclick="setCheckIcTakas('${safeId}', ${check.isIcTakas ? 'false' : 'true'})" class="w-full text-left p-2.5 rounded-xl ${check.isIcTakas ? 'bg-red-600 text-white shadow-xs' : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200/70'} flex justify-between items-center">
+            <span>${check.isIcTakas ? '⚪ İç Takastan Çıkar (Normal Takasa Dön)' : '🔴 İç Takas Yap (Kırmızı Sabitle & Devret)'}</span>
+            <span class="text-[10px] font-extrabold">${check.isIcTakas ? 'AKTİF ✓' : '&gt;'}</span>
+          </button>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="setCheckTakasStatus('${safeId}', 'takasta')" class="text-left p-2.5 rounded-xl ${!check.isNonTakas && !isPaid ? 'bg-blue-600 text-white shadow-xs' : 'bg-blue-50 text-blue-700 hover:bg-blue-100'} flex justify-between items-center">
+              <span>🟢 Takasta</span>
+              <span class="text-[10px]">${!check.isNonTakas && !isPaid ? '✓' : '&gt;'}</span>
+            </button>
+            <button onclick="setCheckTakasStatus('${safeId}', 'nontakas')" class="text-left p-2.5 rounded-xl ${check.isNonTakas && !isPaid ? 'bg-amber-500 text-white shadow-xs' : 'bg-amber-50 text-amber-800 hover:bg-amber-100'} flex justify-between items-center">
+              <span>🟡 Takasta Değil</span>
+              <span class="text-[10px]">${check.isNonTakas && !isPaid ? '✓' : '&gt;'}</span>
+            </button>
+          </div>
+          <button onclick="openMoveBankModal('${safeId}')" class="w-full text-left p-2.5 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 flex justify-between items-center">
+            <span>🏛️ Başka Banka Sütununa Taşı (${escapeMobileHtml(check.bank || check.debtor || 'Seç')})</span>
             <span>&gt;</span>
           </button>
-          ${!isAlinan ? `
-          <button onclick="setCheckTakasStatus('${check.id}', 'takasta')" class="w-full text-left p-3 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 flex justify-between items-center">
-            <span>🟢 Takasa Al (Takas Matrisine Ekle)</span>
-            <span>&gt;</span>
-          </button>
-          <button onclick="setCheckTakasStatus('${check.id}', 'nontakas')" class="w-full text-left p-3 rounded-xl bg-amber-50 text-amber-800 hover:bg-amber-100 flex justify-between items-center">
-            <span>🟡 Takasta Değil (Alt Listeye Taşı)</span>
-            <span>&gt;</span>
-          </button>
-          <button onclick="setCheckIcTakas('${check.id}', true)" class="w-full text-left p-3 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 flex justify-between items-center">
-            <span>🔴 İç Takasa Al (Kırmızı Sabitle)</span>
-            <span>&gt;</span>
-          </button>
-          <button onclick="openMoveBankModal('${check.id}')" class="w-full text-left p-3 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 flex justify-between items-center">
-            <span>🏛️ Başka Banka Sütununa Taşı (E.Ziraat, M.Deniz, Albaraka...)</span>
+          <button onclick="openEditCheckModal('${safeId}')" class="w-full text-left p-2.5 rounded-xl bg-slate-100 text-slate-800 hover:bg-slate-200 flex justify-between items-center">
+            <span>✏️ Tutar / Alacaklı / Vade Düzenle</span>
             <span>&gt;</span>
           </button>
           ` : ''}
-          <button onclick="markCheckAsPaidLive('${check.id}')" class="w-full text-left p-3 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 flex justify-between items-center">
+          <button onclick="openCariDetailByName('${safeCari}'); closeBottomSheet();" class="w-full text-left p-2.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 flex justify-between items-center">
+            <span>📄 ${isAlinan ? 'Ciro Eden / Keşideci' : 'Alacaklı'} Cari Hareketlerini İncele</span>
+            <span>&gt;</span>
+          </button>
+          ${isPaid ? `
+          <button onclick="reopenPaidCheckLive('${safeId}')" class="w-full text-left p-2.5 rounded-xl bg-amber-50 text-amber-800 hover:bg-amber-100 flex justify-between items-center">
+            <span>↩️ Ödendi İşaretini Geri Al (Tekrar Tahsilde Yap)</span>
+            <span>&gt;</span>
+          </button>
+          ` : `
+          <button onclick="markCheckAsPaidLive('${safeId}')" class="w-full text-left p-2.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 flex justify-between items-center">
             <span>✅ ${isAlinan ? 'Tahsil Edildi' : 'Ödendi'} Olarak İşaretle</span>
             <span>&gt;</span>
           </button>
+          `}
+          ${showTakasControls ? `
+          <button onclick="removeCheckFromTakasLive('${safeId}')" class="w-full text-left p-2.5 rounded-xl bg-red-50/70 text-red-600 hover:bg-red-100/80 border border-red-100 flex justify-between items-center">
+            <span>🗑️ Takastan Kaldır</span>
+            <span>&gt;</span>
+          </button>
+          ` : ''}
         </div>
       `;
       sheet.classList.remove('hidden');
     }
 
     async function setCheckTakasStatus(checkId, mode) {
-      const strId = String(checkId);
-      const newOzel = mode === 'nontakas' ? 'TAKASTA OLMAYAN' : 'TAKASTA';
-      const raw = (liveRawEbsChecks || []).find(x => String(x.id) === strId);
-      if (raw) {
-        raw.ozel_alan = newOzel;
-        raw.note = newOzel;
+      const strId = String(checkId || '');
+      const raw = findRawCheckByIdMobile(strId);
+      if (!raw) {
+        showToast('Çek kaydı bulunamadı');
+        return;
       }
-      const m = mockChecks.find(x => String(x.id) === strId);
-      if (m) {
-        m.ozelAlan = newOzel;
-        m.note = newOzel;
-        m.isIcTakas = false;
-      }
-      if (liveSupabase && !strId.startsWith('cekten_')) {
-        try {
-          await liveSupabase.from('ebs_checks').update({ ozel_alan: newOzel }).eq('id', strId);
-        } catch (e) {}
-      }
-      showToast(mode === 'nontakas' ? 'Çek Takasta Olmayan listesine taşındı' : 'Çek Takas matrisine alındı');
+      const isNon = mode === 'nontakas';
+      const newOzel = buildUpdatedCheckOzelAlanMobile(raw.ozel_alan !== undefined ? raw.ozel_alan : (raw.ozelAlan || raw.note || ''), {
+        nonTakas: isNon,
+        isCekten: isCektenCheckMobile(raw)
+      });
+
       closeBottomSheet();
-      renderChecks();
+
+      if (strId.startsWith('cc_') || strId.startsWith('cekten_') || strId.startsWith('bill_')) {
+        const mat = await materializeDynamicTakasCheckIfNeededMobile(raw, { ozel_alan: newOzel });
+        if (mat.error) {
+          showToast('Veritabanı kayıt hatası: ' + (mat.error.message || 'Bilinmeyen hata'));
+          await syncLiveChecks();
+          return;
+        }
+        showToast(isNon ? 'Çek Takasta Olmayan listesine taşındı' : 'Çek Takas matrisine alındı');
+        return;
+      }
+
+      applyLocalCheckPatchMobile(strId, { ozel_alan: newOzel });
+      showToast(isNon ? 'Çek Takasta Olmayan listesine taşındı' : 'Çek Takas matrisine alındı');
+
+      if (liveSupabase) {
+        const { error } = await liveSupabase.from('ebs_checks').update({ ozel_alan: newOzel }).eq('id', strId);
+        if (error) {
+          mobileRecentOptimisticCheckEdits.delete(strId);
+          showToast('Güncelleme hatası: ' + (error.message || 'Sunucu hatası'));
+          await syncLiveChecks();
+        }
+      }
     }
 
     async function setCheckIcTakas(checkId, isIc) {
-      const strId = String(checkId);
-      const newOzel = isIc ? 'TAKASTA - İÇ TAKAS' : 'TAKASTA';
-      const raw = (liveRawEbsChecks || []).find(x => String(x.id) === strId);
-      if (raw) {
-        raw.ozel_alan = newOzel;
-        raw.note = newOzel;
-        raw.isIcTakas = isIc;
+      const strId = String(checkId || '');
+      const raw = findRawCheckByIdMobile(strId);
+      if (!raw) {
+        showToast('Çek kaydı bulunamadı');
+        return;
       }
-      const c = mockChecks.find(x => String(x.id) === strId);
-      if (c) {
-        c.isIcTakas = isIc;
-        c.status = isIc ? 'ic_takas' : 'takas';
-        c.ozelAlan = newOzel;
-        c.note = newOzel;
-      }
-      if (liveSupabase && !strId.startsWith('cekten_')) {
-        try {
-          await liveSupabase.from('ebs_checks').update({ ozel_alan: newOzel }).eq('id', strId);
-        } catch (e) {}
-      }
-      showToast(isIc ? 'Çek İç Takas yapıldı (Canlı veritabanına işlendi)' : 'Çek normal takasa alındı');
+      const nextIc = Boolean(isIc);
+      // Web ChecksPage.tsx 1:1 parity: turning İç Takas ON places it in TAKASTA - İÇ TAKAS (active matrix); turning OFF returns to TAKASTA
+      const newOzel = buildUpdatedCheckOzelAlanMobile(raw.ozel_alan !== undefined ? raw.ozel_alan : (raw.ozelAlan || raw.note || ''), {
+        nonTakas: false,
+        icTakas: nextIc,
+        isCekten: isCektenCheckMobile(raw)
+      });
+
       closeBottomSheet();
-      renderChecks();
+
+      if (strId.startsWith('cc_') || strId.startsWith('cekten_') || strId.startsWith('bill_')) {
+        const mat = await materializeDynamicTakasCheckIfNeededMobile(raw, { ozel_alan: newOzel });
+        if (mat.error) {
+          showToast('İç Takas kayıt hatası: ' + (mat.error.message || 'Sunucu hatası'));
+          await syncLiveChecks();
+          return;
+        }
+        showToast(nextIc ? '🔴 Çek İç Takas yapıldı' : '⚪ Çek İç Takastan çıkarıldı');
+        return;
+      }
+
+      applyLocalCheckPatchMobile(strId, { ozel_alan: newOzel });
+      showToast(nextIc ? '🔴 Çek İç Takas yapıldı' : '⚪ Çek İç Takastan çıkarıldı');
+
+      if (liveSupabase) {
+        const { error } = await liveSupabase.from('ebs_checks').update({ ozel_alan: newOzel }).eq('id', strId);
+        if (error) {
+          mobileRecentOptimisticCheckEdits.delete(strId);
+          showToast('İç Takas güncellenemedi: ' + (error.message || 'Sunucu hatası'));
+          await syncLiveChecks();
+        }
+      }
     }
 
     async function markCheckAsPaidLive(checkId) {
-      const strId = String(checkId);
-      const raw = (liveRawEbsChecks || []).find(x => String(x.id) === strId);
-      if (raw) {
-        raw.status = 'Ödendi';
-        raw.rawStatus = 'Ödendi';
+      const strId = String(checkId || '');
+      const raw = findRawCheckByIdMobile(strId);
+      if (!raw) {
+        showToast('Çek kaydı bulunamadı');
+        return;
       }
-      const m = mockChecks.find(x => String(x.id) === strId);
-      if (m) {
-        m.status = 'odendi';
-        m.rawStatus = 'Ödendi';
+      const isAlinan = (raw.check_type || raw.type) === 'alinan';
+      const paidStatus = isAlinan ? 'Tahsil Edildi' : 'Ödendi';
+      const isCekten = isCektenCheckMobile(raw);
+
+      closeBottomSheet();
+
+      if (strId.startsWith('cc_') || strId.startsWith('bill_')) {
+        const mat = await materializeDynamicTakasCheckIfNeededMobile(raw, { status: 'Ödendi' });
+        if (mat.error) {
+          showToast('Ödeme işlenemedi: ' + (mat.error.message || 'Sunucu hatası'));
+          await syncLiveChecks();
+          return;
+        }
+        showToast('Evrak Ödendi olarak işaretlendi');
+        return;
       }
+
+      if (!strId.startsWith('cekten_')) {
+        applyLocalCheckPatchMobile(strId, { status: paidStatus });
+      }
+
       if (liveSupabase) {
         try {
-          if (strId.startsWith('cekten_') && raw) {
+          if (!strId.startsWith('cekten_')) {
+            const { error } = await liveSupabase.from('ebs_checks').update({ status: paidStatus }).eq('id', strId);
+            if (error) {
+              mobileRecentOptimisticCheckEdits.delete(strId);
+              showToast('Ödeme durumu kaydedilemedi: ' + error.message);
+              await syncLiveChecks();
+              return;
+            }
+          }
+          if (isCekten) {
             const amt = Number(raw.amount) || 0;
             const sup = cleanTurkishText(raw.creditor || raw.supplier || '').trim().toLocaleUpperCase('tr-TR');
             if (sup && amt > 0) {
               await liveSupabase.from('cekten_hesabi').insert([{
                 organization_id: '13b8da90-27d1-440d-a8f4-eb50dadd6391',
-                date: getTodayISOString(),
+                date: takasSelectedDate || getTodayISOString(),
                 supplier: sup,
                 total_amount: 0,
                 paid_amount: amt,
@@ -64436,58 +64787,237 @@ function toggleSubTab(tabIndex) {
                 notes: 'Takas ekranından ödeme yapıldı'
               }]);
               await syncLiveCektenHesabi();
+              await syncLiveChecks();
             }
-          } else {
-            await liveSupabase.from('ebs_checks').update({ status: 'Ödendi' }).eq('id', strId);
           }
-        } catch (e) {}
+        } catch (e) {
+          showToast('Ödeme kaydı sırasında hata oluştu');
+        }
       }
-      showToast('Evrak Ödendi olarak işaretlendi');
-      closeBottomSheet();
-      renderChecks();
+      showToast(`Evrak ${paidStatus} olarak işaretlendi`);
+      renderChecks(true);
       updateLiveDashboardStats();
+    }
+
+    async function reopenPaidCheckLive(checkId) {
+      const strId = String(checkId || '');
+      const raw = findRawCheckByIdMobile(strId);
+      if (!raw) return;
+      const isAlinan = (raw.check_type || raw.type) === 'alinan';
+      const activeStatus = isAlinan ? 'Portföyde' : 'Tahsilde';
+      closeBottomSheet();
+      applyLocalCheckPatchMobile(strId, { status: activeStatus });
+      if (liveSupabase && !strId.startsWith('cekten_')) {
+        const { error } = await liveSupabase.from('ebs_checks').update({ status: activeStatus }).eq('id', strId);
+        if (error) {
+          mobileRecentOptimisticCheckEdits.delete(strId);
+          showToast('Geri alma hatası: ' + error.message);
+          await syncLiveChecks();
+          return;
+        }
+        await syncLiveChecks();
+      }
+      showToast(`Evrak tekrar ${activeStatus} durumuna alındı`);
+    }
+
+    async function removeCheckFromTakasLive(checkId) {
+      const strId = String(checkId || '');
+      const raw = findRawCheckByIdMobile(strId);
+      if (!raw) return;
+      closeBottomSheet();
+
+      const removedOzel = `SİLİNDİ - TAKASTAN KALDIRILDI - ${cleanTurkishText(raw.ozel_alan || raw.note || '')}`;
+      if (strId.startsWith('cc_') || strId.startsWith('bill_')) {
+        await materializeDynamicTakasCheckIfNeededMobile(raw, { status: 'Ödendi', ozel_alan: removedOzel });
+        showToast('Kayıt takas tablosundan kaldırıldı');
+        return;
+      }
+      if (strId.startsWith('cekten_')) {
+        applyLocalCheckPatchMobile(strId, { ozel_alan: 'TAKASTA OLMAYAN - ÇEKTEN' });
+        showToast('Çekten kaydı takas matrisinden çıkarıldı');
+        return;
+      }
+
+      const hasLocalId = Boolean(Number(raw.local_id || raw.localId));
+      applyLocalCheckPatchMobile(strId, { status: 'Ödendi', ozel_alan: 'SİLİNDİ - TAKASTAN KALDIRILDI' }, !hasLocalId);
+      if (liveSupabase) {
+        const res = hasLocalId
+          ? await liveSupabase.from('ebs_checks').update({ status: 'Ödendi', ozel_alan: 'SİLİNDİ - TAKASTAN KALDIRILDI' }).eq('id', strId)
+          : await liveSupabase.from('ebs_checks').delete().eq('id', strId);
+        if (res && res.error) {
+          mobileRecentOptimisticCheckEdits.delete(strId);
+          showToast('Kaldırma hatası: ' + res.error.message);
+          await syncLiveChecks();
+          return;
+        }
+      }
+      showToast('Evrak takas tablosundan kaldırıldı');
     }
 
     function openMoveBankModal(checkId) {
       const c = findCheckByIdAny(checkId);
       if (!c) return;
+      const safeId = String(c.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const curBank = cleanTurkishText(c.bank || c.debtor || '').toLocaleUpperCase('tr-TR');
       const content = document.getElementById('bottom-sheet-content');
       content.innerHTML = `
         <div class="flex justify-between items-center border-b border-gray-100 pb-3">
-          <h3 class="text-sm font-black text-slate-900">Bankaya Taşı: ${c.supplier || c.debtor}</h3>
-          <button onclick="closeBottomSheet()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
+          <div class="min-w-0 pr-2">
+            <span class="text-[10px] font-bold text-slate-400 uppercase block">Takas Banka Sütunu Değiştir</span>
+            <h3 class="text-sm font-black text-slate-900 truncate">${escapeMobileHtml(c.supplier || c.debtor)} • ${formatNumber(c.amount)} TL</h3>
+          </div>
+          <button onclick="closeBottomSheet()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold shrink-0">✕</button>
         </div>
-        <div class="grid grid-cols-2 gap-2 text-xs font-bold pt-1">
-          ${['ALBARAKA', 'E.DENİZ', 'E.ZİRAAT', 'M.ZİRAAT', 'M.DENİZ', 'M.GARANTİ', 'M.AKBANK', 'TAKSİT'].map(b => `
-            <button onclick="moveCheckToBank('${checkId}', '${b}')" class="p-2.5 bg-slate-50 hover:bg-blue-50 hover:text-kt-primary border border-slate-200 rounded-xl text-left">
-              ${b}
-            </button>
-          `).join('')}
+        <div class="grid grid-cols-2 gap-2 text-xs font-bold pt-2">
+          ${MOBILE_TAKAS_BANK_COLUMNS.map(b => {
+            const isCur = curBank === b;
+            return `
+              <button onclick="moveCheckToBank('${safeId}', '${b}')" class="p-2.5 ${isCur ? 'bg-kt-primary text-white border-kt-primary' : 'bg-slate-50 hover:bg-blue-50 hover:text-kt-primary border-slate-200 text-slate-800'} border rounded-xl text-left flex justify-between items-center">
+                <span>${b}</span>
+                ${isCur ? '<span class="text-[10px]">✓</span>' : ''}
+              </button>
+            `;
+          }).join('')}
         </div>
       `;
     }
 
     async function moveCheckToBank(checkId, bank) {
-      const strId = String(checkId);
-      const raw = (liveRawEbsChecks || []).find(x => String(x.id) === strId);
-      if (raw) {
-        raw.debtor = bank;
-        raw.bank_name = bank;
-        raw.ozel_alan = 'TAKASTA';
-      }
-      const c = mockChecks.find(x => String(x.id) === strId);
-      if (c) {
-        c.bank = bank;
-        c.debtor = bank;
-      }
-      if (liveSupabase && !strId.startsWith('cekten_')) {
-        try {
-          await liveSupabase.from('ebs_checks').update({ debtor: bank, bank_name: bank, ozel_alan: 'TAKASTA' }).eq('id', strId);
-        } catch (e) {}
-      }
-      showToast(`Çek ${bank} sütununa taşındı`);
+      const strId = String(checkId || '');
+      const raw = findRawCheckByIdMobile(strId);
+      if (!raw) return;
+      const newOzel = buildUpdatedCheckOzelAlanMobile(raw.ozel_alan !== undefined ? raw.ozel_alan : (raw.ozelAlan || raw.note || ''), {
+        nonTakas: false,
+        isCekten: isCektenCheckMobile(raw)
+      });
+
       closeBottomSheet();
-      renderChecks();
+
+      if (strId.startsWith('cc_') || strId.startsWith('cekten_') || strId.startsWith('bill_')) {
+        const mat = await materializeDynamicTakasCheckIfNeededMobile(raw, {
+          debtor: bank,
+          bank_name: strId.startsWith('cekten_') ? 'ÇEKTEN' : bank,
+          ozel_alan: newOzel
+        });
+        if (mat.error) {
+          showToast('Taşıma hatası: ' + (mat.error.message || 'Sunucu hatası'));
+          await syncLiveChecks();
+          return;
+        }
+        showToast(`Çek ${bank} sütununa taşındı`);
+        return;
+      }
+
+      const dbPatch = {
+        debtor: bank,
+        bank_name: isCektenCheckMobile(raw) ? (raw.bank_name || 'ÇEKTEN') : bank,
+        ozel_alan: newOzel
+      };
+      applyLocalCheckPatchMobile(strId, dbPatch);
+      showToast(`Çek ${bank} sütununa taşındı`);
+
+      if (liveSupabase) {
+        const { error } = await liveSupabase.from('ebs_checks').update(dbPatch).eq('id', strId);
+        if (error) {
+          mobileRecentOptimisticCheckEdits.delete(strId);
+          showToast('Banka taşıma kaydedilemedi: ' + error.message);
+          await syncLiveChecks();
+        }
+      }
+    }
+
+    function openEditCheckModal(checkId) {
+      const raw = findRawCheckByIdMobile(checkId);
+      const c = raw ? normalizeCheckForCard(raw) : null;
+      if (!c) return;
+      const safeId = String(c.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const dueVal = c.dueDateISO || takasSelectedDate || getTodayISOString();
+      const content = document.getElementById('bottom-sheet-content');
+      content.innerHTML = `
+        <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+          <div>
+            <span class="text-[10px] font-bold text-kt-primary uppercase block">Takas Evrak Düzenle</span>
+            <h3 class="text-sm font-black text-slate-900">${escapeMobileHtml(c.supplier || c.debtor)}</h3>
+          </div>
+          <button onclick="closeBottomSheet()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
+        </div>
+        <div class="space-y-3 text-xs pt-1">
+          <div>
+            <label class="font-bold text-slate-600 block mb-1">Alacaklı / Açıklama</label>
+            <input type="text" id="edit-chk-creditor" value="${escapeMobileHtml(c.creditor || c.supplier || '')}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-bold text-slate-600 block mb-1">Tutar (TL)</label>
+              <input type="number" step="0.01" id="edit-chk-amount" value="${Number(c.amount) || 0}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-600 block mb-1">Vade Tarihi</label>
+              <input type="date" id="edit-chk-date" value="${escapeMobileHtml(dueVal)}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900" />
+            </div>
+          </div>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-rose-50/70 border border-rose-200/80 cursor-pointer">
+            <input type="checkbox" id="edit-chk-ictakas" ${c.isIcTakas ? 'checked' : ''} class="w-4 h-4 accent-red-600 rounded" />
+            <span class="font-bold text-rose-800 text-xs">🔴 İç Takas (Kırmızı zeminli, gün devreden iç takas)</span>
+          </label>
+          <button onclick="saveEditedCheckMobile('${safeId}')" class="w-full py-2.5 bg-kt-primary text-white font-bold rounded-xl shadow-md">Değişiklikleri Kaydet</button>
+        </div>
+      `;
+      document.getElementById('action-bottom-sheet').classList.remove('hidden');
+    }
+
+    async function saveEditedCheckMobile(checkId) {
+      const strId = String(checkId || '');
+      const raw = findRawCheckByIdMobile(strId);
+      if (!raw) return;
+      const creditor = cleanTurkishText(document.getElementById('edit-chk-creditor')?.value || '').trim().toLocaleUpperCase('tr-TR');
+      const amount = parseFloat(document.getElementById('edit-chk-amount')?.value) || 0;
+      const dueISO = document.getElementById('edit-chk-date')?.value || takasSelectedDate || getTodayISOString();
+      const icChecked = Boolean(document.getElementById('edit-chk-ictakas')?.checked);
+
+      if (!creditor || amount <= 0) {
+        showToast('Lütfen geçerli alacaklı adı ve tutar girin');
+        return;
+      }
+
+      const curNonTakas = isNonTakasCheckMobile(raw);
+      const newOzel = buildUpdatedCheckOzelAlanMobile(raw.ozel_alan !== undefined ? raw.ozel_alan : (raw.ozelAlan || raw.note || ''), {
+        nonTakas: icChecked ? false : curNonTakas,
+        icTakas: icChecked,
+        isCekten: isCektenCheckMobile(raw)
+      });
+
+      const dbPatch = {
+        creditor,
+        amount,
+        due_date: dueISO,
+        ozel_alan: newOzel
+      };
+
+      closeBottomSheet();
+
+      if (strId.startsWith('cc_') || strId.startsWith('cekten_') || strId.startsWith('bill_')) {
+        const mat = await materializeDynamicTakasCheckIfNeededMobile(raw, dbPatch);
+        if (mat.error) {
+          showToast('Düzenleme kaydedilemedi: ' + mat.error.message);
+          await syncLiveChecks();
+          return;
+        }
+        showToast('Evrak bilgileri güncellendi');
+        return;
+      }
+
+      applyLocalCheckPatchMobile(strId, dbPatch);
+      showToast('Evrak bilgileri güncellendi');
+
+      if (liveSupabase) {
+        const { error } = await liveSupabase.from('ebs_checks').update(dbPatch).eq('id', strId);
+        if (error) {
+          mobileRecentOptimisticCheckEdits.delete(strId);
+          showToast('Kaydetme hatası: ' + error.message);
+          await syncLiveChecks();
+        }
+      }
     }
 
     function openNewCheckModal() {
@@ -64498,35 +65028,38 @@ function toggleSubTab(tabIndex) {
           <h3 class="text-sm font-black text-slate-900">+ Yeni Takas / Çek Girişi</h3>
           <button onclick="closeBottomSheet()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
         </div>
-        <div class="space-y-3 text-xs">
+        <div class="space-y-2.5 text-xs pt-1">
           <div>
             <label class="font-bold text-slate-600 block mb-1">Alacaklı / Tedarikçi Cari</label>
-            <input type="text" id="new-chk-debtor" placeholder="Örn: DİVAN HAYVANCILIK" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-bold" />
+            <input type="text" id="new-chk-debtor" placeholder="Örn: DİVAN HAYVANCILIK" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold" />
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="font-bold text-slate-600 block mb-1">Çek Tutarı (TL)</label>
-              <input type="number" id="new-chk-amount" placeholder="0.00" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-bold" />
+              <input type="number" step="0.01" id="new-chk-amount" placeholder="0.00" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold" />
             </div>
             <div>
               <label class="font-bold text-slate-600 block mb-1">Vade Tarihi</label>
-              <input type="date" id="new-chk-date" value="${defaultDate}" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-bold" />
+              <input type="date" id="new-chk-date" value="${defaultDate}" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold" />
             </div>
           </div>
-          <div>
-            <label class="font-bold text-slate-600 block mb-1">Takas Sütunu / Banka</label>
-            <select id="new-chk-bank" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-bold">
-              <option value="ALBARAKA">ALBARAKA</option>
-              <option value="E.DENİZ">E.DENİZ</option>
-              <option value="E.ZİRAAT">E.ZİRAAT</option>
-              <option value="M.ZİRAAT">M.ZİRAAT</option>
-              <option value="M.DENİZ">M.DENİZ</option>
-              <option value="M.GARANTİ">M.GARANTİ</option>
-              <option value="M.AKBANK">M.AKBANK</option>
-              <option value="TAKSİT">TAKSİT</option>
-              <option value="TAKASTA OLMAYAN">TAKASTA OLMAYAN</option>
-            </select>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-bold text-slate-600 block mb-1">Takas Sütunu / Banka</label>
+              <select id="new-chk-bank" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold">
+                ${MOBILE_TAKAS_BANK_COLUMNS.map(b => `<option value="${b}">${b}</option>`).join('')}
+                <option value="TAKASTA OLMAYAN">TAKASTA OLMAYAN</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-bold text-slate-600 block mb-1">Çek No (Opsiyonel)</label>
+              <input type="text" id="new-chk-no" placeholder="Örn: 0027210" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold" />
+            </div>
           </div>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-rose-50/70 border border-rose-200/80 cursor-pointer">
+            <input type="checkbox" id="new-chk-ictakas" class="w-4 h-4 accent-red-600 rounded" />
+            <span class="font-bold text-rose-800 text-xs">🔴 İç Takas olarak ekle (Kırmızı zeminli)</span>
+          </label>
           <button onclick="saveNewCheck()" class="w-full py-2.5 bg-kt-primary text-white font-bold rounded-xl shadow-md">Canlı Veritabanına Kaydet</button>
         </div>
       `;
@@ -64534,61 +65067,85 @@ function toggleSubTab(tabIndex) {
     }
 
     async function saveNewCheck() {
-      const creditor = (document.getElementById('new-chk-debtor')?.value || '').trim().toLocaleUpperCase('tr-TR');
+      const creditor = cleanTurkishText(document.getElementById('new-chk-debtor')?.value || '').trim().toLocaleUpperCase('tr-TR');
       const amount = parseFloat(document.getElementById('new-chk-amount')?.value) || 0;
       const dueISO = document.getElementById('new-chk-date')?.value || getTodayISOString();
       const bank = document.getElementById('new-chk-bank')?.value || 'M.ZİRAAT';
+      const checkNo = cleanTurkishText(document.getElementById('new-chk-no')?.value || '').trim().toLocaleUpperCase('tr-TR');
+      const isIc = Boolean(document.getElementById('new-chk-ictakas')?.checked);
 
-      if (!creditor || !amount) {
+      if (!creditor || amount <= 0) {
         showToast('Lütfen cari adı ve tutar giriniz');
         return;
       }
 
-      const isNonTakas = bank === 'TAKASTA OLMAYAN';
+      const isNonTakas = bank === 'TAKASTA OLMAYAN' && !isIc;
+      const localId = Math.floor(Date.now() % 10000000);
+      let finalOzel = isNonTakas ? 'TAKASTA OLMAYAN' : 'TAKASTA';
+      if (isIc) finalOzel += ' - İÇ TAKAS';
+
       const payload = {
         organization_id: '13b8da90-27d1-440d-a8f4-eb50dadd6391',
         check_type: 'kesilen',
-        voucher_no: `CK-${Math.floor(10000 + Math.random() * 90000)}`,
+        local_id: localId,
+        check_no: checkNo,
         issue_date: getTodayISOString(),
         due_date: dueISO,
         amount: amount,
+        para_birimi: 'TRY',
         creditor: creditor,
         debtor: isNonTakas ? 'ÇEK' : bank,
         bank_name: isNonTakas ? 'ÇEK' : bank,
         status: 'Tahsilde',
-        ozel_alan: isNonTakas ? 'TAKASTA OLMAYAN' : 'TAKASTA'
+        ozel_alan: finalOzel
       };
 
+      closeBottomSheet();
+
       if (liveSupabase) {
-        try {
-          const { data } = await liveSupabase.from('ebs_checks').insert([payload]).select('*').single();
-          if (data) {
-            liveRawEbsChecks.unshift(data);
-          }
-        } catch (e) {}
+        const { data, error } = await liveSupabase.from('ebs_checks').insert(payload).select('*').single();
+        if (error) {
+          showToast('Çek kaydedilemedi: ' + (error.message || 'Sunucu hatası'));
+          return;
+        }
+        const rowData = Array.isArray(data) ? data[0] : data;
+        const created = (rowData && rowData.id) ? rowData : { id: 'local_' + localId, ...payload };
+        liveRawEbsChecks.unshift(created);
+        registerMobileOptimisticCheckPatch(created.id, payload, false);
+        mockChecks = mapEbsRowsToMobileChecks(liveRawEbsChecks.filter(c => !isCheckPaidMobile(c.status) && !isCheckCancelledMobile(c.status)));
+        persistChecksLocalStateMobile();
+      } else {
+        const offlineRow = { id: 'local_' + localId, ...payload };
+        liveRawEbsChecks.unshift(offlineRow);
+        mockChecks.unshift({
+          id: offlineRow.id,
+          localId,
+          type: 'kesilen',
+          check_type: 'kesilen',
+          debtor: payload.debtor,
+          supplier: creditor,
+          creditor: creditor,
+          amount: amount,
+          date: formatISOToTR(dueISO),
+          dueDateISO: dueISO,
+          due_date: dueISO,
+          regDate: formatISOToTR(getTodayISOString()),
+          bank: payload.bank_name,
+          bank_name: payload.bank_name,
+          no: checkNo || '-',
+          check_no: checkNo,
+          status: isIc ? 'ic_takas' : (isNonTakas ? 'nontakas' : 'takas'),
+          rawStatus: 'Tahsilde',
+          daysLeft: 0,
+          isIcTakas: isIc,
+          note: finalOzel,
+          ozelAlan: finalOzel,
+          ozel_alan: finalOzel
+        });
       }
 
-      mockChecks.unshift({
-        id: Date.now(),
-        type: 'kesilen',
-        debtor: payload.debtor,
-        supplier: creditor,
-        amount: amount,
-        date: formatISOToTR(dueISO),
-        dueDateISO: dueISO,
-        regDate: formatISOToTR(getTodayISOString()),
-        bank: payload.bank_name,
-        no: payload.voucher_no,
-        status: 'takas',
-        rawStatus: 'Tahsilde',
-        daysLeft: 0,
-        isIcTakas: false
-      });
-
-      showToast('Yeni çek canlı veritabanına eklendi');
-      closeBottomSheet();
-      await syncLiveChecks();
-      renderChecks();
+      showToast(isIc ? '🔴 Yeni İç Takas çeki canlı veritabanına eklendi' : 'Yeni çek canlı veritabanına eklendi');
+      renderChecks(true);
       updateLiveDashboardStats();
     }
 
@@ -77635,7 +78192,7 @@ function toggleSubTab(tabIndex) {
               status: isPaid ? 'odendi' : 'portfoyde',
               rawStatus: rawSt,
               displayStatus: displayCheckStatusMobile(rawSt, 'alinan'),
-              isIcTakas: false,
+              isIcTakas: isIc,
               daysLeft: daysLeft,
               note: ozel,
               ozelAlan: ozel,
@@ -77724,7 +78281,8 @@ function toggleSubTab(tabIndex) {
           if (c && c.id) combinedMap.set(c.id, c);
         });
 
-        const dedupedEbsRows = deduplicateAndNormalizeEbsRowsMobile(Array.from(combinedMap.values()));
+        const patchedCombined = applyMobileOptimisticCheckPatches(Array.from(combinedMap.values()));
+        const dedupedEbsRows = deduplicateAndNormalizeEbsRowsMobile(patchedCombined);
         if (Array.isArray(cektenRes.data) && cektenRes.data.length > 0) {
           liveRawCektenRows = cektenRes.data;
         }
